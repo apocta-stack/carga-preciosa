@@ -4,7 +4,7 @@ import { CONFIG, GROUP } from './config.js';
 import { angDiff, clamp, damp, lerp, setFilter } from './util.js';
 import { BED } from './Truck.js';
 import { Chase } from './Chase.js';
-import { CAST, PARTS, buildCharacter, newPose, poseRig } from './Characters.js';
+import { CAST, PARTS, buildCharacter, newPose, poseRig, NAMESAKES } from './Characters.js';
 
 /**
  * RIDING    one rigid body standing on the bed, feet held by a breakable grip, upright by balance
@@ -248,6 +248,7 @@ export class Passengers {
     const p = {
       id: idx,
       type,
+      name: (this.list.some((q) => q.type === type) && NAMESAKES[type]) || rig.def.label,
       rig,
       body: b,
       state: STATE.RIDING,

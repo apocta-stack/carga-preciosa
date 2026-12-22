@@ -660,6 +660,24 @@ kbd {
   color: var(--tierra);
 }
 
+@media (max-height: 820px) {
+  .score b {
+    font-size: 66px;
+  }
+  .card h2 {
+    font-size: 35px;
+  }
+  .card p {
+    font-size: 19px;
+  }
+  .card {
+    padding: 18px 26px 20px;
+  }
+  .row {
+    margin-top: 12px;
+  }
+}
+
 /* ---------- touch ---------- */
 #touch {
   position: fixed;

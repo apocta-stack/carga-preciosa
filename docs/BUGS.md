@@ -6,6 +6,10 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-22 The results card ran off a 720-pixel screen and hid "Start screen".
+- 2026-12-22 Two riders were both called Dieguito, and two people landed in the same coffee bush.
+- 2026-12-22 "Karla y el bebé is testing gravity."
+- 2026-12-22 Two people shouted the same words at the same moment.
 - 2026-12-22 Tapping the handbrake as the results appeared pressed "Play again" and skipped them.
 - 2026-12-22 Pausing on a gamepad mid-corner moved the selection to "Start screen".
 - 2026-12-22 Somebody climbing in as the truck crossed the finish was listed as fallen.

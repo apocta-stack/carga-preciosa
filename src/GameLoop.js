@@ -409,7 +409,7 @@ export class GameLoop {
     const g = p.rig.parts.torso.position;
     if (T.t <= dt * 1.5 || T.p !== T.prev) {
       T.prev = p;
-      document.getElementById('tumbleName').textContent = p.rig.def.label;
+      document.getElementById('tumbleName').textContent = p.name;
       const v = this.round.truck.body.velocity;
       const l = Math.hypot(v.x, v.z) || 1;
       T.side = new THREE.Vector3(-v.z / l, 0, v.x / l).multiplyScalar(4.6);

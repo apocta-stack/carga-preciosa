@@ -97,7 +97,9 @@ export class UI {
       void c.offsetWidth;
       c.classList.add('bump');
       const left = round.passengers.aboard;
-      $('tumbleWhy').textContent = EXITS[(round.seed + p.id + (p.falls || 0) * 3) % EXITS.length];
+      const why = EXITS[(round.seed + p.id + (p.falls || 0) * 3) % EXITS.length];
+      // two people, plural verb
+      $('tumbleWhy').textContent = p.type === 'mother' ? why.replace(/^gets/, 'get').replace(/^is /, 'are ').replace(/^has /, 'have ') : why;
       if (left === round.target - 1) this.tip(`Below ${round.target}. Slow down and let them climb back in`, 3);
     });
     bus.on('say', ({ es, en, pos, life }) => this.say(es, pos, life + 0.4, false, en));
@@ -132,6 +134,7 @@ export class UI {
   }
 
   say(text, where, life = 1.4, yell = false, sub = '') {
+    if (this.bubbles.some((b) => b.text === text)) return; // one person saying it is enough
     if (this.bubbles.length > 3) this.bubbles.shift().el.remove();
     const el = document.createElement('div');
     el.className = yell ? 'bubble yell' : 'bubble';
@@ -143,7 +146,7 @@ export class UI {
     }
     el.style.opacity = 0;
     this.root.append(el);
-    this.bubbles.push({ el, where, life, t: 0, w: el.offsetWidth, h: el.offsetHeight });
+    this.bubbles.push({ text, el, where, life, t: 0, w: el.offsetWidth, h: el.offsetHeight });
   }
 
   set(id, text) {
@@ -276,18 +279,19 @@ export class UI {
     const ul = $('endFallen');
     ul.textContent = '';
     const fallen = res.fallen.slice().sort((x, y) => x.fallTime - y.fallTime);
-    fallen.slice(0, 5).forEach((p, i) => {
+    const room = innerHeight < 820 ? 3 : 5; // the buttons must stay on the screen
+    fallen.slice(0, room).forEach((p, i) => {
       const li = document.createElement('li');
       const n = document.createElement('span');
-      n.textContent = p.rig.def.label;
+      n.textContent = p.name;
       const w = document.createElement('span');
-      w.textContent = p.run && !p.gaveUp ? 'is still running.' : p.type === 'mother' ? 'are fine. The baby loved it.' : PLACES[(round.seed + p.id * 3 + i) % PLACES.length];
+      w.textContent = p.run && !p.gaveUp ? 'is still running.' : p.type === 'mother' ? 'are fine. The baby loved it.' : PLACES[(round.seed + i * 3) % PLACES.length];
       li.append(n, w);
       ul.append(li);
     });
-    if (fallen.length > 5) {
+    if (fallen.length > room) {
       const li = document.createElement('li');
-      li.textContent = `and ${fallen.length - 5} more, all walking`;
+      li.textContent = `and ${fallen.length - room} more, all walking`;
       ul.append(li);
     }
     ul.hidden = !fallen.length;

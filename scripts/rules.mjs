@@ -63,6 +63,28 @@ check('Space then plays again', (await state(page)) === 'driving');
 
 const climb = await finish(page, 4, 1);
 check('climbing in at the gate counts', climb.win && climb.aboard === 5, `${climb.aboard} aboard`);
+for (const [w, h] of [[1280, 720], [1440, 900], [1024, 640]]) {
+  await page.setViewportSize({ width: w, height: h });
+  const low = await page.evaluate(() => {
+    const { game } = window.__GAME__;
+    const { round } = game;
+    const list = round.passengers.list.slice();
+    game.ui.end({ ...round.result, win: false, aboard: 0, delivered: 0, saved: 9, recoveries: 2, maxAir: 1.2, stars: [false, false, false], fallen: list.map((p, i) => Object.assign(p, { fallTime: i })) }, round, false);
+    const b = [...document.querySelectorAll('.screen:not([hidden]) button')].map((x) => x.getBoundingClientRect().bottom);
+    const said = [...document.querySelectorAll('#endFallen li span:last-child')].map((x) => x.textContent);
+    return { gap: innerHeight - Math.max(...b), twice: said.length - new Set(said).size, n: b.length };
+  });
+  check(`worst results card fits ${w} x ${h}`, low.gap >= 4 && !low.twice, `${low.n} buttons, ${Math.round(low.gap)} px to spare`);
+  if (h === 720) await page.screenshot({ path: 'shots/card-worst.png' });
+}
+await page.setViewportSize({ width: 1280, height: 720 });
+const twins = await page.evaluate(async () => {
+  const { Round } = await import('/src/Round.js');
+  let bad = 0;
+  for (let s = 1; s <= 25; s++) { const n = new Round({ seed: s, direction: 'up' }).passengers.list.map((p) => p.name); bad += n.length - new Set(n).size; }
+  return bad;
+});
+check('nobody shares a name in 25 truckloads', twins === 0, `${twins} repeats`);
 const other = await open('?seed=8');
 await page.evaluate(() => { const { game } = window.__GAME__; game.save.up = 9; game.persist(); });
 await other.evaluate(() => window.__GAME__.game.persist());

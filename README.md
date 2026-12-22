@@ -70,6 +70,8 @@ Three original norteño rancheras, about 90 to 100 seconds each, played one afte
 | `npm run balance` | how often a careful, average and reckless driver wins | |
 | `npm run playtest` | start, drive, win, save, lose, restart, with real keys | ~3 min |
 
+`node scripts/sheet.mjs 31 up 0.6` drives a whole run and saves it as one contact sheet in `shots/`.
+
 Checks need Google Chrome installed. Scenes for looking at one thing: `?scene=town|road|hairpin|bridge|storm|falling|chase|ending|flipped|arrive|cast`, with optional `&seed=12` and `&dir=down` (dev server only).
 
 ## Where things are

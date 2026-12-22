@@ -312,6 +312,8 @@ const LOOKS = {
     },
   }),
 };
+/** When two of a kind ride together, the second one is somebody else. */
+export const NAMESAKES = { farmer: 'Don Toño', boy: 'Brayan', girl: 'Dayana', man: 'Nelson', woman: 'Suyapa', kid: 'Toñito', kid2: 'Rosita' };
 CAST.walker = { label: 'Vecino', role: 'a neighbour', scale: 0.96, head: 1.05, mass: 65, grip: 1, voice: 0.9, icon: '🚶', color: '#888' };
 CAST.rider = { label: 'El de la moto', role: 'the motorcyclist', scale: 0.96, head: 1.05, mass: 70, grip: 1, voice: 0.8, icon: '🏍️', color: '#888' };
 
