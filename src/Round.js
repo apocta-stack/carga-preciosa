@@ -9,6 +9,7 @@ import { Bridges } from './Bridges.js';
 import { Obstacles } from './Obstacles.js';
 import { Weather } from './Weather.js';
 import { scatter } from './Scatter.js';
+import { Banter } from './Banter.js';
 
 /**
  * One complete drive: the physics world and everything in it. Knows nothing about the screen,
@@ -38,6 +39,7 @@ export class Round {
     pair('truck', 'rider', 0.04, 0);
     pair('rider', 'rider', 0.02, 0);
     pair('truck', 'ground', 0.32, 0.05);
+    this.scrape = world.contactmaterials[world.contactmaterials.length - 1];
     pair('truck', 'bridge', 0.4, 0.05);
     pair('truck', 'boulder', 0.25, 0.05);
     pair('ragdoll', 'ground', R.FRICTION, R.BOUNCE);
@@ -79,9 +81,15 @@ export class Round {
     this.flipT = 0;
     this.offT = 0;
     this.stuckT = 0;
+    this.struggle = { t: 0, x: 0, z: 0 };
     this.recoveries = 0;
     this.topSpeed = 0;
     this.maxAir = 0;
+    this.par = Math.abs(this.finishS - this.startS) / CONFIG.score.BUS_SPEED; // seconds the bus takes
+    this.emptyT = 0;
+    this.saved = 0;
+    this.bus.on('back', () => this.saved++);
+    this.banter = new Banter(this);
     this.bus.on('land', ({ air }) => (this.maxAir = Math.max(this.maxAir, air)));
   }
 
@@ -144,7 +152,7 @@ export class Round {
     const { road } = this;
     // animals and carts live at a road position; their bodies are parked elsewhere until the truck is near
     const at = (o) => {
-      const b = o.wreck || (o.kind === 'boulder' ? o.body : null);
+      const b = o.wreck || (o.kind === 'boulder' || (o.kind === 'log' && !o.still) ? o.body : null);
       if (b) return b.position;
       return o.kind === 'log' ? o : road.pointAt(clamp(o.s, 0, road.n - 1), o.lat);
     };
@@ -171,8 +179,14 @@ export class Round {
     this.flipT = 0;
     this.offT = 0;
     this.stuckT = 0;
+    this.struggle.t = 0;
     this.recoveries++;
     this.bus.emit('recover', {});
+  }
+
+  /** The scheduled bus left at the same moment, and it has seats. */
+  get busProgress() {
+    return clamp(this.time / this.par, 0, 1);
   }
 
   get progress() {
@@ -189,14 +203,18 @@ export class Round {
       this.propT = 0.1;
       this._updateProps();
     }
+    // upright, the body slides along a bank instead of hanging on it; on its side it digs in
+    this.scrape.friction = truck.up.y > 0.6 ? 0.03 : 0.32;
     this.obstacles.truckLat = this.lat;
     truck.roadS = this.s;
+    truck.roadLat = this.lat;
     truck.preStep(dt, input);
     this.bridges.preStep(dt, truck.body.position);
     this.passengers.preStep(dt);
     this.obstacles.preStep(dt, this.s);
     this.world.step(dt);
     this.passengers.postStep(dt);
+    this.banter.step(dt);
 
     const b = truck.body;
     const p = road.project(b.position.x, b.position.z);
@@ -221,7 +239,11 @@ export class Round {
     this.flipT = truck.up.y < 0.35 ? this.flipT + dt : 0;
     this.offT = !onRoad && truck.absSpeed < 1.2 ? this.offT + dt : 0;
     this.stuckT = Math.abs(input.throttle) > 0.4 && truck.absSpeed < 0.5 ? this.stuckT + dt : 0;
-    const need = this.flipT > 0.8 || this.offT > 1.2 || this.stuckT > 2.5;
+    // shuffling back and forth without getting anywhere counts as stuck too
+    const sg = this.struggle;
+    if (Math.hypot(b.position.x - sg.x, b.position.z - sg.z) > 4.5) Object.assign(sg, { t: 0, x: b.position.x, z: b.position.z });
+    else if (Math.abs(input.throttle) > 0.4) sg.t += dt;
+    const need = this.flipT > 0.8 || this.offT > 1.2 || this.stuckT > 2.5 || sg.t > 7;
     if (need !== this.needHelp) {
       this.needHelp = need;
       this.bus.emit('help', { need });
@@ -229,11 +251,21 @@ export class Round {
     if (this.flipT > 2.6 || this.offT > 4) this.recover();
 
     if ((this.s - this.finishS) * this.dir >= 0 && onRoad) this._finish(true);
-    else if (this.passengers.aboard === 0) this._finish(false);
+    else {
+      const { passengers } = this;
+      this.emptyT = passengers.aboard === 0 ? this.emptyT + dt : 0;
+      if (this.emptyT > 0 && this.emptyT <= dt) this.bus.emit('empty', {});
+      if (this.emptyT > 0.4 && (!passengers.hopeful || (this.emptyT > CONFIG.chase.EMPTY_TIME && !passengers.running.some((p) => p.run.climb >= 0)))) this._finish(false);
+    }
+    if (!this.busPassed && this.started && this.busProgress > this.progress + 0.02 && this.time > 6) {
+      this.busPassed = true;
+      this.bus.emit('bus', {});
+    }
   }
 
   _finish(arrived) {
     this.finished = true;
+    this.passengers.over = true;
     const aboard = this.passengers.aboard;
     this.result = {
       arrived,
@@ -243,6 +275,9 @@ export class Round {
       target: this.target,
       win: arrived && aboard >= this.target,
       time: this.time,
+      par: this.par,
+      stars: arrived && aboard >= this.target ? [true, aboard === this.total, this.time <= this.par] : [false, false, false],
+      saved: this.saved,
       recoveries: this.recoveries,
       topSpeed: this.topSpeed,
       maxAir: this.maxAir,

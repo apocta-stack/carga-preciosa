@@ -33,9 +33,11 @@ export const CONFIG = {
     MASS: 1500,
     ENGINE_FORCE: 9800,
     ENGINE_POWER: 82000,
-    REVERSE_FORCE: 5500,
+    REVERSE_FORCE: 6500,
+    REVERSE_SPEED: 3.6, // m/s: reversing faster than this feels like falling
     TOP_SPEED: 17.5, // m/s (63 km/h) - old truck
     BRAKE_FORCE: 13500,
+    UNSTICK_FORCE: 11000, // N of help when the wheels spin and nothing moves (ramps up over a second)
     HANDBRAKE_REAR_GRIP: 0.45,
     FRONT_DRIVE: 0.35, // share of engine force on the front axle
     STEER_MAX: 0.56,
@@ -109,8 +111,27 @@ export const CONFIG = {
     LINEAR_DAMPING: 0.04,
     ANGULAR_DAMPING: 0.12,
     SETTLE_SPEED: 0.6,
-    GETUP_AFTER: 1.1,
-    MAX_TIME: 9,
+    GETUP_AFTER: 0.6,
+    MAX_TIME: 6.5,
+  },
+
+  // whoever falls off runs after the truck; drive slowly and they climb back in
+  chase: {
+    SPEED: { dona: 6.6, farmer: 5, boy: 6, girl: 5.8, man: 5.6, woman: 5.4, mother: 5.4, kid: 5.8, kid2: 5.6 }, // m/s. Nobody outruns Doña Tencha.
+    SECOND_CHANCES: 1, // how many times each rider will climb back in before they have had enough
+    COMPLAIN_TIME: 1.2, // shake a fist first
+    STAMINA_MIN: 17, // seconds of running before they give up
+    STAMINA_MAX: 25,
+    GIVE_UP_DISTANCE: 85,
+    REACH: 1.7, // metres from the tailgate
+    BOARD_SPEED: 4.6, // m/s: slower than this and they can jump in
+    CLIMB_TIME: 0.6,
+    STABILITY: 0.6, // how steady they are once back in
+    EMPTY_TIME: 16, // seconds an empty truck may wait before the run is over
+  },
+
+  score: {
+    BUS_SPEED: 6.1, // m/s: average speed of the bus you are racing (sets the third star)
   },
 
   bridge: {
@@ -128,6 +149,7 @@ export const CONFIG = {
     DONKEY: 180,
     HORSE_AND_CART: 620,
     MOTO_AND_RIDER: 170,
+    LOG: 380,
   },
 
   events: {

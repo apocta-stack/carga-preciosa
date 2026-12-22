@@ -181,7 +181,8 @@ export class Truck {
       }
     } else if (input.throttle < -0.02) {
       if (this.speed > 0.8) brake = T.BRAKE_FORCE * -input.throttle;
-      else drive = -T.REVERSE_FORCE * -input.throttle * clamp((6 - sp) / 2, 0, 1);
+      else drive = -T.REVERSE_FORCE * -input.throttle * clamp((T.REVERSE_SPEED - sp) / 1.2, 0, 1);
+      if (this.speed < -T.REVERSE_SPEED) brake = T.BRAKE_FORCE * 0.45; // the gearbox holds it back downhill
     } else if (sp < 0.7) {
       brake = T.BRAKE_FORCE * 0.5; // the old rock-behind-the-wheel parking brake
     } else {
@@ -331,6 +332,18 @@ export class Truck {
       for (let i = 1; i < counts.length; i++) if (counts[i] > counts[bi]) bi = i;
       if (counts[SURF.mudhole]) bi = SURF.mudhole;
       this.surface = bi;
+    }
+    // wedged somewhere with the pedal down: it rocks, grunts and works itself free toward the road
+    const push = Math.abs(input.throttle) > 0.4 && sp < 0.9 && up.y > 0.6 && !input.handbrake;
+    this.strain = clamp((this.strain || 0) + (push ? dt : -dt * 1.4), 0, 1.4);
+    const help = clamp((this.strain - 0.5) / 0.7, 0, 1);
+    if (help > 0 && Math.abs(input.throttle) > 0.1) {
+      const F = T.UNSTICK_FORCE * help * Math.sign(input.throttle);
+      const lat = this.roadLat || 0;
+      const c = this.road.pointAt(this.roadS, 0);
+      const e = this.road.pointAt(this.roadS, 1);
+      const S = -clamp(lat / 3, -1, 1) * T.UNSTICK_FORCE * 0.8 * help;
+      b.applyForce(force.set(fwd.x * F + (e.x - c.x) * S, fwd.y * F + T.MASS * 3 * help, fwd.z * F + (e.z - c.z) * S));
     }
     // air drag
     const ad = 0.9 * this.absSpeed;

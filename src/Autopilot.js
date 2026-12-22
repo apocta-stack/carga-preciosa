@@ -63,8 +63,16 @@ export class Autopilot {
       v = Math.min(v, allow(Math.sqrt(latG / Math.max(0.012, Math.abs(road.curv[q]))), i - 3));
       if (road.bridgeAt(q, 3)) v = Math.min(v, allow(4.6 + (1 - this.skill) * 6, i - 2));
     }
+    // a decent driver slows down for whoever is running behind
+    // pointing the wrong way, or off the road: creep until that is sorted out
+    if (Math.abs(err) > 0.75) v = Math.min(v, 2.6 + (1 - this.skill) * 2);
+    if (Math.abs(this.r.lat) > road.hw[clamp(Math.round(s), 0, n - 1)] + 0.5) v = Math.min(v, 3.2 + (1 - this.skill) * 2);
+    const near2 = this.skill >= 0.6 && this.r.passengers.running?.some((p) => p.run.d < 20);
+    if (near2 && !road.bridgeAt(s, 6)) v = Math.min(v, 2.4);
     const o = this.out;
-    if (this.r.needHelp && this.r.stuckT > 4) this.r.recover();
+    // the bot takes a moment to read the prompt, like anybody
+    this.asked = this.r.needHelp ? (this.asked || 0) + dt : 0;
+    if (this.asked > 2) this.r.recover();
     this.stuck = Math.abs(sp) < 0.4 && this.r.started ? this.stuck + dt : 0;
     if (this.stuck > 1.4) {
       this.back = 1.5;
@@ -72,7 +80,7 @@ export class Autopilot {
     }
     if (this.back > 0) {
       this.back -= dt;
-      o.throttle = -1;
+      o.throttle = sp < -2.2 ? 0 : -1;
       o.steer = clamp(-err * 2, -1, 1);
       o.handbrake = false;
       return o;

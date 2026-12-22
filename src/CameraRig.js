@@ -35,7 +35,7 @@ export class CameraRig {
     round.bus.on('thunder', () => add(0.12));
   }
 
-  update(dt, alpha, { orbit = 0, close = 0, low = 0 } = {}) {
+  update(dt, alpha, { orbit = 0, close = 0, low = 0, tall = false } = {}) {
     const r = this.round;
     if (!r) return;
     this.t += dt;
@@ -88,7 +88,7 @@ export class CameraRig {
     const n = (a) => Math.sin(this.t * a) * 0.6 + Math.sin(this.t * a * 1.73 + 2) * 0.4;
     const cam = this.camera;
     cam.position.set(this.pos.x + n(41) * s, this.pos.y + n(47) * s, this.pos.z + n(37) * s);
-    cam.lookAt(this.focus.x + n(33) * s * 0.4, this.focus.y + n(39) * s * 0.4 + low * 2.6, this.focus.z);
+    cam.lookAt(this.focus.x + n(33) * s * 0.4, this.focus.y + n(39) * s * 0.4 + low * (tall ? -2.2 : 2.6), this.focus.z);
     cam.rotateZ(n(29) * s * 0.03);
   }
 }

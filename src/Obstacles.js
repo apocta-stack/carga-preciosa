@@ -112,6 +112,38 @@ export class Obstacles {
     return it;
   }
 
+  /** A rock under the truck shoots out sideways instead of leaving it stranded on top. */
+  _squirt(b, r) {
+    const t = this.truck;
+    const dx = b.position.x - t.body.position.x;
+    const dy = b.position.y - t.body.position.y;
+    const dz = b.position.z - t.body.position.z;
+    if (dx * dx + dy * dy + dz * dz > 8 || t.up.y < 0.6) return;
+    const x = dx * t.right.x + dy * t.right.y + dz * t.right.z;
+    const y = dx * t.up.x + dy * t.up.y + dz * t.up.z;
+    const z = dx * t.fwd.x + dy * t.fwd.y + dz * t.fwd.z;
+    if (Math.abs(x) > 0.95 || Math.abs(z) > 2.5 || y > 0) return;
+    const side = (x >= 0 ? 1 : -1) * (2.4 + r);
+    b.wakeUp();
+    b.velocity.x += (t.right.x * side - b.velocity.x) * 0.2;
+    b.velocity.z += (t.right.z * side - b.velocity.z) * 0.2;
+  }
+
+  /** A log wedged under the belly stops being a jack: the truck grinds over it. */
+  _rollOver(it) {
+    const t = this.truck;
+    if (!it.under) {
+      if ((t.strain || 0) < 0.5 || !this.world.contacts.some((c) => (c.bi === it.body && c.bj === t.body) || (c.bj === it.body && c.bi === t.body))) return;
+      it.under = true;
+      setFilter(it.body, GROUP.PROP, ~GROUP.TRUCK);
+    } else {
+      it.body.pointToLocalFrame(t.body.position, this._lp || (this._lp = new CANNON.Vec3()));
+      if (Math.abs(this._lp.x) < 3.4) return; // still across it
+      it.under = false;
+      setFilter(it.body, GROUP.PROP, -1);
+    }
+  }
+
   log(s) {
     const rng = this.rng;
     const hw = this.road.hw[s];
@@ -137,13 +169,19 @@ export class Obstacles {
     mesh.position.set((a.x + b.x) / 2, (ya + yb) / 2, (a.z + b.z) / 2);
     mesh.lookAt(b.x, yb, b.z);
     this.group.add(mesh);
-    const body = new CANNON.Body({ mass: 0, material: this.materials.boulder });
+    // heavy, but a truck can shove it aside: a jolt, never a wall
+    const body = new CANNON.Body({ mass: CONFIG.mass.LOG, material: this.materials.boulder });
     body.addShape(new CANNON.Box(new CANNON.Vec3(0.24, 0.3, len / 2)));
+    body.linearDamping = 0.55;
+    body.angularDamping = 0.6;
+    body.allowSleep = true;
+    body.sleepSpeedLimit = 0.3;
+    body.sleep();
     setFilter(body, GROUP.PROP, -1);
     body.position.set(mesh.position.x, mesh.position.y, mesh.position.z);
     body.quaternion.set(mesh.quaternion.x, mesh.quaternion.y, mesh.quaternion.z, mesh.quaternion.w);
     body.updateAABB();
-    this.items.push({ kind: 'log', body, mesh, active: false, x: mesh.position.x, z: mesh.position.z, s, still: true, tip });
+    this.items.push({ kind: 'log', body, mesh, active: false, x: mesh.position.x, z: mesh.position.z, s, still: true, tip, r: 0.3 });
   }
 
   rockfall(s) {
@@ -299,6 +337,9 @@ export class Obstacles {
             it.active = near;
             near ? this.world.addBody(b) : this.world.removeBody(b);
           }
+          if (it.kind === 'log' && it.still && near && b.sleepState === CANNON.Body.AWAKE && b.velocity.lengthSquared() > 0.5) it.still = false;
+          if (near && it.kind === 'boulder') this._squirt(b, it.r);
+          if (near && it.kind === 'log') this._rollOver(it);
           if (near && !it.still) {
             const h = this.road.heightAt(b.position.x, b.position.z);
             if (b.position.y < h - 0.3) b.position.y = h + it.r;
@@ -333,9 +374,10 @@ export class Obstacles {
       const s = it.s + (i - 1) * 3.2;
       const lat = it.side * (this.road.hw[it.s] + this.rng.range(6, 9));
       const p = this.road.pointAt(s, lat);
-      const r = this.rng.range(0.34, 0.55);
+      const r = this.rng.range(0.28, 0.48);
       const b = this._boulderBody(r, p.x, this.road.heightAt(p.x, p.z) + r + 0.5 + i * 0.4, p.z);
-      const q = this.road.pointAt(s, 0);
+      // they come to rest on the uphill half: there is always a way past, on the side with the drop
+      const q = this.road.pointAt(s, it.side * this.road.hw[it.s] * 0.45);
       b.body.velocity.set((q.x - p.x) * 0.62, 0.5, (q.z - p.z) * 0.62);
       b.fresh = true;
     }
@@ -540,7 +582,9 @@ export class Obstacles {
     const road = this.road;
     for (const it of this.items) {
       switch (it.kind) {
+        case 'log':
         case 'boulder': {
+          if (it.kind === 'log' && it.still) break;
           const b = it.body;
           if (!it.active && it.drawn) break;
           it.drawn = true;

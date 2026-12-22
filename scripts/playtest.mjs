@@ -156,6 +156,8 @@ while (Date.now() - t0 < 150000) {
   await kb.up(key);
   const q = await snap();
   if (k === 6) await shot('4-chaos');
+  if (q.needHelp) await kb.press('KeyR'); // a maniac still reads the prompt
+  if (process.env.TRACE && k % 8 === 0) console.log(`  maniac ${((Date.now() - t0) / 1000).toFixed(0)}s s${q.s?.toFixed?.(0)} v${q.speed.toFixed(1)} aboard${q.aboard} running${q.running} help${q.needHelp}`);
   if (q.endShown) {
     lost = q;
     break;

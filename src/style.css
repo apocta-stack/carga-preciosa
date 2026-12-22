@@ -162,6 +162,27 @@ input:focus-visible {
   background: var(--bad);
   color: var(--cal);
 }
+/* the scheduled service, also on its way */
+.bus {
+  position: absolute;
+  top: 50%;
+  width: 30px;
+  height: 20px;
+  margin: -17px 0 0 -15px;
+  overflow: visible;
+}
+.chase {
+  position: absolute;
+  left: calc(var(--pad) + 4px);
+  top: 158px;
+  padding: 3px 14px 5px;
+  border-radius: 6px;
+  background: var(--maiz);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  transform: rotate(-1.2deg);
+}
 .pips {
   display: flex;
   gap: 4px;
@@ -290,6 +311,14 @@ input:focus-visible {
   font-size: 20px;
   border-radius: 0 6px 0 0;
 }
+.tumble em {
+  color: var(--cal);
+  font-size: 19px;
+  font-weight: 700;
+  font-style: normal;
+  padding: 0 8px 3px;
+  text-shadow: 0 0 3px var(--ink), 0 1px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink);
+}
 .help {
   position: absolute;
   z-index: 3;
@@ -324,6 +353,13 @@ input:focus-visible {
   font-weight: 700;
   white-space: nowrap;
   will-change: transform;
+}
+.bubble small {
+  display: block;
+  font-size: 0.68em;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #6b5f86;
 }
 .bubble::after {
   content: '';
@@ -563,6 +599,30 @@ kbd {
 .ticket-top {
   color: var(--tierra);
 }
+.stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 4px;
+  font-size: 19px;
+}
+.stars li {
+  color: #8d84a3;
+}
+.stars li::before {
+  content: '☆ ';
+  font-size: 1.25em;
+}
+.stars li.got {
+  color: var(--ink);
+  font-weight: 700;
+}
+.stars li.got::before {
+  content: '★ ';
+  color: #e8920c;
+}
 .score {
   display: flex;
   align-items: baseline;
@@ -708,6 +768,40 @@ kbd {
   }
   .keys {
     display: none;
+  }
+}
+@media (max-height: 520px) {
+  .dash {
+    width: 132px;
+    height: 132px;
+  }
+  .speed b {
+    font-size: 22px;
+  }
+  .speed span {
+    display: none;
+  }
+  .surface,
+  .rain {
+    right: 122px;
+    bottom: 4px;
+    font-size: 17px;
+  }
+  .rain {
+    bottom: 40px;
+    right: 130px;
+  }
+  .chase {
+    top: 128px;
+    font-size: 17px;
+  }
+  .touching .surface,
+  .touching .rain {
+    right: 0;
+    bottom: -30px;
+  }
+  .touching .rain {
+    bottom: -60px;
   }
 }
 @media (max-height: 640px) {

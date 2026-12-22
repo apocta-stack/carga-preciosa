@@ -120,7 +120,7 @@ const PAINT = /* glsl */ `
   float rim = e + (vn(p * 1.1) - 0.5) * 0.55 + (blade - 0.5) * 0.24;
   c = mix(c, ${glsl('#ffe3a8')}, step(rim, 0.42));
   if (rim < 0.02) c = road(p, px, lat, e, K);
-  // mud holes: a dark wet ring round a slice of sky
+  // mud holes: thick glossy sludge in a dark ring, one thin glint of sky
   for (int i = 0; i < 8; i++) {
     vec4 h = uHoles[i];
     vec2 d = p - h.xy; float l = length(d);
@@ -132,7 +132,7 @@ const PAINT = /* glsl */ `
       if (q < 1.08) c = ${glsl('#5a301d')};
       if (q < 0.8) {
         float cloud = vn(d * 0.8 + h.xy) + 0.18 * sin(d.x * 2.0 + uTime * 0.7);
-        c = cloud > 0.62 ? ${glsl('#e6f0c8')} : cloud > 0.4 ? ${glsl('#79cfc6')} : ${glsl('#4faebb')};
+        c = cloud > 0.8 ? ${glsl('#d9cfa6')} : cloud > 0.56 ? ${glsl('#8a5230')} : cloud > 0.3 ? ${glsl('#6f3f25')} : ${glsl('#5f3520')};
       }
       if (q >= 0.8 && q < 0.86) c = ${glsl('#3b1f16')};
     }

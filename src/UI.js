@@ -23,6 +23,9 @@ const PLACES = [
   'is already at the pulpería.',
 ];
 
+// the joke is on the ride, not the rider
+const EXITS = ['gets off here', 'found the emergency exit', 'is checking the road surface', 'is testing gravity', 'took the scenic route', 'left without paying', 'has changed plans', 'is now on foot', 'wanted some fresh air', 'is exploring the area'];
+
 const dialAngle = (kmh) => ((clamp(kmh, 0, 74) / 70) * 270 - 135) * (Math.PI / 180);
 
 export class UI {
@@ -60,7 +63,7 @@ export class UI {
   }
 
   best(scores) {
-    const t = (d) => (scores[d] ? `Best: ${scores[d]} delivered` : 'No deliveries yet');
+    const t = (d) => (scores[d] ? `Best: ${scores[d]} delivered${scores.stars?.[d] ? ' ' + '★'.repeat(scores.stars[d]) : ''}` : 'No deliveries yet');
     $('bestUp').textContent = t('up');
     $('bestDown').textContent = t('down');
   }
@@ -94,8 +97,17 @@ export class UI {
       void c.offsetWidth;
       c.classList.add('bump');
       const left = round.passengers.aboard;
-      if (left === round.target - 1) this.toast(`Below ${round.target}. Keep going anyway!`, 2.6);
+      $('tumbleWhy').textContent = EXITS[(round.seed + p.id + (p.falls || 0) * 3) % EXITS.length];
+      if (left === round.target - 1) this.toast(`Below ${round.target}. Slow down and let them climb back in`, 3);
     });
+    bus.on('say', ({ es, en, pos, life }) => this.say(es, pos, life + 0.4, false, en));
+    bus.on('chase', () => {
+      if (!this.taught) this.toast('Slow down! Everyone gets one second chance', 3);
+      this.taught = true;
+    });
+    bus.on('back', () => this.set('need', ''));
+    bus.on('bus', () => this.toast('The bus just passed you. It has seats.', 2.6));
+    bus.on('empty', () => this.toast('Everybody is out. Wait for them!', 3));
     bus.on('wobble', ({ p, text }) => this.say(text, () => (p.state === STATE.RIDING ? p.body.position : null), 1.1));
     bus.on('caught', ({ p }) => this.say('¡Uf!', () => (p.state === STATE.RIDING ? p.body.position : null), 0.9));
     bus.on('gotup', ({ p, text }) => this.say(text, () => p.standPos, 2.6));
@@ -115,11 +127,16 @@ export class UI {
     this.toastT = secs;
   }
 
-  say(text, where, life = 1.4, yell = false) {
+  say(text, where, life = 1.4, yell = false, sub = '') {
     if (this.bubbles.length > 3) this.bubbles.shift().el.remove();
     const el = document.createElement('div');
     el.className = yell ? 'bubble yell' : 'bubble';
     el.textContent = text;
+    if (sub) {
+      const e = document.createElement('small');
+      e.textContent = sub;
+      el.append(e);
+    }
     el.style.opacity = 0;
     this.root.append(el);
     this.bubbles.push({ el, where, life, t: 0, w: el.offsetWidth, h: el.offsetHeight });
@@ -175,6 +192,11 @@ export class UI {
       e.classList.toggle('wob', !!p && p.stability < 0.4);
       if (p) e.style.setProperty('--c', p.rig.def.color);
     });
+    const chasing = r.passengers.running.filter((p) => p.run.d < 45).length;
+    $('chase').hidden = !chasing;
+    if (chasing) this.set('chase', r.truck.absSpeed < CONFIG.chase.BOARD_SPEED ? 'Climbing back in…' : `${chasing} running behind you. Slow down!`);
+    this.set('need', `Need ${r.target} in ${NAMES[r.direction][1]}`);
+    $('routeBus').style.left = (r.busProgress * 100).toFixed(1) + '%';
     this.set('speed', String(Math.round(r.truck.absSpeed * 3.6)));
     // an old needle: it swings, it overshoots, it trembles with the engine
     const goal = dialAngle(r.truck.absSpeed * 3.6);
@@ -225,6 +247,14 @@ export class UI {
           : res.win
             ? 'Enough people arrived to call it a bus service.'
             : `${res.target - res.aboard} more and it would have counted.`;
+    const st = $('endStars');
+    st.textContent = '';
+    ['Enough arrived', 'Everybody arrived', 'Beat the bus'].forEach((t, i) => {
+      const li = document.createElement('li');
+      li.className = res.stars[i] ? 'got' : '';
+      li.textContent = t;
+      st.append(li);
+    });
     const ul = $('endFallen');
     ul.textContent = '';
     const fallen = res.fallen.slice().sort((x, y) => x.fallTime - y.fallTime);
@@ -233,7 +263,7 @@ export class UI {
       const n = document.createElement('span');
       n.textContent = p.rig.def.label;
       const w = document.createElement('span');
-      w.textContent = p.type === 'mother' ? 'are fine. The baby loved it.' : PLACES[(round.seed + p.id * 3 + i) % PLACES.length];
+      w.textContent = p.run && !p.gaveUp ? 'is still running.' : p.type === 'mother' ? 'are fine. The baby loved it.' : PLACES[(round.seed + p.id * 3 + i) % PLACES.length];
       li.append(n, w);
       ul.append(li);
     });
@@ -245,7 +275,7 @@ export class UI {
     ul.hidden = !fallen.length;
     const m = Math.floor(res.time / 60);
     const s = Math.floor(res.time % 60);
-    $('endStats').textContent = `${m}:${String(s).padStart(2, '0')} on the road, top speed ${Math.round(res.topSpeed * 3.6)} km/h${res.maxAir > 0.3 ? `, ${res.maxAir.toFixed(1)} s in the air` : ''}${res.recoveries ? `, pushed out ${res.recoveries}×` : ''}`;
+    $('endStats').textContent = `${m}:${String(s).padStart(2, '0')} on the road, top speed ${Math.round(res.topSpeed * 3.6)} km/h${res.maxAir > 0.3 ? `, ${res.maxAir.toFixed(1)} s in the air` : ''}${res.saved ? `, ${res.saved} climbed back in` : ''}${res.recoveries ? `, pushed out ${res.recoveries}×` : ''}`;
     $('swap').textContent = `Drive back to ${a}`;
     this.show('end');
     $('again').focus({ preventScroll: true });

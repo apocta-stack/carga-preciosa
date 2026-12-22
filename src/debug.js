@@ -88,6 +88,18 @@ export function installScenes(game, params) {
       });
       api.fast(0.55);
     },
+    chase: () => {
+      scenes.falling();
+      for (let i = 0; i < 40 && !game.round.passengers.list.some((p) => p.run && p.run.d < 9); i++) api.fast(0.25);
+      game.rig.snap = true;
+    },
+    ending: () => {
+      begin({ weather: 0, obstacles: {} });
+      const r = game.round;
+      begin({ weather: 0, obstacles: {}, startS: r.finishS - r.dir * 22 });
+      game.input.driving = false;
+      drive(1.2);
+    },
     flipped: () => {
       begin({ weather: 0, obstacles: {}, startS: 90 });
       const b = game.round.truck.body;

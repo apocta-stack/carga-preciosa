@@ -220,10 +220,11 @@ export class GameLoop {
     this.ui.help(false);
     const d = this.round.direction;
     this.newBest = res.arrived && res.delivered > (this.save[d] || 0);
-    if (this.newBest) {
-      this.save[d] = res.delivered;
-      this.persist();
-    }
+    const stars = res.stars.filter(Boolean).length;
+    this.save.stars = { up: 0, down: 0, ...this.save.stars };
+    if (this.newBest) this.save[d] = res.delivered;
+    this.save.stars[d] = Math.max(this.save.stars[d], stars);
+    this.persist();
     if (!res.arrived) this.slow = 0.35;
   }
 
@@ -321,7 +322,7 @@ export class GameLoop {
     round.render(this.alpha, this.time, dt);
     this.world.update(this.time, round.weather.wetness, round.s);
     const title = this.state === 'title';
-    this.rig.update(dt, this.alpha, title ? { orbit: 2.35 + Math.sin(this.time * 0.13) * 0.45, close: 0.3, low: 1 } : { close: this.state === 'ended' ? 0.45 : 0, orbit: this.state === 'ended' ? Math.min(0.6, this.endT * 0.12) : 0 });
+    this.rig.update(dt, this.alpha, title ? { orbit: 2.2 + Math.sin(this.time * 0.13) * 0.4, close: 0.3, low: 1, tall: this.w < this.h } : { close: this.state === 'ended' ? 0.45 : 0, orbit: this.state === 'ended' ? Math.min(0.6, this.endT * 0.12) : 0 });
     camera.updateMatrixWorld();
     // a hen has opinions about bumps
     const hen = t.mesh.hen;
@@ -454,7 +455,9 @@ export class GameLoop {
       riders: count,
       surface: r.truck.surface,
       rain: r.weather.rain,
-      result: r.result && { arrived: r.result.arrived, delivered: r.result.delivered, win: r.result.win },
+      running: r.passengers.running.length,
+      needHelp: r.needHelp,
+      result: r.result && { stars: r.result.stars, saved: r.result.saved, arrived: r.result.arrived, delivered: r.result.delivered, win: r.result.win },
       endShown: !!this.endShown,
       best: { up: this.save.up, down: this.save.down },
       frame: this.stats(),

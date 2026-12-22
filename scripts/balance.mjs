@@ -46,7 +46,7 @@ for (const skill of skills) {
       sumA += res.aboard;
       sumT += r.total;
       sumTime += steps * dt;
-      console.log(`skill ${skill} seed ${r.seed} ${direction.padEnd(4)} ${res.arrived ? 'arrived' : 'NO     '} ${res.aboard}/${r.total} target ${r.target} ${res.win ? 'WIN ' : 'lose'} ${(steps * dt).toFixed(0)}s top ${r.topSpeed.toFixed(1)} slips ${slips} saved ${saves} rescues ${flips} ${ms.toFixed(2)}ms/step`);
+      console.log(`skill ${skill} seed ${r.seed} ${direction.padEnd(4)} ${res.arrived ? 'arrived' : 'NO     '} ${res.aboard}/${r.total} target ${r.target} ${res.win ? 'WIN ' : 'lose'} ${(steps * dt).toFixed(0)}s top ${r.topSpeed.toFixed(1)} slips ${slips} caught ${saves} climbed back ${r.saved} rescues ${flips} ${ms.toFixed(2)}ms/step`);
       if (trace) console.log('   ', falls.join(' '));
     }
   }

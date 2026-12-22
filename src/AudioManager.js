@@ -143,6 +143,8 @@ export class AudioManager {
       this.whistle(pos);
       if (p.type === 'mother') setTimeout(() => this.baby(pos), 650);
     });
+    b.on('say', ({ p, pos }) => pos() && this.yelp(p.type, p.rig.def.voice, pos(), 'chat'));
+    b.on('back', ({ p, pos }) => this.yelp(p.type, p.rig.def.voice, pos, 'phew'));
     b.on('gotup', ({ p, pos }) => this.yelp(p.type, p.rig.def.voice, pos, 'grumble'));
     b.on('shout', ({ pos, voice: v }) => this.yelp('walker', v || 1, pos, 'short'));
     b.on('donkey', ({ pos, quiet }) => this.bray(pos, quiet));
@@ -266,12 +268,12 @@ export class AudioManager {
   }
 
   yelp(type, pitch, pos, kind) {
-    const gap = { fall: 0.06, short: 0.12, uy: 0.5, phew: 0.4, grumble: 0.5 }[kind];
+    const gap = { fall: 0.06, short: 0.12, uy: 0.5, phew: 0.4, grumble: 0.5, chat: 0.5 }[kind];
     if (!this._ok('yelp-' + kind, gap)) return;
     const t = this.ctx.currentTime + (kind === 'fall' ? 0.02 : 0);
     const b = 205 * pitch * (0.94 + Math.random() * 0.12);
     const size = clamp(0.86 + (pitch - 0.7) * 0.22, 0.82, 1.2);
-    const out = this._at(pos, { fall: 0.95, short: 0.6, uy: 0.34, phew: 0.28, grumble: 0.42 }[kind]);
+    const out = this._at(pos, { fall: 0.95, short: 0.6, uy: 0.34, phew: 0.28, grumble: 0.42, chat: 0.24 }[kind]);
     const r = Math.random();
     const V2 = (o) => voice(this.ctx, out, t, { size, gain: 0.55, ...o });
     if (kind === 'fall') {

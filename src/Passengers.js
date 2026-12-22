@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { CONFIG, GROUP } from './config.js';
-import { clamp, damp, lerp, setFilter } from './util.js';
+import { angDiff, clamp, damp, lerp, setFilter } from './util.js';
 import { BED } from './Truck.js';
+import { Chase } from './Chase.js';
 import { CAST, PARTS, buildCharacter, newPose, poseRig } from './Characters.js';
 
 /**
@@ -10,8 +11,9 @@ import { CAST, PARTS, buildCharacter, newPose, poseRig } from './Characters.js';
  * SLIPPING  grip gone: they skid around the bed with their arms up, and either catch themselves or...
  * RAGDOLL   ...leave the truck: ten rigid bodies, cone joints, flailing arms
  * GETUP     dust off, stand up, shake a fist at the driver. Nobody is ever hurt.
+ * RUNNING   chase the truck; CLIMBING over the tailgate if it goes slowly enough (Chase.js)
  */
-export const STATE = { RIDING: 'riding', SLIPPING: 'slipping', RAGDOLL: 'ragdoll', GETUP: 'getup', STANDING: 'standing' };
+export const STATE = { RIDING: 'riding', SLIPPING: 'slipping', RAGDOLL: 'ragdoll', GETUP: 'getup', STANDING: 'standing', RUNNING: 'running', CLIMBING: 'climbing' };
 
 const YELPS = {
   dona: ['¡Ay, Dios mío!', '¡Virgen santa!', '¡Sinvergüenza!'],
@@ -212,6 +214,8 @@ export class Passengers {
       this._add(order[i], x + rng.range(-0.05, 0.05), z + rng.range(-0.05, 0.05), i);
     }
     this.total = this.list.length;
+    this.chase = new Chase(this);
+    this.gaze = { p: null, t: 0 }; // everyone turns to watch whoever just left
     this.bedAcc = new V();
     this.stress = 0;
     this.stagger = 0;
@@ -307,8 +311,21 @@ export class Passengers {
     return n;
   }
 
+  /** Is anybody still trying to get back in? */
+  get hopeful() {
+    return this.list.some((p) => !p.gaveUp && !this.fedUp(p) && p.state !== STATE.RIDING && p.state !== STATE.SLIPPING);
+  }
+  /** One fall is an accident. Two is a pattern. */
+  fedUp(p) {
+    return (p.falls || 0) > CONFIG.chase.SECOND_CHANCES;
+  }
+  get running() {
+    return this.list.filter((p) => p.state === STATE.RUNNING || p.state === STATE.CLIMBING);
+  }
+
   preStep(dt) {
     const P = CONFIG.passengers;
+    this.gaze.t -= dt;
     const t = this.truck;
     const tb = t.body;
     tb.quaternion.conjugate(iq);
@@ -321,7 +338,7 @@ export class Passengers {
         if (p.baby?.rag) p.baby.rag.preStep(dt, this.groundAt);
         continue;
       }
-      if (p.state === STATE.GETUP || p.state === STATE.STANDING) continue;
+      if (p.state !== STATE.RIDING && p.state !== STATE.SLIPPING) continue;
       const b = p.body;
       const m = b.mass;
       const h = p.rig.dims.stand;
@@ -512,6 +529,9 @@ export class Passengers {
     // start clear of the truck, collide with it a moment later
     const mask = GROUP.GROUND | GROUP.PROP | GROUP.BRIDGE;
     p.rag = new Ragdoll({ world: this.world, material: this.materials.ragdoll, rig: p.rig, velocity: vel, spin, rng, mask });
+    this.gaze.p = p;
+    this.gaze.t = 2;
+    p.falls = (p.falls || 0) + 1;
     p.fallTime = this.truck.time;
     p.fallS = this.road.project(b.position.x, b.position.z).s;
     this._listen(p.rag, p);
@@ -587,7 +607,36 @@ export class Passengers {
           p.standT = 0;
           this.bus.emit('gotup', { p, text: this.rng.pick(GRUMBLES), pos: p.standPos });
         }
-      } else if (p.state === STATE.STANDING) p.standT += dt;
+      } else if (p.state === STATE.STANDING) {
+        p.standT += dt;
+        if (!p.gaveUp && this.fedUp(p)) {
+          p.gaveUp = true;
+          this.chase.quit(p);
+        } else if (!p.gaveUp && !this.over && p.standT > CONFIG.chase.COMPLAIN_TIME) {
+          p.state = STATE.RUNNING;
+          this.chase.begin(p);
+          this.bus.emit('chase', { p });
+        }
+      } else if (p.state === STATE.RUNNING) {
+        const what = this.over ? 'quit' : this.chase.run(p, dt);
+        if (what === 'climb') p.state = STATE.CLIMBING;
+        else if (what === 'quit') {
+          if (this.over) p.standPos.copy(p.run.pos).setY(p.run.pos.y + p.rig.dims.stand);
+          p.state = STATE.STANDING;
+          p.gaveUp = true;
+          p.standT = 99;
+        }
+      } else if (p.state === STATE.CLIMBING && this.chase.climb(p, dt)) {
+        this.world.addBody(p.body);
+        this._seat(p);
+        p.state = STATE.RIDING;
+        p.stability = CONFIG.chase.STABILITY;
+        p.slipT = 0;
+        p.rag = null;
+        p.run = null;
+        this.chase.back(p);
+        this.bus.emit('back', { p, pos: p.body.position });
+      }
     }
   }
 
@@ -613,10 +662,14 @@ export class Passengers {
   /* ---------- picture ---------- */
   render(alpha, time, dt) {
     for (const p of this.list) {
-      if (p.state === STATE.RIDING || p.state === STATE.SLIPPING) this._pose(p, alpha, time);
+      if (p.state === STATE.RIDING || p.state === STATE.SLIPPING) this._pose(p, alpha, time, dt);
       else if (p.state === STATE.RAGDOLL) {
         p.rag.render(alpha);
         if (p.baby?.rag) p.baby.rag.render(alpha);
+      } else if (p.run && (p.state === STATE.RUNNING || p.state === STATE.CLIMBING)) {
+        this.chase.pose(p, time);
+        p.rig.setFace(p.state === STATE.RUNNING);
+        if (p.baby) this._holdBaby(p, time);
       } else this._standing(p, time);
     }
     for (const o of this.debris) {
@@ -627,7 +680,7 @@ export class Passengers {
     }
   }
 
-  _pose(p, alpha, time) {
+  _pose(p, alpha, time, dt = 0) {
     const b = p.body;
     T1.set(lerp(b.previousPosition.x, b.position.x, alpha), lerp(b.previousPosition.y, b.position.y, alpha), lerp(b.previousPosition.z, b.position.z, alpha));
     Q1.set(b.previousQuaternion.x, b.previousQuaternion.y, b.previousQuaternion.z, b.previousQuaternion.w);
@@ -652,6 +705,16 @@ export class Passengers {
     o.neck[0] = -0.1 - p.crouch * 0.3 + Math.sin(w * 0.9) * 0.05;
     o.neck[1] = Math.sin(time * 0.7 + p.phase * 3) * 0.45 * (1 - f);
     o.neck[2] = lx * 0.3;
+    // everyone turns to watch whoever just left, then goes back to their own business
+    const gz = this.gaze;
+    p.look = damp(p.look || 0, gz.t > 0 && gz.p !== p && !slip ? 1 : 0, 7, dt);
+    if (p.look > 0.01 && gz.p) {
+      const g = gz.p.rig.parts.torso.position;
+      T2.set(0, 0, 1).applyQuaternion(Q1);
+      const turn = angDiff(Math.atan2(g.x - T1.x, g.z - T1.z), Math.atan2(T2.x, T2.z));
+      o.neck[1] = lerp(o.neck[1], clamp(turn, -1.45, 1.45), p.look);
+      o.torso[1] += clamp(turn, -0.6, 0.6) * p.look;
+    }
     const wide = 0.09 + f * 0.2;
     o.hipL[0] = -bend;
     o.hipR[0] = -bend;
