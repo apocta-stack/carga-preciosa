@@ -22,10 +22,21 @@ export class Input {
     this.state = { steer: 0, throttle: 0, handbrake: false };
     this.padPrev = [];
     this.padActive = false;
+    this.guard = 0; // until this time, Space and the A button do nothing in menus
     this.driving = false; // while true, driving keys never scroll or click the page
     addEventListener('keydown', (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        this.held.clear(); // a Mac never reports letting go of a key while Cmd is down
+        return;
+      }
+      this.onGesture?.();
       const d = DRIVE[e.code];
+      // the handbrake must not press "Play again" on the card that has just appeared
+      if (e.code === 'Space' && !this.driving && (e.repeat || performance.now() < this.guard)) {
+        e.preventDefault();
+        this.eatSpace = true;
+        return;
+      }
       if (d) {
         if (this.driving) {
           e.preventDefault();
@@ -40,6 +51,10 @@ export class Input {
     });
     addEventListener('keyup', (e) => {
       const d = DRIVE[e.code];
+      if (e.code === 'Space' && this.eatSpace) {
+        e.preventDefault();
+        this.eatSpace = false;
+      }
       if (d) this.held.delete(d);
     });
     const clear = () => this.clear();
@@ -110,12 +125,13 @@ export class Input {
         this.padPrev[i] = now;
       };
       // off the road, the same stick and pad move between buttons
-      const nav = this.driving ? 0 : p.buttons[13]?.pressed || p.buttons[15]?.pressed || p.axes[1] > 0.6 || p.axes[0] > 0.6 ? 1 : p.buttons[12]?.pressed || p.buttons[14]?.pressed || p.axes[1] < -0.6 || p.axes[0] < -0.6 ? -1 : 0;
-      if (nav && nav !== this.padNav) {
+      const nav = p.buttons[13]?.pressed || p.buttons[15]?.pressed || p.axes[1] > 0.6 || p.axes[0] > 0.6 ? 1 : p.buttons[12]?.pressed || p.buttons[14]?.pressed || p.axes[1] < -0.6 || p.axes[0] < -0.6 ? -1 : 0;
+      if (nav && nav !== this.padNav && !this.driving) {
         this.queue.push(nav > 0 ? 'next' : 'prev');
         this.padActive = true;
       }
       this.padNav = nav;
+      if (performance.now() < this.guard) this.padPrev[0] = true;
       press(0, 'confirm');
       press(1, 'horn');
       press(3, 'recover');

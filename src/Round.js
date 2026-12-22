@@ -266,7 +266,9 @@ export class Round {
   _finish(arrived) {
     this.finished = true;
     this.passengers.over = true;
-    const aboard = this.passengers.aboard;
+    // someone halfway over the tailgate at the gate has arrived
+    const isIn = (p) => [STATE.RIDING, STATE.SLIPPING, STATE.CLIMBING].includes(p.state);
+    const aboard = this.passengers.list.filter(isIn).length;
     this.result = {
       arrived,
       delivered: arrived ? aboard : 0,
@@ -281,7 +283,7 @@ export class Round {
       recoveries: this.recoveries,
       topSpeed: this.topSpeed,
       maxAir: this.maxAir,
-      fallen: this.passengers.list.filter((p) => ![STATE.RIDING, STATE.SLIPPING].includes(p.state)),
+      fallen: this.passengers.list.filter((p) => !isIn(p)),
     };
     this.bus.emit('finish', this.result);
   }

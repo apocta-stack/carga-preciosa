@@ -115,6 +115,7 @@ await browser.close();
 await built.close();
 
 run('loudness', 'node', ['scripts/audio.mjs']);
+run('small rules', 'node', ['scripts/rules.mjs']);
 run('gamepad and phone', 'node', ['scripts/devices.mjs']);
 if (full) {
   run('difficulty', 'node', ['scripts/balance.mjs', '6', '0.7,0.5']);

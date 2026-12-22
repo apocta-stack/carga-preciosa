@@ -98,28 +98,32 @@ export class UI {
       c.classList.add('bump');
       const left = round.passengers.aboard;
       $('tumbleWhy').textContent = EXITS[(round.seed + p.id + (p.falls || 0) * 3) % EXITS.length];
-      if (left === round.target - 1) this.toast(`Below ${round.target}. Slow down and let them climb back in`, 3);
+      if (left === round.target - 1) this.tip(`Below ${round.target}. Slow down and let them climb back in`, 3);
     });
     bus.on('say', ({ es, en, pos, life }) => this.say(es, pos, life + 0.4, false, en));
     bus.on('chase', () => {
-      if (!this.taught) this.toast('Slow down! Everyone gets one second chance', 3);
-      this.taught = true;
+      if (!this.taught) this.tip('Slow down! Everyone gets one second chance', 3);
+      if (!this.demo) this.taught = true;
     });
     bus.on('back', () => this.set('need', ''));
-    bus.on('bus', () => this.toast('The bus just passed you. It has seats.', 2.6));
-    bus.on('empty', () => this.toast('Everybody is out. Wait for them!', 3));
+    bus.on('bus', () => this.tip('The bus just passed you. It has seats.', 2.6));
+    bus.on('empty', () => this.tip('Everybody is out. Wait for them!', 3));
     bus.on('wobble', ({ p, text }) => this.say(text, () => (p.state === STATE.RIDING ? p.body.position : null), 1.1));
     bus.on('caught', ({ p }) => this.say('¡Uf!', () => (p.state === STATE.RIDING ? p.body.position : null), 0.9));
     bus.on('gotup', ({ p, text }) => this.say(text, () => p.standPos, 2.6));
     bus.on('shout', ({ pos, text }) => this.say(text, () => pos, 1.5));
     bus.on('donkey', ({ pos, text }) => this.say(text, () => pos, 1.3));
     bus.on('motocrash', ({ rag, text }) => this.say(text, () => !rag.gone && rag.bodies.head.position, 1.8, true));
-    bus.on('downpour', () => this.toast('¡Aguacero! The road just got slippery', 2.4));
-    bus.on('rockfall', () => this.toast('¡Derrumbe! Rocks on the road', 1.8));
-    bus.on('shortcut', ({ metres }) => this.toast(`¡Atajo! Skipped ${metres} m of road`, 2.4));
-    bus.on('recover', () => this.toast('Everybody pushed. Nobody is happy.', 2));
+    bus.on('downpour', () => this.tip('¡Aguacero! The road just got slippery', 2.4));
+    bus.on('rockfall', () => this.tip('¡Derrumbe! Rocks on the road', 1.8));
+    bus.on('shortcut', ({ metres }) => this.tip(`¡Atajo! Skipped ${metres} m of road`, 2.4));
+    bus.on('recover', () => this.tip('Everybody pushed. Nobody is happy.', 2));
   }
 
+  /** Messages about the drive: silent while the bot drives behind the menu. */
+  tip(text, secs) {
+    if (!this.demo) this.toast(text, secs);
+  }
   toast(text, secs = 2) {
     const t = $('toast');
     t.textContent = text;

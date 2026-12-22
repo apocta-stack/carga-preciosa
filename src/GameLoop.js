@@ -70,8 +70,15 @@ export class GameLoop {
     addEventListener('resize', () => this.resize());
     this.resize();
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.state === 'driving') this.pause();
+      if (document.hidden) {
+        this.pause();
+        this.audio.pause(true);
+      } else if (this.state !== 'paused') this.audio.pause(false);
     });
+    addEventListener('blur', () => this.pause());
+    // browsers only allow sound that starts inside a real key press or click
+    this.input.onGesture = () => this.state !== 'paused' && this.audio.start();
+    addEventListener('pointerdown', () => this.input.onGesture());
   }
 
   /** Paper grain and slightly misprinted colours, or a clean picture. */
@@ -89,6 +96,12 @@ export class GameLoop {
   }
   persist() {
     try {
+      // another tab may have done better since this one was opened
+      const kept = this._load();
+      for (const d of ['up', 'down']) {
+        this.save[d] = Math.max(this.save[d] || 0, kept[d] || 0);
+        if (kept.stars) this.save.stars = { up: 0, down: 0, ...this.save.stars, [d]: Math.max(this.save.stars?.[d] || 0, kept.stars[d] || 0) };
+      }
       localStorage.setItem(SAVE, JSON.stringify(this.save));
     } catch {
       /* private mode: scores last until the tab closes */
@@ -162,6 +175,7 @@ export class GameLoop {
     this._build({ seed: 4242 + this.save.runs * 13, direction: 'up', startS: 62, weather: 0, obstacles: { donkey: 2, pedestrian: 5 }, ...opts });
     this.round.passengers.faceFront();
     this.bot = new Autopilot(this.round, 0.93);
+    this.ui.demo = true;
     this.ui.attach(this.round);
     this.ui.hud(false);
     this.ui.best(this.save);
@@ -184,6 +198,7 @@ export class GameLoop {
         this.persist();
         this.audio.attach(this.round);
         this.audio.playSong(direction);
+        this.ui.demo = false;
         this.ui.attach(this.round);
         this.ui.show(null);
         this.ui.hud(true);
@@ -228,7 +243,7 @@ export class GameLoop {
     this.endT = 0;
     this.ui.help(false);
     const d = this.round.direction;
-    this.newBest = res.arrived && res.delivered > (this.save[d] || 0);
+    this.newBest = res.win && res.delivered > (this.save[d] || 0);
     const stars = res.stars.filter(Boolean).length;
     this.save.stars = { up: 0, down: 0, ...this.save.stars };
     if (this.newBest) this.save[d] = res.delivered;
@@ -252,7 +267,7 @@ export class GameLoop {
     this.last = now;
     const dt = clamp(raw, 0, 0.1);
     if (this.state === 'loading') return;
-    this.frames.push(raw * 1000);
+    if (raw < 0.25) this.frames.push(raw * 1000); // coming back to the tab is not a slow machine
     if (this.frames.length > 240) this.frames.shift();
     this._adapt();
 
@@ -270,6 +285,7 @@ export class GameLoop {
       this.endT += dt;
       if (this.endT > (this.round.result.arrived ? 1.7 : 2.6) && !this.endShown) {
         this.endShown = true;
+        this.input.guard = performance.now() + 700;
         this.pip.hidden = true;
         this.ui.hud(false);
         this.ui.end(this.round.result, this.round, this.newBest);
@@ -288,7 +304,10 @@ export class GameLoop {
       if (a === 'horn') {
         this.audio.horn();
         this.round.obstacles.horn();
-      } else if (a === 'recover') this.round.recover();
+      } else if (a === 'recover') {
+        if (this.round.needHelp || this.round.truck.absSpeed < 2) this.round.recover();
+        else this.ui.toast('Stop first, then get pushed out', 1.6);
+      }
       else if (a === 'pause') this.pause();
     } else if (this.state === 'paused') {
       if (a === 'pause' || a === 'confirm') this.resume();

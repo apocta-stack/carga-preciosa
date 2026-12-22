@@ -50,7 +50,12 @@ const driving = (p) => p.waitForFunction(() => window.__GAME__.game.state === 'd
   check('pad: Start pauses', (await snap(page)).state === 'paused');
   await tap(0);
   check('pad: A resumes', (await snap(page)).state === 'driving');
+  // steering while pausing must not walk the menu to "Start screen"
+  await page.evaluate(() => (window.PAD.axes[0] = 1));
+  await page.waitForTimeout(150);
   await tap(9);
+  check('pad: pausing mid-corner keeps "Keep driving" selected', (await page.evaluate(() => document.activeElement.id)) === 'resume');
+  await page.evaluate(() => (window.PAD.axes[0] = 0));
   await page.click('#optPrint');
   check('print effect can be switched off', await page.evaluate(() => window.__GAME__.game.print.mat.uniforms.amount.value === 0 && JSON.parse(localStorage['carga-preciosa.v1']).print === false));
   await page.screenshot({ path: 'shots/dev-pause.png' });
