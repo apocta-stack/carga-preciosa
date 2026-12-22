@@ -208,6 +208,12 @@ export class World {
     const inRavine = (i) => r.bridges.some((b) => Math.abs(b.s - i) < b.len / 2 - 0.4);
     strip((i) => -hw(i) - 0.55, (i) => hw(i) + 0.55, (i) => (inRavine(i) ? null : css(mix(smoothCol[i], EARTH_DARK, 0.35), 0.75)), 0.35, 1);
     strip((i) => -hw(i) - 0.05, (i) => hw(i) + 0.05, (i) => (inRavine(i) ? null : css(smoothCol[i])), 0.25, 2);
+    // loose earth thrown up along both edges, broken where the grass has taken over
+    for (const sd of [-1, 1]) {
+      const crumb = (i) => clamp(noise2(i * 0.17, sd * 5, seed + 71) + 0.45, 0, 1) * 0.6 * r._bermAt(i);
+      strip((i) => sd * (hw(i) + 0.5) - 0.0, (i) => sd * (hw(i) + 1.75), (i) => (inRavine(i) ? null : css(mix(smoothCol[i], EARTH, 0.5), crumb(i))), 0.45, 6 + sd);
+      strip((i) => sd * (hw(i) + 0.95), (i) => sd * (hw(i) + 1.3), (i) => (inRavine(i) ? null : css(mix(smoothCol[i], [255, 222, 165], 0.35), crumb(i) * 0.8)), 0.4, 6 + sd);
+    }
     // light crown, dark wheel tracks
     strip(() => -0.42, () => 0.42, (i) => (inRavine(i) ? null : css(mix(smoothCol[i], [255, 226, 170], 0.3), 0.55)), 0.2, 3);
     for (const sd of [-1, 1]) {
@@ -486,15 +492,34 @@ export class World {
   }
 
   _puddles() {
-    this.puddle = new THREE.MeshStandardMaterial({ color: '#6b4a33', roughness: 0.12, transparent: true, opacity: 0.7, depthWrite: false });
+    this.puddle = new THREE.MeshStandardMaterial({ color: '#7d583a', metalness: 0.85, roughness: 0.16, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }); // brown metal = muddy tint on the reflection
     this.puddle.userData.own = true;
     for (const m of this.road.mudholes) {
-      const geo = new THREE.CircleGeometry(m.r * 0.72, 22);
-      geo.rotateX(-Math.PI / 2);
+      // same wobbly outline as the painted hole, melting into the mud at the rim
+      const N = 44;
+      const pos = [0, 0, 0];
+      const col = [1, 1, 1, 0.95];
+      const ix = [];
+      for (const [k, a] of [[0.55, 0.9], [0.84, 0]]) {
+        for (let q = 0; q < N; q++) {
+          const an = (q / N) * Math.PI * 2;
+          const rr = m.r * k * (1 + 0.14 * Math.sin(an * 3 + m.x) + 0.08 * Math.sin(an * 5 + m.z));
+          pos.push(Math.cos(an) * rr, 0, Math.sin(an) * rr);
+          col.push(1, 1, 1, a);
+        }
+      }
+      for (let q = 0; q < N; q++) {
+        const p = (q + 1) % N;
+        ix.push(0, 1 + p, 1 + q, 1 + q, 1 + p, 1 + N + q, 1 + p, 1 + N + p, 1 + N + q);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+      geo.setIndex(ix);
+      geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, this.puddle);
       const y = this.road.heightAt(m.x, m.z);
       mesh.position.set(m.x, y + m.depth * 0.3 + 0.03, m.z);
-      mesh.scale.set(1, 1, 0.8);
       // lie along the slope
       const e = 1;
       const nx = this.road.heightAt(m.x - e, m.z) - this.road.heightAt(m.x + e, m.z);
@@ -616,7 +641,7 @@ export class World {
     const k = 1 - wet * 0.3;
     g.color.setRGB(k, k * 0.985, k * 0.97);
     g.roughness = 0.96 - wet * 0.42;
-    this.puddle.opacity = 0.55 + wet * 0.35;
+    this.puddle.opacity = 0.62 + wet * 0.3;
     this.water.color.setHSL(0.47 - wet * 0.38, 0.36, 0.2 - wet * 0.02);
     for (const c of this.crowd) {
       const near = Math.abs(c.s - truckS) < 75;

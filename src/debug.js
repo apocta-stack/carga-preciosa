@@ -7,6 +7,8 @@ import { CONFIG } from './config.js';
  */
 export function installScenes(game, params) {
   const dt = CONFIG.world.FIXED_DT;
+  let advisor = null;
+  if (params.has('seed')) game.fixedSeed = +params.get('seed'); // same road on every start
   const api = {
     game,
     config: CONFIG,
@@ -27,6 +29,11 @@ export function installScenes(game, params) {
       game.frozen = on;
     },
     draw: () => game._draw(1 / 60),
+    /** What a driver of this skill would do now, plus what the keys are doing. Nothing is applied. */
+    advice(skill = 0.9) {
+      if (!advisor || advisor.r !== game.round) advisor = new Autopilot(game.round, skill);
+      return { want: { ...advisor.update(1 / 30) }, have: { ...game.input.state } };
+    },
   };
   window.__GAME__ = api;
 

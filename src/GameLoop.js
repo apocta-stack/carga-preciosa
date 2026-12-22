@@ -196,7 +196,7 @@ export class GameLoop {
     // two frames so the loading screen paints before the generator blocks
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const seed = opts.seed ?? Math.floor(Math.random() * 1e9);
+        const seed = opts.seed ?? this.fixedSeed ?? Math.floor(Math.random() * 1e9);
         this._build({ seed, direction, ...opts });
         this.save.runs++;
         this.persist();

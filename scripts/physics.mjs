@@ -152,5 +152,29 @@ for (const n of ['dirt', 'mud']) {
   check('speed lost hitting a donkey', before - after, 0.1, ((before * m) / (m + T.MASS)) * 1.7, ' m/s');
   for (const it of new Round({ seed: 9, direction: 'down' }).obstacles.items) if (it.body && ['donkey', 'cart', 'moto'].includes(it.kind) && !(it.body.mass > 0)) check(`${it.kind} has real weight`, 0, 1, 1);
 }
+// 7. rescue always puts the truck down level, on clear road, with nobody thrown out by it
+{
+  let worstUp = 1;
+  let lost = 0;
+  let n = 0;
+  for (let seed = 1; seed <= 8; seed++) {
+    const r = new Round({ seed, direction: seed % 2 ? 'up' : 'down', weather: 0 });
+    for (let i = 0; i < 60; i++) r.step(dt, IDLE);
+    for (const f of [0.2, 0.45, 0.7]) {
+      const s = r.startS + r.dir * f * Math.abs(r.finishS - r.startS);
+      r.obstacles.items.filter((o) => o.kind === 'rockfall' && o.trigger).forEach((o) => (o.trigger = false));
+      r.safeS = s;
+      r.passengers.list.forEach((p) => (p.stability = 1));
+      const before = r.passengers.aboard;
+      r.recover();
+      for (let i = 0; i < 240; i++) r.step(dt, IDLE);
+      worstUp = Math.min(worstUp, r.truck.up.y);
+      lost += before - r.passengers.aboard;
+      n++;
+    }
+  }
+  check(`truck level after ${n} rescues`, worstUp, 0.93, 1);
+  check('people lost by being rescued', lost, 0, 0);
+}
 console.log(bad ? `\n${bad} physics checks FAILED` : '\nAll physics checks passed');
 process.exit(bad ? 1 : 0);

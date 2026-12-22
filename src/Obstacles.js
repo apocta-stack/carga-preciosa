@@ -105,7 +105,7 @@ export class Obstacles {
       pos.setXYZ(i, px * k, py * k, pz * k);
     }
     geo.computeVertexNormals();
-    const mesh = new Model().add(geo, rng.pick(['#9a9186', '#8a8279', '#a59a86'])).mesh();
+    const mesh = new Model().add(geo, rng.pick(['#a98a66', '#96765a', '#b79a74'])).mesh();
     this.group.add(mesh);
     const it = { kind: 'boulder', body, mesh, active: false, x, z, r };
     this.items.push(it);

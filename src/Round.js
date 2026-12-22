@@ -139,17 +139,31 @@ export class Round {
     this.truck.place(p.x, y + 0.72, p.z, yaw, pitch);
   }
 
+  /** The first piece of road at or behind `s` with nothing on it: no bridge, mud hole, rock or animal. */
+  _clearSpot(s) {
+    const { road } = this;
+    // animals and carts live at a road position; their bodies are parked elsewhere until the truck is near
+    const at = (o) => {
+      const b = o.wreck || (o.kind === 'boulder' ? o.body : null);
+      if (b) return b.position;
+      return o.kind === 'log' ? o : road.pointAt(clamp(o.s, 0, road.n - 1), o.lat);
+    };
+    const solid = this.obstacles.items.filter((o) => !['pedestrian', 'rockfall'].includes(o.kind) && !(o.kind === 'moto' && o.mode !== 'crashed'));
+    for (let k = 0; k < 30; k++) {
+      const q = clamp(s - this.dir * k * 2, 12, road.n - 13);
+      const p = road.pointAt(q, 0);
+      if (road.bridgeAt(q, 4.5)) continue;
+      if (road.mudholes.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.r + 3)) continue;
+      if (solid.some((o) => { const c = at(o); return Math.hypot(c.x - p.x, c.z - p.z) < 5 || (o.kind === 'log' && Math.abs(o.s - q) < 5); })) continue;
+      return q;
+    }
+    return clamp(s, 12, road.n - 13);
+  }
+
   /** Put the truck back on the road. Everyone aboard loses their footing a bit. */
   recover() {
     if (this.finished) return;
-    let s = this.safeS - this.dir * 3;
-    const br = this.road.bridgeAt(s, 4);
-    if (br) s = br.s - this.dir * (br.len / 2 + 7);
-    // not on top of a boulder or a donkey
-    for (let k = 0; k < 4; k++) {
-      if (this.obstacles.items.some((o) => o.s && ['log', 'donkey', 'cart', 'boulder'].includes(o.kind) && Math.abs(o.s - s) < 5)) s -= this.dir * 5;
-    }
-    s = clamp(s, 12, this.road.n - 13);
+    const s = this._clearSpot(this.safeS - this.dir * 3);
     this._placeTruck(s);
     this.safeS = s;
     this.s = s;
