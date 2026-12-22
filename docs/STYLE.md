@@ -12,3 +12,6 @@ Inspired by *Truckful*: style only, never its assets, characters, names or level
 - **Camera:** high three-quarter view through a long lens. The whole bed is always visible, and the camera never swings on its own.
 - **Interface:** paper ticket, green road sign, round speedometer. Spanish for the characters, with English underneath.
 - **Print:** slight colour fringe and grain, with a switch to turn it off.
+
+## Music
+Norteño rancheras and corridos: button accordion with a second voice a third or sixth below, alto sax carrying the "sung" lines, bajo sexto on the off-beats, electric bass, drums. Polka (2/4) or waltz (3/4), major key, accordion fills in the singer's breaths, a two-hit ending. The genre popularised by bands such as Los Tigres del Norte is the reference for sound and form only: never their melodies, lyrics or voices.

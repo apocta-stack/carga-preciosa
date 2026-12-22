@@ -103,18 +103,22 @@ const built = await preview({ preview: { port: 5208 }, logLevel: 'error' });
 const page = await open(built.resolvedUrls.local[0]);
 await page.waitForSelector('#goUp', { state: 'visible', timeout: 60000 });
 await page.waitForTimeout(1200);
+const songs = [];
+page.on('response', (r) => r.url().includes('/music/') && songs.push(r.status()));
 await page.click('#goDown');
 await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 });
 await page.keyboard.down('KeyW');
 await page.waitForTimeout(1600);
 await page.keyboard.up('KeyW');
 check('built game starts and drives', +(await page.textContent('#speed')) > 5, (await page.textContent('#speed')) + ' km/h');
+check('built game brings its music', songs.length > 0 && songs.every((s) => s < 400), songs.join(' '));
 check('built game has no errors', !page.errs.length, page.errs.slice(0, 2).join(' | '));
 check('built game has no developer hook', await page.evaluate(() => window.__GAME__ === undefined));
 await browser.close();
 await built.close();
 
 run('loudness', 'node', ['scripts/audio.mjs']);
+run('band in tune and on the chords', 'node', ['music/check.mjs']);
 run('small rules', 'node', ['scripts/rules.mjs']);
 run('gamepad and phone', 'node', ['scripts/devices.mjs']);
 if (full) {

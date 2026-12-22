@@ -17,8 +17,8 @@ Open the address it prints (normally http://localhost:5188).
 | Drive, brake, reverse | W / S or up / down | triggers | Gas / Brake |
 | Steer | A / D or left / right | left stick | left / right |
 | Handbrake | Space | A | |
-| Horn (clears people and donkeys) | H | | |
-| Back on the road (costs balance) | R | Y | |
+| Horn (clears people and donkeys) | H | B | Horn |
+| Back on the road (when stuck or stopped; costs balance) | R | Y | Rescue |
 | Mute | M | | |
 | Pause | Esc or P | Start | Pause |
 
@@ -53,6 +53,14 @@ Change a number, save, and the page reloads. Then run `npm run balance`.
 
 A truckload is 8 to 10, not 6 to 10: with every passenger type always aboard, 8 is the smallest group.
 
+## Music
+
+Three original norteño rancheras, about 90 to 100 seconds each, played one after another: *Camino a Cabañas* (waltz, starts the climb), *Agárrense, Muchachos* (fast corrido, starts the descent) and *El Último Paga la Gasolina* (easy polka).
+
+- The tunes are plain text in `music/songs.mjs`; the instruments are modelled in `music/band.mjs`; the balance is the `MIX` line in `music/render.mjs`.
+- After changing any of them, run `npm run music` (needs ffmpeg). It rewrites `public/music/*.m4a` and checks tuning and harmony.
+- To use a recording of your own instead, replace one of those three files and keep its name.
+
 ## Checks
 
 | Command | What it proves | Time |
@@ -71,7 +79,8 @@ Checks need Google Chrome installed. Scenes for looking at one thing: `?scene=to
 | `src/Truck.js` | suspension, tyres, engine, getting unstuck |
 | `src/Passengers.js`, `Characters.js`, `Chase.js` | riding, slipping, ragdolls, running back |
 | `src/RoadGenerator.js`, `Bridges.js`, `Obstacles.js`, `Weather.js` | a new mountain every run |
-| `src/AudioManager.js`, `music.js` | every sound and song, made in code |
+| `src/AudioManager.js`, `music.js` | every sound effect, and the playlist |
+| `music/` | the songs and the band that plays them |
 | `src/GameLoop.js`, `Round.js` | the loop; the rules of one run |
 | `src/World.js`, `Ground.js`, `Flora.js`, `Town.js`, `Sky.js`, `toon.js` | the look |
 

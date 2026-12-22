@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SURF, GROUP } from './config.js';
 import { clamp } from './util.js';
-import { renderSong, voice, trumpet } from './music.js';
+import { loadSong, nextSong, voice, trumpet } from './music.js';
 
 /**
  * All sound is synthesised with the Web Audio API; there are no audio files.
@@ -14,7 +14,7 @@ export class AudioManager {
   constructor() {
     this.ctx = null;
     this.muted = false;
-    this.vol = { music: 0.6, sfx: 0.85 };
+    this.vol = { music: 0.75, sfx: 0.7 };
     this.songs = {};
     this.lastAt = {};
     this.count = {};
@@ -416,29 +416,42 @@ export class AudioManager {
   }
 
   /* ---------- music ---------- */
-  async playSong(kind) {
-    this.wantSong = kind;
+  /** Start the music for a drive. A new run in the same direction lets the band play on. */
+  async playSong(direction) {
+    this.wantSong = direction;
     if (!this.ctx) return;
     this.duck.gain.setTargetAtTime(1, this.ctx.currentTime, 0.2);
-    if (this.playing === kind) return;
-    this.playing = kind;
-    this.songs[kind] = this.songs[kind] || renderSong(kind, this.ctx.sampleRate);
-    const buf = await this.songs[kind];
-    this.songInfo = { ...(this.songInfo || {}), [kind]: buf.info };
-    if (this.playing !== kind) return;
+    if (this.playing === direction) return;
+    this.playing = direction;
+    await this._song(direction, direction);
+  }
+  async _song(direction, id) {
+    let buf;
+    try {
+      buf = await (this.songs[id] = this.songs[id] || loadSong(this.ctx, id));
+    } catch (e) {
+      console.warn('No music:', e.message); // the drive goes on without the band
+      delete this.songs[id];
+      return;
+    }
+    if (this.playing !== direction) return;
     const t = this.ctx.currentTime;
-    if (this.song) {
-      const old = this.song;
+    const old = this.song;
+    if (old) {
+      old.s.onended = null;
       old.g.gain.setTargetAtTime(0, t, 0.15);
       old.s.stop(t + 1);
     }
     const s = this.ctx.createBufferSource();
     s.buffer = buf;
-    s.loop = true;
     const g = this._gain(1, this.music);
     s.connect(g);
+    s.onended = () => {
+      if (this.song?.s === s) this.song = null;
+      if (this.playing === direction) this._song(direction, nextSong(direction, id));
+    };
     s.start(t + 0.05);
-    this.song = { s, g };
+    this.song = { s, g, id };
   }
 
   setVolume(which, v) {

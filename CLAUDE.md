@@ -13,7 +13,7 @@ Feel brief and the two goals: `docs/DESIGN.md`. Check new work against them.
 - Check `docs/SCOPE.md` before adding a feature.
 
 ## Commands
-`npm run dev` | `npm run verify` | `npm run verify -- --full` | `npm run balance` | `npm run playtest`
+`npm run dev` | `npm run verify` | `npm run verify -- --full` | `npm run balance` | `npm run playtest` | `npm run music`
 
 ## Working here
 - Never call a change done without the `verification` skill (`.claude/skills/verification`).

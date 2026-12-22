@@ -502,7 +502,7 @@ export class GameLoop {
       memory: { ...this.renderer.info.memory },
       buildMs: this.buildMs,
       quality: this.quality,
-      audio: this.audio.ctx ? { state: this.audio.ctx.state, level: this.audio.level(), counts: this.audio.count, songs: this.audio.songInfo } : null,
+      audio: this.audio.ctx ? { state: this.audio.ctx.state, level: this.audio.level(), counts: this.audio.count, song: this.audio.song?.id } : null,
     };
   }
 }

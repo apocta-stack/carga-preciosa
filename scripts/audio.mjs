@@ -52,15 +52,35 @@ const check = (n, ok, d) => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', 
 const show = (m) => `${m.I} LUFS, peak ${m.peak} dB, range ${m.LRA}`;
 const up = await record('song-up', '?scene=town&seed=7', 14, { sfx: 0 }, 'up');
 const down = await record('song-down', '?scene=town&seed=7&dir=down', 14, { sfx: 0 }, 'down');
+const back = await record('song-back', '?scene=town&seed=7', 14, { sfx: 0 }, 'back');
 const fx = await record('effects', '?scene=road&seed=7', 14, { music: 0 });
 const mix = await record('mix', '?scene=road&seed=7', 14, {});
 const chaos = await record('chaos', '?scene=falling&seed=7', 8, {});
-check('both songs play', up.I > -40 && down.I > -40, `up ${show(up)} | down ${show(down)}`);
-check('songs match within 2 LU', Math.abs(up.I - down.I) <= 2, (up.I - down.I).toFixed(1));
+check('all three songs play', Math.min(up.I, down.I, back.I) > -40, `up ${show(up)} | down ${show(down)} | back ${show(back)}`);
+check('songs match within 2 LU', Math.max(up.I, down.I, back.I) - Math.min(up.I, down.I, back.I) <= 2, [up.I, down.I, back.I].join(' '));
 check('effects are heard', fx.I > -40, show(fx));
 check('music and effects sit within 9 LU of each other', Math.abs(up.I - fx.I) <= 9, (up.I - fx.I).toFixed(1));
 check('driving mix is between -24 and -12 LUFS', mix.I > -24 && mix.I < -12, show(mix));
 check('nothing clips, even in a crash', Math.max(mix.peak, chaos.peak, up.peak) < -0.3, `mix ${mix.peak}, chaos ${show(chaos)}`);
+{
+  const page = await browser.newPage();
+  await page.goto(base + '?scene=town&seed=7');
+  await page.waitForFunction(() => window.__GAME__?.game.round, null, { timeout: 30000 });
+  const list = await page.evaluate(async () => {
+    const a = window.__GAME__.game.audio;
+    a.start();
+    await a.playSong('up');
+    const seen = [a.song.id];
+    for (let i = 0; i < 3; i++) {
+      const was = a.song;
+      was.s.stop(); // as if the song had reached its end
+      for (let k = 0; k < 80 && (!a.song || a.song === was); k++) await new Promise((r) => setTimeout(r, 50));
+      seen.push(a.song?.id);
+    }
+    return seen;
+  });
+  check('when a song ends the next one starts', list.join() === 'up,back,down,up', list.join(' > '));
+}
 await browser.close();
 await server.close();
 process.exit(bad ? 1 : 0);
