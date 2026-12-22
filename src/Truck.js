@@ -78,7 +78,9 @@ export class Truck {
       const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
       if (v > 1.1 && this.time - this.lastHit > 0.12) {
         this.lastHit = this.time;
-        bus.emit('impact', { v, group: g, body: e.body, pos: body.position });
+        // how much of that the truck itself feels depends on what it hit: a moto barely, a boulder a lot
+        const heavy = e.body.type === CANNON.Body.DYNAMIC ? e.body.mass / (e.body.mass + T.MASS) : 1;
+        bus.emit('impact', { v, dv: v * heavy, group: g, body: e.body, pos: body.position });
       }
     });
 

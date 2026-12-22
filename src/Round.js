@@ -212,7 +212,7 @@ export class Round {
       this.needHelp = need;
       this.bus.emit('help', { need });
     }
-    if (this.flipT > 3.2 || this.offT > 7) this.recover();
+    if (this.flipT > 2.6 || this.offT > 4) this.recover();
 
     if ((this.s - this.finishS) * this.dir >= 0 && onRoad) this._finish(true);
     else if (this.passengers.aboard === 0) this._finish(false);

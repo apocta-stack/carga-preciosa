@@ -13,7 +13,7 @@ import { STATE } from './Passengers.js';
  *   title -> loading -> driving <-> paused -> ended -> loading ...
  */
 const SAVE = 'carga-preciosa.v1';
-const CLEAR = { fog: new THREE.Color('#cfe4d6'), top: new THREE.Color('#4f9fd0'), low: new THREE.Color('#dcefdc'), sun: 3.3, hemi: 1.5 };
+const CLEAR = { fog: new THREE.Color('#e6ddc4'), top: new THREE.Color('#8fb9c4'), low: new THREE.Color('#f2e4c6'), sun: 3.5, hemi: 1.35 };
 const STORM = { fog: new THREE.Color('#8b9ca0'), top: new THREE.Color('#5a6b75'), low: new THREE.Color('#9fb0b2'), sun: 0.75, hemi: 1.75 };
 
 export class GameLoop {
@@ -37,8 +37,8 @@ export class GameLoop {
     this.tumbleCam = new THREE.PerspectiveCamera(38, 1.35, 0.3, 260);
     this.scene.add(this.camera);
 
-    this.hemi = new THREE.HemisphereLight('#dff0ff', '#b98a5a', CLEAR.hemi);
-    this.sun = new THREE.DirectionalLight('#fff0d0', CLEAR.sun);
+    this.hemi = new THREE.HemisphereLight('#cfdcf2', '#a08a86', CLEAR.hemi);
+    this.sun = new THREE.DirectionalLight('#ffe2b4', CLEAR.sun);
     const S = this.sun.shadow;
     this.sun.castShadow = true;
     S.mapSize.set(2048, 2048);
@@ -63,6 +63,7 @@ export class GameLoop {
     this.sky.frustumCulled = false;
     this.scene.add(this.sky);
 
+    this._reflections();
     this.fx = new Effects(this.scene);
     this.rig = new CameraRig(this.camera);
     this.rig.reduced = this.save.lessShake ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,6 +83,22 @@ export class GameLoop {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.state === 'driving') this.pause();
     });
+  }
+
+  /** Sky and a ring of pines, baked once, for the streams and puddles to reflect. */
+  _reflections() {
+    const s = new THREE.Scene();
+    s.add(this.sky.clone());
+    const dark = new THREE.MeshBasicMaterial({ color: '#4d6f5c' });
+    for (let i = 0; i < 34; i++) {
+      const a = (i / 34) * Math.PI * 2;
+      const c = new THREE.Mesh(new THREE.ConeGeometry(5, 26 + (i % 5) * 5, 6), dark);
+      c.position.set(Math.cos(a) * 60, 6, Math.sin(a) * 60);
+      s.add(c);
+    }
+    const gen = new THREE.PMREMGenerator(this.renderer);
+    this.reflection = gen.fromScene(s, 0, 1, 900).texture;
+    gen.dispose();
   }
 
   /* ---------- saved scores and settings ---------- */
@@ -128,6 +145,7 @@ export class GameLoop {
     this.round = new Round(opts);
     const t1 = performance.now();
     this.world = new World(this.round);
+    this.world.water.envMap = this.world.puddle.envMap = this.reflection;
     this.scene.add(this.round.group, this.world.group);
     this.buildMs = { physics: Math.round(t1 - t0), world: Math.round(performance.now() - t1) };
     this.fx.attach(this.round);
@@ -357,7 +375,7 @@ export class GameLoop {
     const sx = Math.round(f.x / tex) * tex;
     const sz = Math.round(f.z / tex) * tex;
     this.sun.target.position.set(sx, f.y, sz);
-    this.sun.position.set(sx - 28, f.y + 52, sz - 22);
+    this.sun.position.set(sx - 44, f.y + 42, sz - 16); // late afternoon: long shadows
     this.sky.position.copy(camera.position);
     this.fx.update(dt, camera, f, round.weather.rain, this.quality);
 

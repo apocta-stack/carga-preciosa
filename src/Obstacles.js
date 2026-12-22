@@ -177,7 +177,7 @@ export class Obstacles {
     const rng = this.rng;
     const mesh = buildDonkey(rng, rng.chance(0.6));
     this.group.add(mesh.root);
-    const body = new CANNON.Body({ type: CANNON.Body.KINEMATIC, mass: 0, material: this.materials.boulder });
+    const body = this._walker(CONFIG.mass.DONKEY);
     for (const z of [-0.42, 0, 0.42]) body.addShape(new CANNON.Sphere(0.36), new CANNON.Vec3(0, 0.75, z));
     setFilter(body, GROUP.PROP, GROUP.TRUCK | GROUP.RAGDOLL);
     const it = {
@@ -211,7 +211,7 @@ export class Obstacles {
     this.group.add(mesh.root);
     const driver = buildCharacter('farmer', this.rng);
     this.group.add(driver.root);
-    const body = new CANNON.Body({ type: CANNON.Body.KINEMATIC, mass: 0, material: this.materials.boulder });
+    const body = this._walker(CONFIG.mass.HORSE_AND_CART);
     body.addShape(new CANNON.Box(new CANNON.Vec3(0.62, 0.45, 0.95)), new CANNON.Vec3(0, 0.8, -0.95));
     body.addShape(new CANNON.Sphere(0.4), new CANNON.Vec3(0, 0.95, 1.0));
     body.addShape(new CANNON.Sphere(0.4), new CANNON.Vec3(0, 0.95, 1.7));
@@ -232,7 +232,7 @@ export class Obstacles {
     this.group.add(mesh.root);
     const rider = buildCharacter('rider', rng);
     this.group.add(rider.root);
-    const body = new CANNON.Body({ type: CANNON.Body.KINEMATIC, mass: 0, material: this.materials.boulder });
+    const body = this._walker(CONFIG.mass.MOTO_AND_RIDER);
     body.addShape(new CANNON.Sphere(0.38), new CANNON.Vec3(0, 0.55, 0.45));
     body.addShape(new CANNON.Sphere(0.38), new CANNON.Vec3(0, 0.55, -0.45));
     setFilter(body, GROUP.PROP, GROUP.TRUCK);
@@ -343,9 +343,39 @@ export class Obstacles {
     this.bus.emit('rockfall', { pos: new CANNON.Vec3(p.x, p.y + 3, p.z) });
   }
 
-  _kinematic(it, dt, x, y, z, yaw, pitch = 0) {
+  /** Something that walks or rides under its own power but has real weight when it is hit. */
+  _walker(mass) {
+    const b = new CANNON.Body({ mass, material: this.materials.boulder, fixedRotation: true });
+    b.allowSleep = false;
+    b.linearDamping = 0;
+    return b;
+  }
+
+  /** If something shoved it off its path, carry on from wherever it ended up. True while it is still sliding. */
+  _shoved(it, dt) {
+    if (!it.active) return false;
     const b = it.body;
-    // velocity must match the motion so that contacts feel right
+    // the solver changed the speed it was walking at: it has been hit, so stop resisting at once
+    if (it.cv && Math.hypot(b.velocity.x - it.cv[0], b.velocity.z - it.cv[1]) > 0.35) it.slideT = 1.2;
+    if (!(it.slideT > 0)) return false;
+    it.slideT -= dt;
+    it.cv = null;
+    // hooves and tyres dig in: friction, not magic, brings it to rest
+    const v = Math.hypot(b.velocity.x, b.velocity.z);
+    const k = v > 0 ? Math.max(0, v - 0.6 * CONFIG.world.GRAVITY * dt) / v : 0;
+    if (v < 0.4) it.slideT = 0;
+    const nx = b.position.x + b.velocity.x * k * dt;
+    const nz = b.position.z + b.velocity.z * k * dt;
+    b.velocity.set(b.velocity.x * k, (this.road.heightAt(nx, nz) - b.position.y) / dt, b.velocity.z * k);
+    const q = this.road.project(nx, nz);
+    it.s = q.s;
+    it.lat = q.lat;
+    return true;
+  }
+
+  _follow(it, dt, x, y, z, yaw, pitch = 0) {
+    const b = it.body;
+    // moving by velocity lets the solver trade momentum with whatever it meets
     b.velocity.set((x - b.position.x) / dt, (y - b.position.y) / dt, (z - b.position.z) / dt);
     if (b.velocity.length() > 30) {
       b.velocity.setZero();
@@ -360,6 +390,7 @@ export class Obstacles {
       this.world.addBody(b);
       it.active = true;
     }
+    it.cv = [b.velocity.x, b.velocity.z];
   }
   _park(it) {
     if (it.active) {
@@ -404,6 +435,7 @@ export class Obstacles {
     if (Math.abs(ahead) > 70) return this._park(it);
     const road = this.road;
     it.t += dt;
+    if (this._shoved(it, dt)) return;
     const hw = road.hw[clamp(Math.round(it.s), 0, road.n - 1)];
     if (it.mode === 'stand') {
       if (this.honk > 0.48 && ahead > -2 && ahead < 28) {
@@ -423,11 +455,10 @@ export class Obstacles {
       it.lat += clamp(d, -sp * dt, sp * dt);
       it.yawOff = damp(it.yawOff, -it.side * Math.PI * 0.5, 5, dt);
       it.moving = Math.abs(d) > 0.05;
-      if (it.mode === 'leave' && it.leaveT > 0.25) it.body.collisionResponse = false;
     }
     it.kick = Math.max(0, it.kick - dt * 1.4);
     const p = road.pointAt(it.s, it.lat);
-    this._kinematic(it, dt, p.x, road.heightAt(p.x, p.z), p.z, p.heading + it.yawOff);
+    this._follow(it, dt, p.x, road.heightAt(p.x, p.z), p.z, p.heading + it.yawOff);
   }
 
   _stepCart(it, dt, ahead) {
@@ -435,6 +466,7 @@ export class Obstacles {
     const road = this.road;
     it.t += dt;
     it.grump -= dt;
+    if (this._shoved(it, dt)) return void (it.v = 0);
     const i = clamp(Math.round(it.s), 0, road.n - 1);
     const stop = road.bridgeAt(it.s + this.dir * 14, 4) || road.kind[clamp(i + this.dir * 12, 0, road.n - 1)] !== 'l';
     const sp = stop ? 0 : it.grump > 0 ? 3 : it.speed;
@@ -446,7 +478,7 @@ export class Obstacles {
     const a = road.pointAt(it.s + this.dir * 1.3, it.lat);
     const b = road.pointAt(it.s - this.dir * 1.3, it.lat);
     const pitch = -Math.atan2(road.heightAt(a.x, a.z) - road.heightAt(b.x, b.z), 2.6);
-    this._kinematic(it, dt, p.x, road.heightAt(p.x, p.z), p.z, yaw, pitch);
+    this._follow(it, dt, p.x, road.heightAt(p.x, p.z), p.z, yaw, pitch);
   }
 
   _stepMoto(it, dt, ahead) {
@@ -500,7 +532,7 @@ export class Obstacles {
     if (road.bridgeAt(it.s, 0.6)) y = p.y + 0.05;
     const a = road.pointAt(it.s - this.dir, it.lat);
     const pitch = -Math.atan2(a.y - p.y, 1);
-    this._kinematic(it, dt, p.x, y, p.z, yaw, pitch);
+    this._follow(it, dt, p.x, y, p.z, yaw, pitch);
   }
 
   /* ---------- picture ---------- */

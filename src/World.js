@@ -14,11 +14,11 @@ const rgb = (hex) => {
 const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 
-const GRASS_LOW = rgb('#8fb84a');
-const GRASS_HIGH = rgb('#5d9a4c');
-const GRASS_DRY = rgb('#c2b455');
-const EARTH = rgb('#b9713f');
-const EARTH_DARK = rgb('#8f5230');
+const GRASS_LOW = rgb('#a3b162');
+const GRASS_HIGH = rgb('#789a63');
+const GRASS_DRY = rgb('#cdb977');
+const EARTH = rgb('#b98058');
+const EARTH_DARK = rgb('#8a5a42');
 const ROCKY = rgb('#a88a68');
 
 export class World {
@@ -134,7 +134,7 @@ export class World {
     g.translate(-bounds.x0, -bounds.z0); // now drawing in metres
 
     // grass strokes
-    const tones = ['#a8c95a', '#4f8743', '#7aa945', '#d0c468', '#3f7a3f'];
+    const tones = ['#b9c27a', '#6f8f58', '#94a860', '#d8c98a', '#5f8257'];
     for (let i = 0; i < 26000; i++) {
       const x = rng.range(bounds.x0, bounds.x1);
       const z = rng.range(bounds.z0, bounds.z1);
@@ -144,6 +144,28 @@ export class World {
       g.beginPath();
       g.ellipse(x, z, w, w * rng.range(0.3, 0.8), rng.range(0, 3), 0, 6.3);
       g.fill();
+    }
+    // big loose brush strokes, then soft shade where plants and houses meet the ground
+    for (let i = 0; i < 1500; i++) {
+      g.globalAlpha = rng.range(0.05, 0.13);
+      g.fillStyle = tones[(rng.next() * tones.length) | 0];
+      const w = rng.range(1.2, 4.2);
+      g.beginPath();
+      g.ellipse(rng.range(bounds.x0, bounds.x1), rng.range(bounds.z0, bounds.z1), w, w * rng.range(0.22, 0.5), rng.range(0, 3), 0, 6.3);
+      g.fill();
+    }
+    const sc = this.round.scatter;
+    g.fillStyle = '#3d4a48';
+    for (const [list, rad] of [[sc.pine, 1.7], [sc.broad, 1.7], [sc.banana, 1.1], [sc.coffee, 0.75], [sc.bush, 0.95], [sc.rock, 0.85], [sc.agave, 0.6]]) {
+      for (const p of list) {
+        const R = rad * 1.25 * (p.s || 1);
+        const gr = g.createRadialGradient(p.x, p.z, 0, p.x, p.z, R);
+        gr.addColorStop(0, 'rgba(58,72,66,0.5)');
+        gr.addColorStop(0.45, 'rgba(58,72,66,0.3)');
+        gr.addColorStop(1, 'rgba(58,72,66,0)');
+        g.fillStyle = gr;
+        g.fillRect(p.x - R, p.z - R, R * 2, R * 2);
+      }
     }
     g.globalAlpha = 1;
 
@@ -287,7 +309,7 @@ export class World {
         const y = inside ? edge - 16 : edge - 1.6 * (1 - far) + hills * far + fbm(x * 0.05, z * 0.05, r.seed + 9, 2) * 5 * smooth(2, 30, out);
         pos.push(x, y, z);
         const t = clamp(0.5 + fbm(x * 0.02, z * 0.02, 5, 2), 0, 1);
-        const g = mix(mix(GRASS_LOW, GRASS_HIGH, 0.6), rgb('#3f7f4d'), t);
+        const g = mix(mix(GRASS_LOW, GRASS_HIGH, 0.6), rgb('#64886a'), t);
         c.setRGB(g[0] / 255, g[1] / 255, g[2] / 255, THREE.SRGBColorSpace);
         col.push(c.r, c.g, c.b);
         if (i < cols && j < rows) {
@@ -340,17 +362,17 @@ export class World {
     const sc = this.round.scatter;
     const pine = new Model();
     pine.cyl('#8b5a3a', 0.1, 0.2, 3.4, 0, 1.6, 0, 0, 0, 0, 7);
-    pine.cone('#2f6b47', 1.45, 2.1, 0, 3.1, 0, 0.05, 0, 0, 8);
-    pine.cone('#38784d', 1.15, 1.9, 0.05, 4.3, 0, -0.04, 0.5, 0, 8);
-    pine.cone('#458a55', 0.8, 1.7, 0, 5.4, 0.03, 0, 1, 0.04, 8);
-    this._instances(pine.geometry(), sc.pine);
+    pine.cone('#46755f', 1.45, 2.1, 0, 3.1, 0, 0.05, 0, 0, 8);
+    pine.cone('#548468', 1.15, 1.9, 0.05, 4.3, 0, -0.04, 0.5, 0, 8);
+    pine.cone('#6a9670', 0.8, 1.7, 0, 5.4, 0.03, 0, 1, 0.04, 8);
+    this._instances(pine.faceted(), sc.pine);
 
     const broad = new Model();
     broad.cyl('#7b5537', 0.13, 0.22, 2.2, 0, 1.0, 0, 0, 0, 0.05, 7);
-    broad.add(new THREE.IcosahedronGeometry(1.35, 1), '#5c9a3e', 0, 3.0, 0, 0, 0, 0, [1, 0.82, 1]);
-    broad.add(new THREE.IcosahedronGeometry(0.95, 1), '#6fae47', 0.85, 3.5, 0.3, 0, 1, 0, [1, 0.85, 1]);
-    broad.add(new THREE.IcosahedronGeometry(0.9, 1), '#4f8c3a', -0.8, 3.3, -0.4, 0, 2, 0, [1, 0.85, 1]);
-    this._instances(broad.geometry(), sc.broad);
+    broad.add(new THREE.IcosahedronGeometry(1.35, 1), '#7f9f57', 0, 3.0, 0, 0, 0, 0, [1, 0.82, 1]);
+    broad.add(new THREE.IcosahedronGeometry(0.95, 1), '#97b065', 0.85, 3.5, 0.3, 0, 1, 0, [1, 0.85, 1]);
+    broad.add(new THREE.IcosahedronGeometry(0.9, 1), '#6c8f52', -0.8, 3.3, -0.4, 0, 2, 0, [1, 0.85, 1]);
+    this._instances(broad.faceted(), sc.broad);
 
     const banana = new Model();
     banana.cyl('#9aa65a', 0.09, 0.16, 1.7, 0, 0.8, 0, 0, 0, 0.06, 7);
@@ -358,29 +380,29 @@ export class World {
       const a = (i / 7) * Math.PI * 2;
       banana.add(new THREE.SphereGeometry(0.5, 7, 4), i % 2 ? '#79b84a' : '#62a540', Math.cos(a) * 0.72, 1.95 + (i % 3) * 0.12, Math.sin(a) * 0.72, 0, -a, -0.35, [1.7, 0.1, 0.42]);
     }
-    this._instances(banana.geometry(), sc.banana);
+    this._instances(banana.faceted(), sc.banana);
 
     const coffee = new Model();
-    coffee.cone('#2f7d43', 0.55, 1.15, 0, 0.62, 0, 0, 0, 0, 8);
-    coffee.add(new THREE.IcosahedronGeometry(0.42, 0), '#38904d', 0, 0.55, 0);
+    coffee.cone('#4a7d58', 0.55, 1.15, 0, 0.62, 0, 0, 0, 0, 8);
+    coffee.add(new THREE.IcosahedronGeometry(0.42, 0), '#5c9063', 0, 0.55, 0);
     for (let i = 0; i < 9; i++) coffee.sphere('#d8332a', 0.055, Math.cos(i * 2.4) * 0.44, 0.35 + (i % 4) * 0.17, Math.sin(i * 2.4) * 0.44, 1, 5);
-    this._instances(coffee.geometry(), sc.coffee);
+    this._instances(coffee.faceted(), sc.coffee);
 
     const bush = new Model();
-    bush.add(new THREE.IcosahedronGeometry(0.6, 1), '#5a9a45', 0, 0.35, 0, 0, 0, 0, [1.1, 0.8, 1]);
-    bush.add(new THREE.IcosahedronGeometry(0.4, 1), '#74b04e', 0.45, 0.3, 0.2);
-    this._instances(bush.geometry(), sc.bush);
+    bush.add(new THREE.IcosahedronGeometry(0.6, 1), '#77985a', 0, 0.35, 0, 0, 0, 0, [1.1, 0.8, 1]);
+    bush.add(new THREE.IcosahedronGeometry(0.4, 1), '#93ab66', 0.45, 0.3, 0.2);
+    this._instances(bush.faceted(), sc.bush);
 
     const agave = new Model();
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
       agave.cone(i % 2 ? '#7fb09a' : '#6a9d8a', 0.09, 0.95, Math.cos(a) * 0.3, 0.38, Math.sin(a) * 0.3, Math.sin(a) * 0.75, 0, -Math.cos(a) * 0.75, 5);
     }
-    this._instances(agave.geometry(), sc.agave);
+    this._instances(agave.faceted(), sc.agave);
 
     const tuft = new Model();
-    for (let i = 0; i < 5; i++) tuft.cone(i % 2 ? '#a6c65a' : '#7fae48', 0.05, 0.42, Math.cos(i * 1.3) * 0.12, 0.2, Math.sin(i * 1.3) * 0.12, Math.sin(i * 1.3) * 0.35, 0, -Math.cos(i * 1.3) * 0.35, 4);
-    this._instances(tuft.geometry(), sc.tuft, { shadow: false });
+    for (let i = 0; i < 5; i++) tuft.cone(i % 2 ? '#c0c57e' : '#98ad66', 0.05, 0.42, Math.cos(i * 1.3) * 0.12, 0.2, Math.sin(i * 1.3) * 0.12, Math.sin(i * 1.3) * 0.35, 0, -Math.cos(i * 1.3) * 0.35, 4);
+    this._instances(tuft.faceted(0.8, 1.1), sc.tuft, { shadow: false });
 
     const flower = new Model();
     for (let i = 0; i < 5; i++) {
@@ -393,7 +415,7 @@ export class World {
 
     const rock = new Model();
     rock.add(new THREE.DodecahedronGeometry(0.6, 0), '#a39a8b', 0, 0.2, 0, 0, 0, 0, [1.1, 0.75, 0.9]);
-    this._instances(rock.geometry(), sc.rock);
+    this._instances(rock.faceted(0.8, 1.1), sc.rock);
 
     // stick fences with two wires
     const post = new Model();
@@ -425,7 +447,7 @@ export class World {
 
   _streams() {
     const r = this.road;
-    this.water = new THREE.MeshStandardMaterial({ color: '#2f7f93', roughness: 0.35, transparent: true, opacity: 0.88 });
+    this.water = new THREE.MeshStandardMaterial({ color: '#2f6f6c', roughness: 0.1, metalness: 0.1, envMapIntensity: 0.75, transparent: true, opacity: 0.9 });
     this.water.userData.own = true;
     for (const b of r.bridges) {
       const c = r.pointAt(b.s, 0);
@@ -595,7 +617,7 @@ export class World {
     g.color.setRGB(k, k * 0.985, k * 0.97);
     g.roughness = 0.96 - wet * 0.42;
     this.puddle.opacity = 0.55 + wet * 0.35;
-    this.water.color.setHSL(0.52 - wet * 0.43, 0.5, 0.33 - wet * 0.05);
+    this.water.color.setHSL(0.47 - wet * 0.38, 0.36, 0.2 - wet * 0.02);
     for (const c of this.crowd) {
       const near = Math.abs(c.s - truckS) < 75;
       c.rig.root.visible = near;

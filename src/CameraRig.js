@@ -52,7 +52,7 @@ export class CameraRig {
       const d = angDiff(want, this.yaw);
       this.yaw += d * (1 - Math.exp(-K.YAW_LAG * (0.75 + Math.min(1, Math.abs(d))) * dt));
     }
-    const yaw = this.yaw + orbit;
+    const yaw = this.yaw + K.ANGLE * (1 - close) + orbit;
     const fx = -Math.sin(yaw);
     const fz = -Math.cos(yaw);
     const sp = t.absSpeed;

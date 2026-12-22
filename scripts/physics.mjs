@@ -1,0 +1,156 @@
+// Real-world checks on the truck, on a flat test yard: node scripts/physics.mjs  (exit 1 if any fails)
+import * as CANNON from 'cannon-es';
+import { Truck } from '../src/Truck.js';
+import { Bus } from '../src/util.js';
+import { Round } from '../src/Round.js';
+import { CONFIG, SURF, GROUP } from '../src/config.js';
+const T = CONFIG.truck;
+const G = CONFIG.world.GRAVITY;
+const dt = CONFIG.world.FIXED_DT;
+let bad = 0;
+const check = (name, v, lo, hi, unit = '') => {
+  const ok = v >= lo && v <= hi;
+  if (!ok) bad++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}: ${v.toFixed(2)}${unit}   (expected ${lo.toFixed(2)} to ${hi.toFixed(2)})`);
+};
+const IDLE = { steer: 0, throttle: 0, handbrake: false };
+
+function yard(type) {
+  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -G, 0) });
+  const ground = new CANNON.Body({ mass: 0 });
+  ground.addShape(new CANNON.Plane());
+  ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+  ground.collisionFilterGroup = GROUP.GROUND;
+  for (const s of ground.shapes) s.collisionFilterGroup = GROUP.GROUND;
+  world.addBody(ground);
+  const road = { surfaceAt: () => ({ type }), bumpAt: () => 0, bridgeAt: () => null, heightAt: () => 0 };
+  const truck = new Truck({ world, road, bus: new Bus(), materials: {}, env: { wetness: 0 } });
+  truck.place(0, 0.7, 0, 0);
+  const step = (input) => {
+    truck.preStep(dt, input);
+    world.step(dt);
+    truck._axes();
+  };
+  for (let i = 0; i < 360; i++) step(IDLE);
+  return { truck, step };
+}
+const launch = (t, v) => t.body.velocity.set(t.fwd.x * v, 0, t.fwd.z * v);
+
+// 1. gravity: a truck in the air falls like anything else
+{
+  const { truck, step } = yard(SURF.dirt);
+  truck.place(0, 12, 0, 0);
+  const y0 = truck.body.position.y;
+  for (let i = 0; i < 120; i++) step(IDLE);
+  check('falls in one second', y0 - truck.body.position.y, 4.7, 5.05, ' m');
+}
+// 2. suspension: rests on its springs, and bounces at a real pickup's rate
+{
+  const { truck, step } = yard(SURF.dirt);
+  const load = truck.wheels.reduce((a, w) => a + w.load, 0);
+  check('wheels carry the truck weight', load / (T.MASS * G), 0.97, 1.03, ' x weight');
+  check('spring sag at rest', truck.wheels.reduce((a, w) => a + w.x, 0) / 4, 0.08, 0.18, ' m');
+  truck.body.position.y -= 0.1;
+  const rest = truck.body.position.y + 0.1;
+  let last = -1;
+  const cross = [];
+  for (let i = 0; i < 300; i++) {
+    step(IDLE);
+    const s = Math.sign(truck.body.position.y - rest);
+    if (s && s !== last) cross.push((i * dt)), (last = s);
+  }
+  if (cross.length > 1) check('body bounce rate', 0.5 / (cross[1] - cross[0]), 0.9, 2.4, ' Hz');
+}
+// 3. braking distance follows friction: v squared / (2 mu g)
+for (const n of ['packed', 'dirt', 'rock', 'wetrock', 'mud']) {
+  const { truck, step } = yard(SURF[n]);
+  launch(truck, 12);
+  truck.speed = 12;
+  const z0 = truck.body.position.z;
+  let i = 0;
+  let dive = 0;
+  while (truck.speed > 0.3 && i++ < 1500) {
+    step({ steer: 0, throttle: -1, handbrake: false });
+    dive = Math.min(dive, truck.fwd.y);
+  }
+  const mu = Math.min(CONFIG.surfaces[n].grip, T.BRAKE_FORCE / (T.MASS * G));
+  // friction plus the surface's own drag: dv/dt = -(mu g + c v), integrated
+  const c = (4 * (CONFIG.surfaces[n].drag + 4)) / T.MASS;
+  const a = mu * G;
+  const ideal = 12 / c - (a / (c * c)) * Math.log(1 + (c * 12) / a);
+  check(`stops from 43 km/h on ${n}`, Math.abs(truck.body.position.z - z0), ideal * 0.72, ideal * 1.3, ' m');
+  if (n === 'dirt') check('nose dives under braking', Math.asin(-dive) * 57.3, 0.8, 7, ' deg');
+}
+// 4. cornering: cannot beat friction, leans outward, does not roll over on flat dirt
+for (const n of ['dirt', 'mud']) {
+  const { truck, step } = yard(SURF[n]);
+  launch(truck, 11);
+  let peak = 0;
+  let run = 0;
+  let lean = 0;
+  let k = 0;
+  let inner = 0;
+  let outer = 0;
+  for (let i = 0; i < 260; i++) {
+    const y0 = Math.atan2(truck.body.velocity.x, truck.body.velocity.z);
+    const v = Math.hypot(truck.body.velocity.x, truck.body.velocity.z);
+    step({ steer: 1, throttle: n === 'mud' ? 0 : 0.5, handbrake: false }); // power eats sideways grip in mud
+    let d = Math.atan2(truck.body.velocity.x, truck.body.velocity.z) - y0;
+    if (d > Math.PI) d -= 2 * Math.PI;
+    if (d < -Math.PI) d += 2 * Math.PI;
+    // grip in g, averaged over about a quarter of a second
+    run += ((Math.abs(d) / dt) * v - run) * (dt / 0.25);
+    peak = Math.max(peak, run);
+    if (i > 90) {
+      lean += truck.right.y;
+      inner += truck.wheels[0].load + truck.wheels[2].load;
+      outer += truck.wheels[1].load + truck.wheels[3].load;
+      k++;
+    }
+  }
+  const gee = peak / G;
+  check(`cornering grip on ${n}`, gee, CONFIG.surfaces[n].grip * 0.6, CONFIG.surfaces[n].grip * 1.03, ' g');
+  check(`body leans outward on ${n}`, (-lean / k) * 57.3, n === 'dirt' ? 1.5 : 0.3, 12, ' deg');
+  check(`outside tyres carry more on ${n}`, outer / inner, 1.15, 12, ' x');
+  check(`still upright after cornering on ${n}`, truck.up.y, 0.95, 1);
+}
+// 5. people have weight: the loaded truck sits lower than the empty one
+{
+  const sag = (total) => {
+    const r = new Round({ seed: 5, direction: 'up', total, weather: 0, obstacles: {} });
+    for (let i = 0; i < 360; i++) r.step(dt, IDLE);
+    const mass = r.passengers.list.reduce((a, p) => a + (p.body?.mass || 0), 0);
+    return { x: r.truck.wheels.reduce((a, w) => a + w.x, 0) / 4, mass };
+  };
+  const a = sag(1);
+  const b = sag(10);
+  const want = ((b.mass - a.mass) * G) / 4 / T.SUSP_K;
+  check(`${Math.round(b.mass - a.mass)} kg of extra passengers press the springs`, (b.x - a.x) * 100, want * 60, want * 140, ' cm');
+}
+// 6. momentum: hitting a donkey nudges a truck, it does not stop it like a wall
+{
+  const r0 = new Round({ seed: 5, direction: 'up', total: 6, weather: 0, obstacles: { donkey: 1 } });
+  const d0 = r0.obstacles.items.find((i) => i.kind === 'donkey');
+  const r = new Round({ seed: 5, direction: 'up', total: 6, weather: 0, obstacles: { donkey: 1 }, startS: d0.s - 9 });
+  const d = r.obstacles.items.find((i) => i.kind === 'donkey');
+  d.lat = 0;
+  let hit = null;
+  r.bus.on('impact', (e) => (hit = hit || e));
+  for (let i = 0; i < 120; i++) r.step(dt, IDLE);
+  r.truck.body.velocity.set(r.truck.fwd.x * 8, 0, r.truck.fwd.z * 8);
+  let before = 8;
+  let after = 0;
+  let k = 0;
+  for (let i = 0; i < 400 && k < 12; i++) {
+    if (!hit) before = r.truck.absSpeed;
+    r.step(dt, IDLE);
+    if (hit) k++;
+    after = r.truck.absSpeed;
+  }
+  const m = CONFIG.mass.DONKEY;
+  check('truck reaches the donkey', hit ? 1 : 0, 1, 1);
+  check('speed lost hitting a donkey', before - after, 0.1, ((before * m) / (m + T.MASS)) * 1.7, ' m/s');
+  for (const it of new Round({ seed: 9, direction: 'down' }).obstacles.items) if (it.body && ['donkey', 'cart', 'moto'].includes(it.kind) && !(it.body.mass > 0)) check(`${it.kind} has real weight`, 0, 1, 1);
+}
+console.log(bad ? `\n${bad} physics checks FAILED` : '\nAll physics checks passed');
+process.exit(bad ? 1 : 0);

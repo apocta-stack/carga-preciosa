@@ -158,6 +158,22 @@ export class Model {
   geometry() {
     return mergeGeometries(this.parts, false);
   }
+  /** Low-poly look: flat facets, painted dark and cool at the foot, light and warm at the crown. */
+  faceted(low = 0.62, high = 1.16) {
+    const g = this.geometry();
+    g.deleteAttribute('normal');
+    g.computeVertexNormals();
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox;
+    const p = g.attributes.position;
+    const c = g.attributes.color;
+    for (let i = 0; i < p.count; i++) {
+      const t = (p.getY(i) - min.y) / (max.y - min.y || 1);
+      const k = lerp(low, high, t);
+      c.setXYZ(i, c.getX(i) * k * lerp(0.93, 1.05, t), c.getY(i) * k, c.getZ(i) * k * lerp(1.14, 0.9, t));
+    }
+    return g;
+  }
   mesh(material = paint, shadow = true) {
     const m = new THREE.Mesh(this.geometry(), material);
     m.castShadow = shadow;
@@ -185,7 +201,7 @@ export function addSeeThrough(mat) {
             vec2 a = vp.xy / -vp.z;
             vec2 b = uTruck.xy / -uTruck.z;
             float d = length(a - b);
-            float keep = smoothstep(0.13, 0.27, d);
+            float keep = smoothstep(0.075, 0.155, d);
             float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
             if (n >= keep) discard;
           }

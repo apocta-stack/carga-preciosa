@@ -11,8 +11,8 @@ export const CONFIG = {
   },
 
   road: {
-    LEGS_MIN: 5, // traverses across the mountain face (each ends in a switchback)
-    LEGS_MAX: 6,
+    LEGS_MIN: 4, // traverses across the mountain face (each ends in a switchback)
+    LEGS_MAX: 5,
     LEG_X_MIN: 34, // how far left/right a traverse swings
     LEG_X_MAX: 62,
     HAIRPIN_R_MIN: 9,
@@ -20,8 +20,10 @@ export const CONFIG = {
     GRADE_MIN: 0.07,
     GRADE_MAX: 0.135,
     HAIRPIN_GRADE: 0.05,
-    HALF_WIDTH_MIN: 2.9,
-    HALF_WIDTH_MAX: 4.0,
+    HALF_WIDTH_MIN: 3.1,
+    HALF_WIDTH_MAX: 4.3,
+    SHOULDER: 1.7, // flat-ish metres beyond the edge before the hillside falls away
+    BERM_HEIGHT: 0.42, // ridge of loose earth along the edge: catches a slow slide, not a fast one
     BRIDGES_MIN: 2,
     BRIDGES_MAX: 3,
     TOWN_RUN: 48, // metres of town street before each arch
@@ -43,20 +45,20 @@ export const CONFIG = {
     SUSP_C: 2700,
     SUSP_REST: 0.5,
     TIRE_STIFFNESS: 7.5,
-    ROLL_INFLUENCE: 0.55, // 1 = tyre forces act at the ground (tippy), 0 = at the axle height
+    ROLL_INFLUENCE: 0.85, // 1 = tyre forces act at the ground (tippy), 0 = at the axle height
   },
 
   // grip = friction coefficient, drag = N per (m/s) per wheel, bump = metres of small-scale roughness
   surfaces: {
 // Rule: no road is ever paved. Every surface is earth, mud, natural stone or planks, so no grey bases.
-    dirt: { label: 'Dry dirt', grip: 0.92, drag: 14, bump: 0.018, color: '#c98a4b' },
-    mud: { label: 'Deep mud', grip: 0.46, drag: 165, bump: 0.02, color: '#6d4527' },
-    rock: { label: 'Loose rock', grip: 0.68, drag: 28, bump: 0.05, color: '#b98552' },
-    wetrock: { label: 'Wet rock', grip: 0.52, drag: 16, bump: 0.035, color: '#80512f' },
-    plank: { label: 'Planks (?)', grip: 0.78, drag: 10, bump: 0.012, color: '#a7753f' },
-    grass: { label: 'Off the road!', grip: 0.62, drag: 60, bump: 0.05, color: '#7da84a' },
-    packed: { label: 'Packed dirt', grip: 0.95, drag: 8, bump: 0.012, color: '#d3a066' },
-    mudhole: { label: 'MUD HOLE', grip: 0.42, drag: 330, bump: 0.03, color: '#4a2d18' },
+    dirt: { label: 'Dry dirt', grip: 0.74, drag: 14, bump: 0.018, color: '#c99665' },
+    mud: { label: 'Deep mud', grip: 0.36, drag: 165, bump: 0.02, color: '#78533a' },
+    rock: { label: 'Loose rock', grip: 0.6, drag: 28, bump: 0.05, color: '#bd946b' },
+    wetrock: { label: 'Wet rock', grip: 0.45, drag: 16, bump: 0.035, color: '#8a6247' },
+    plank: { label: 'Planks (?)', grip: 0.66, drag: 10, bump: 0.012, color: '#a98158' },
+    grass: { label: 'Off the road!', grip: 0.52, drag: 60, bump: 0.05, color: '#95a765' },
+    packed: { label: 'Packed dirt', grip: 0.8, drag: 8, bump: 0.012, color: '#d3ab7a' },
+    mudhole: { label: 'MUD HOLE', grip: 0.32, drag: 330, bump: 0.03, color: '#573a28' },
   },
 
   weather: {
@@ -65,8 +67,8 @@ export const CONFIG = {
     FIRST_RAIN_MIN: 14,
     FIRST_RAIN_MAX: 40,
     SPIKE_CHANCE: 0.55,
-    FOG_CLEAR: 0.0042,
-    FOG_STORM: 0.0145,
+    FOG_CLEAR: 0.0034,
+    FOG_STORM: 0.0105,
   },
 
   passengers: {
@@ -80,14 +82,14 @@ export const CONFIG = {
     SLIP_GRIP: 0.1, // share of grip left once they lose it
     BALANCE_K: 460, // how firmly they stay upright
     BALANCE_C: 30,
-    TILT_THRESHOLD: 0.4, // sideways g before they start to lose stability
+    TILT_THRESHOLD: 0.44, // sideways g before they start to lose stability
     TILT_DRAIN: 1.7, // stability lost per second per g above the threshold
     JOLT_THRESHOLD: 1.15, // vertical g (away from 1 g) that starts to hurt
     JOLT_DRAIN: 1.5,
     AIR_DRAIN: 0.7, // per second while the bed drops away under their feet
     RECOVERY: 0.22, // stability regained per second when calm
-    MAX_DRAIN: 1.5, // most stability anyone can lose per second, however wild the ride
-    HIT_DRAIN: 0.055, // stability lost per m/s of a crash (above 2 m/s)
+    MAX_DRAIN: 1.1, // most stability anyone can lose per second, however wild the ride
+    HIT_DRAIN: 0.055, // stability lost per m/s of speed the truck suddenly loses (above 1.2 m/s)
     STAGGER: 0.42, // seconds between one person losing their grip and the next
     HUDDLE: 0.12, // stability everyone else gains by grabbing each other when someone goes
     SLIP_POP_UP: 2.7, // hop when grip breaks (m/s)
@@ -121,6 +123,13 @@ export const CONFIG = {
     PLANK_MASS: 45,
   },
 
+  // kilograms: what the truck feels when it hits them
+  mass: {
+    DONKEY: 180,
+    HORSE_AND_CART: 620,
+    MOTO_AND_RIDER: 170,
+  },
+
   events: {
     PEDESTRIANS: [3, 6],
     DONKEYS: [1, 3],
@@ -133,10 +142,11 @@ export const CONFIG = {
   },
 
   camera: {
-    DISTANCE: 13.2,
-    HEIGHT: 9.3,
-    LOOK_AHEAD: 3.2,
-    FOV: 42,
+    DISTANCE: 24,
+    HEIGHT: 17,
+    LOOK_AHEAD: 3.6,
+    FOV: 25, // a long lens from far away reads almost isometric
+    ANGLE: 0.4, // three-quarter view: how far round to the side the camera sits (radians)
     YAW_LAG: 2.1,
     SHAKE: 0.55,
   },

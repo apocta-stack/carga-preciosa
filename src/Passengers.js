@@ -215,9 +215,9 @@ export class Passengers {
     this.bedAcc = new V();
     this.stress = 0;
     this.stagger = 0;
-    bus.on('impact', ({ v }) => {
-      if (v < 2) return;
-      for (const p of this.list) if (p.state === STATE.RIDING) p.stability -= Math.min(0.5, (v - 2) * CONFIG.passengers.HIT_DRAIN) * rng.range(0.4, 1.6);
+    bus.on('impact', ({ dv }) => {
+      if (dv < 1.2) return;
+      for (const p of this.list) if (p.state === STATE.RIDING) p.stability -= Math.min(0.5, (dv - 1.2) * CONFIG.passengers.HIT_DRAIN) * rng.range(0.4, 1.6);
     });
   }
 

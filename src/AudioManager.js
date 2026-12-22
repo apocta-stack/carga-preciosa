@@ -175,7 +175,7 @@ export class AudioManager {
       p.pan.value = clamp(V.x * 0.7, -0.85, 0.85);
       const c = this.camera.position;
       const d = Math.hypot(pos.x - c.x, pos.y - c.y, pos.z - c.z);
-      g *= clamp(1.25 - (d - 14) / 60, 0.12, 1.1);
+      g *= clamp(1.25 - (d - 26) / 60, 0.12, 1.1);
     }
     p.connect(this.sfx);
     return this._gain(g, p);

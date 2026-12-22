@@ -54,6 +54,17 @@ export function scatter(road) {
     }
   }
 
+  // long grass in clumps, thickest along the verges the truck actually passes
+  for (let k = 0; k < 3400; k++) {
+    const i = rng.int(2, n - 3);
+    const lat = rng.sign() * (road.hw[i] + 0.5 + rng.next() ** 1.8 * 20);
+    const p = road.pointAt(i + rng.next(), lat);
+    if (p.x < x0 + 1 || p.x > x1 - 1 || p.z < z0 + 1 || p.z > z1 - 1) continue;
+    const q = road.project(p.x, p.z);
+    if (Math.abs(q.lat) < road.hw[clamp(Math.round(q.s), 0, n - 1)] + 0.45) continue;
+    out.tuft.push({ x: p.x, y: road.heightAt(p.x, p.z), z: p.z, r: rng.range(0, 6.3), s: rng.range(0.8, 1.7) });
+  }
+
   // coffee rows on a couple of slopes: this is coffee country
   for (let k = 0; k < 5; k++) {
     const s = rng.int(CONFIG.road.TOWN_RUN + 40, n - CONFIG.road.TOWN_RUN - 40);

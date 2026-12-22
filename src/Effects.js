@@ -25,7 +25,11 @@ export class Effects {
     this.next = 0;
     scene.add(this.puffs);
     // dust and smoke: same pool, drawn soft and see-through so they never hide the bed
-    this.soft = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 2), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.3, depthWrite: false }), MAX);
+    this.soft = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 2), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.5, depthWrite: false }), MAX);
+    this.soft.material.onBeforeCompile = (sh) => {
+      // fade towards the rim so a cloud reads as a cloud, not as balls
+      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= pow(clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n#include <opaque_fragment>');
+    };
     this.soft.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.soft.frustumCulled = false;
     this.soft.setColorAt(0, C.set('#fff'));
@@ -143,7 +147,7 @@ export class Effects {
           if (muddy && (sp > 1.5 || w.slip > 0.2) && Math.random() < 0.16 + w.slip * 0.6) {
             const back = 1 + w.slip * 4;
             this.spawn(c.x, c.y + 0.12, c.z, bv.x * 0.25 - t.fwd.x * back + (Math.random() - 0.5) * 2.2, 1.6 + Math.random() * 2 + w.slip * 2.4, bv.z * 0.25 - t.fwd.z * back + (Math.random() - 0.5) * 2.2, 0.1 + Math.random() * 0.13, 0, 0.8, Math.random() < 0.5 ? '#4b2c17' : '#6d4527', { g: 9.8, drag: 0.3, floor: c.y });
-          } else if (!muddy && s !== SURF.plank && sp > 2.5 && Math.random() < (0.045 * sp * 0.5 + w.slip * 0.5) * (1 - wet)) {
+          } else if (!muddy && s !== SURF.plank && s !== SURF.wetrock && sp > 2.5 && Math.random() < (0.045 * sp * 0.5 + w.slip * 0.5) * (1 - wet)) {
             this.spawn(c.x, c.y + 0.1, c.z, bv.x * 0.12 + (Math.random() - 0.5), 0.5 + Math.random() * 0.6, bv.z * 0.12 + (Math.random() - 0.5), 0.3 + Math.random() * 0.3, 1.7, 0.95, s === SURF.grass ? '#b9b070' : s === SURF.rock ? '#d9bd94' : '#dcab74', { g: -0.4, drag: 2 });
           } else if (wet > 0.4 && sp > 3 && Math.random() < 0.12) {
             this.spawn(c.x, c.y + 0.1, c.z, (Math.random() - 0.5) * 2, 1.4 + Math.random(), (Math.random() - 0.5) * 2, 0.08, 0, 0.45, '#c4dbe2', { g: 9.8, floor: c.y });
@@ -201,8 +205,8 @@ export class Effects {
       const len = 0.75 + rain * 0.55;
       const wind = 3.5 * rain;
       const fall = 25;
-      const cx = lerp(camera.position.x, focus.x, 0.55);
-      const cz = lerp(camera.position.z, focus.z, 0.55);
+      const cx = lerp(camera.position.x, focus.x, 0.8);
+      const cz = lerp(camera.position.z, focus.z, 0.8);
       const y0 = focus.y - 5;
       const arr = a.array;
       for (let i = 0; i < n; i++) {

@@ -2,6 +2,8 @@ import * as CANNON from 'cannon-es';
 import { CONFIG, SURF, GROUP } from './config.js';
 import { Rng, clamp, lerp, smooth, noise2, fbm, setFilter } from './util.js';
 
+const SHOULDER = CONFIG.road.SHOULDER;
+
 /**
  * Builds one mountain and one road. Arc length `s` always runs Marcala (s = 0, bottom) to Cabañas
  * (s = length, top); driving downhill just travels s backwards, so the towns can never swap places.
@@ -399,7 +401,10 @@ export class RoadGenerator {
         hill += fbm(x * 0.055, z * 0.055, seed, 3) * 4.2 * far;
         hill += fbm(x * 0.017, z * 0.017, seed + 5, 2) * 26 * smooth(26, 70, dist[id]);
         const roadY = this._roadY(pr.s, pr.lat);
-        H[id] = lerp(roadY, hill, smooth(hw + 0.5, hw + 5.5, dist[id]));
+        // a graded dirt road leaves a ridge of loose earth along each edge; past it the hill falls away
+        H[id] = lerp(roadY, hill, smooth(hw + SHOULDER, hw + SHOULDER + 6.5, dist[id]));
+        const e = Math.abs(dist[id] - (hw + 1.15)) / 1.05;
+        if (e < 1) H[id] += CONFIG.road.BERM_HEIGHT * (1 - e * e) * this._bermAt(pr.s);
       }
     }
 
@@ -437,6 +442,14 @@ export class RoadGenerator {
   }
 
   // height of the driving surface at (s, lat), including washboard and rut undulation
+  /** 0 in the towns and at bridge mouths, 1 everywhere else, with the odd washed-out gap. */
+  _bermAt(s) {
+    const T = CONFIG.road.TOWN_RUN;
+    let k = smooth(T, T + 8, s) * (1 - smooth(this.n - T - 8, this.n - T, s));
+    for (const b of this.bridges) k = Math.min(k, smooth(b.len / 2 + 1.5, b.len / 2 + 5, Math.abs(s - b.s)));
+    return k * clamp(1.15 + 1.1 * noise2(s * 0.06, 3.3, this.seed + 21), 0.35, 1);
+  }
+
   _roadY(s, lat) {
     const i = clamp(Math.floor(s), 0, this.n - 2);
     const y = lerp(this.py[i], this.py[i + 1], clamp(s - i, 0, 1));
