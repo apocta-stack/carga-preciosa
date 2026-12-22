@@ -1,0 +1,246 @@
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+import { CONFIG, GROUP } from './config.js';
+import { Bus, Rng, clamp, setFilter } from './util.js';
+import { RoadGenerator } from './RoadGenerator.js';
+import { Truck } from './Truck.js';
+import { Passengers, STATE } from './Passengers.js';
+import { Bridges } from './Bridges.js';
+import { Obstacles } from './Obstacles.js';
+import { Weather } from './Weather.js';
+import { scatter } from './Scatter.js';
+
+/**
+ * One complete drive: the physics world and everything in it. Knows nothing about the screen,
+ * so the same class runs in the browser and in the headless checks (npm run verify).
+ */
+export class Round {
+  constructor({ seed, direction = 'up', total, legs, bridges, obstacles, weather, startS } = {}) {
+    this.seed = seed >>> 0;
+    this.direction = direction;
+    this.dir = direction === 'up' ? 1 : -1;
+    this.bus = new Bus();
+    this.group = new THREE.Group();
+    this.rng = new Rng(this.seed + 11);
+    const W = CONFIG.world;
+
+    const world = (this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -W.GRAVITY, 0) }));
+    world.allowSleep = true;
+    world.solver.iterations = W.SOLVER_ITERATIONS;
+    world.solver.tolerance = 1e-4;
+    world.broadphase = new CANNON.NaiveBroadphase();
+    const mat = (this.materials = {});
+    for (const n of ['ground', 'truck', 'rider', 'ragdoll', 'baby', 'boulder', 'bridge']) mat[n] = new CANNON.Material(n);
+    const pair = (a, b, friction, restitution) => world.addContactMaterial(new CANNON.ContactMaterial(mat[a], mat[b], { friction, restitution }));
+    const R = CONFIG.ragdoll;
+    world.defaultContactMaterial.friction = 0.3;
+    world.defaultContactMaterial.restitution = 0.05;
+    pair('truck', 'rider', 0.04, 0);
+    pair('rider', 'rider', 0.02, 0);
+    pair('truck', 'ground', 0.32, 0.05);
+    pair('truck', 'bridge', 0.4, 0.05);
+    pair('truck', 'boulder', 0.25, 0.05);
+    pair('ragdoll', 'ground', R.FRICTION, R.BOUNCE);
+    pair('ragdoll', 'bridge', R.FRICTION, R.BOUNCE);
+    pair('ragdoll', 'boulder', 0.2, 0.5);
+    pair('ragdoll', 'truck', 0.2, 0.3);
+    pair('baby', 'ground', 0.3, 0.62);
+    pair('baby', 'bridge', 0.3, 0.62);
+    pair('boulder', 'ground', 0.7, 0.22);
+
+    this.road = new RoadGenerator(this.seed, { legs, bridges });
+    world.addBody(this.road.createBody(mat.ground));
+    this.scatter = scatter(this.road);
+    this._propBodies();
+
+    this.weather = new Weather({ seed: this.seed, bus: this.bus, fixed: weather });
+    this.truck = new Truck({ world, road: this.road, bus: this.bus, materials: mat, env: this.weather });
+    this.group.add(this.truck.mesh.root);
+    this.bridges = new Bridges({ world, road: this.road, material: mat.bridge, group: this.group, bus: this.bus });
+    this.obstacles = new Obstacles({ world, road: this.road, dir: this.dir, truck: this.truck, materials: mat, group: this.group, bus: this.bus, seed: this.seed, only: obstacles });
+
+    const n = this.road.n;
+    this.startS = startS ?? (this.dir > 0 ? 24 : n - 1 - 24);
+    this.finishS = this.dir > 0 ? this.road.cabanasGate : this.road.marcalaGate;
+    this.safeS = this.startS;
+    this._placeTruck(this.startS);
+
+    const P = CONFIG.passengers;
+    this.passengers = new Passengers({ world, road: this.road, truck: this.truck, materials: mat, group: this.group, bus: this.bus, rng: this.rng, total });
+    this.total = this.passengers.total;
+    this.target = clamp(this.rng.int(P.TARGET_MIN, P.TARGET_MAX), 1, Math.max(1, this.total - 2));
+
+    this.time = 0; // driving time, starts with the first touch of the throttle
+    this.started = false;
+    this.s = this.startS;
+    this.lat = 0;
+    this.finished = false;
+    this.result = null;
+    this.flipT = 0;
+    this.offT = 0;
+    this.stuckT = 0;
+    this.recoveries = 0;
+    this.topSpeed = 0;
+    this.maxAir = 0;
+    this.bus.on('land', ({ air }) => (this.maxAir = Math.max(this.maxAir, air)));
+  }
+
+  _propBodies() {
+    // trees and roadside rocks exist in the physics world only near the action
+    this.props = this.scatter.solids.map((o) => ({ ...o, body: null }));
+    this.propGrid = new Map();
+    for (const p of this.props) {
+      const k = `${Math.floor(p.x / 20)},${Math.floor(p.z / 20)}`;
+      if (!this.propGrid.has(k)) this.propGrid.set(k, []);
+      this.propGrid.get(k).push(p);
+    }
+    this.liveProps = new Set();
+    this.propT = 0;
+  }
+  _updateProps() {
+    const want = new Set();
+    const around = (x, z, r) => {
+      for (let i = Math.floor((x - r) / 20); i <= Math.floor((x + r) / 20); i++) {
+        for (let j = Math.floor((z - r) / 20); j <= Math.floor((z + r) / 20); j++) {
+          for (const p of this.propGrid.get(`${i},${j}`) || []) if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) want.add(p);
+        }
+      }
+    };
+    const t = this.truck.body.position;
+    around(t.x, t.z, 9);
+    for (const p of this.passengers.list) if (p.state === STATE.RAGDOLL) around(p.rag.bodies.torso.position.x, p.rag.bodies.torso.position.z, 7);
+    for (const p of this.liveProps) {
+      if (!want.has(p)) {
+        this.world.removeBody(p.body);
+        this.liveProps.delete(p);
+      }
+    }
+    for (const p of want) {
+      if (this.liveProps.has(p)) continue;
+      if (!p.body) {
+        p.body = new CANNON.Body({ mass: 0, material: this.materials.boulder });
+        if (p.h) p.body.addShape(new CANNON.Box(new CANNON.Vec3(p.r, p.h / 2, p.r)), new CANNON.Vec3(0, p.h / 2, 0));
+        else p.body.addShape(new CANNON.Sphere(p.r));
+        p.body.position.set(p.x, p.y, p.z);
+        setFilter(p.body, GROUP.PROP, GROUP.TRUCK | GROUP.RAGDOLL);
+      }
+      this.world.addBody(p.body);
+      this.liveProps.add(p);
+    }
+  }
+
+  _placeTruck(s) {
+    const p = this.road.pointAt(s, 0);
+    const yaw = p.heading + (this.dir > 0 ? Math.PI : 0);
+    const a = this.road.pointAt(s + this.dir * 1.6, 0);
+    const b = this.road.pointAt(s - this.dir * 1.6, 0);
+    const pitch = Math.atan2(this.road.heightAt(a.x, a.z) - this.road.heightAt(b.x, b.z), 3.2);
+    const y = (this.road.heightAt(a.x, a.z) + this.road.heightAt(b.x, b.z)) / 2;
+    this.truck.place(p.x, y + 0.72, p.z, yaw, pitch);
+  }
+
+  /** Put the truck back on the road. Everyone aboard loses their footing a bit. */
+  recover() {
+    if (this.finished) return;
+    let s = this.safeS - this.dir * 3;
+    const br = this.road.bridgeAt(s, 4);
+    if (br) s = br.s - this.dir * (br.len / 2 + 7);
+    // not on top of a boulder or a donkey
+    for (let k = 0; k < 4; k++) {
+      if (this.obstacles.items.some((o) => o.s && ['log', 'donkey', 'cart', 'boulder'].includes(o.kind) && Math.abs(o.s - s) < 5)) s -= this.dir * 5;
+    }
+    s = clamp(s, 12, this.road.n - 13);
+    this._placeTruck(s);
+    this.safeS = s;
+    this.s = s;
+    this.passengers.reseat();
+    this.flipT = 0;
+    this.offT = 0;
+    this.stuckT = 0;
+    this.recoveries++;
+    this.bus.emit('recover', {});
+  }
+
+  get progress() {
+    return clamp((this.s - this.startS) / (this.finishS - this.startS), 0, 1);
+  }
+
+  step(dt, input) {
+    const { truck, road } = this;
+    if (!this.started && (Math.abs(input.throttle) > 0.05 || input.handbrake)) this.started = true;
+    if (this.started && !this.finished) this.time += dt;
+    this.weather.step(dt);
+    this.propT -= dt;
+    if (this.propT <= 0) {
+      this.propT = 0.1;
+      this._updateProps();
+    }
+    this.obstacles.truckLat = this.lat;
+    truck.roadS = this.s;
+    truck.preStep(dt, input);
+    this.bridges.preStep(dt, truck.body.position);
+    this.passengers.preStep(dt);
+    this.obstacles.preStep(dt, this.s);
+    this.world.step(dt);
+    this.passengers.postStep(dt);
+
+    const b = truck.body;
+    const p = road.project(b.position.x, b.position.z);
+    this.lat = p.lat;
+    const hw = road.hw[clamp(Math.round(p.s), 0, road.n - 1)];
+    const onRoad = Math.abs(p.lat) < hw + 0.5 && Math.abs(b.position.y - road.pointAt(p.s).y) < 2.2;
+    if (onRoad) {
+      const jump = (p.s - this.safeS) * this.dir;
+      if (truck.grounded >= 3 && truck.up.y > 0.75) {
+        if (jump > 45 && !this.finished) this.bus.emit('shortcut', { metres: Math.round(jump) });
+        if (jump > 0) this.safeS = p.s;
+      }
+    }
+    this.s = p.s;
+    this.onRoad = onRoad;
+    if (this.started) this.topSpeed = Math.max(this.topSpeed, truck.absSpeed);
+
+    if (this.finished) return;
+    // rescue logic
+    const floor = road.heightAt(b.position.x, b.position.z);
+    if (b.position.y < floor - 1.5) b.position.y = floor + 1;
+    this.flipT = truck.up.y < 0.35 ? this.flipT + dt : 0;
+    this.offT = !onRoad && truck.absSpeed < 1.2 ? this.offT + dt : 0;
+    this.stuckT = Math.abs(input.throttle) > 0.4 && truck.absSpeed < 0.5 ? this.stuckT + dt : 0;
+    const need = this.flipT > 0.8 || this.offT > 1.2 || this.stuckT > 2.5;
+    if (need !== this.needHelp) {
+      this.needHelp = need;
+      this.bus.emit('help', { need });
+    }
+    if (this.flipT > 3.2 || this.offT > 7) this.recover();
+
+    if ((this.s - this.finishS) * this.dir >= 0 && onRoad) this._finish(true);
+    else if (this.passengers.aboard === 0) this._finish(false);
+  }
+
+  _finish(arrived) {
+    this.finished = true;
+    const aboard = this.passengers.aboard;
+    this.result = {
+      arrived,
+      delivered: arrived ? aboard : 0,
+      aboard,
+      total: this.total,
+      target: this.target,
+      win: arrived && aboard >= this.target,
+      time: this.time,
+      recoveries: this.recoveries,
+      topSpeed: this.topSpeed,
+      maxAir: this.maxAir,
+      fallen: this.passengers.list.filter((p) => ![STATE.RIDING, STATE.SLIPPING].includes(p.state)),
+    };
+    this.bus.emit('finish', this.result);
+  }
+
+  render(alpha, time, dt) {
+    this.truck.render(alpha);
+    this.bridges.render(alpha);
+    this.passengers.render(alpha, time, dt);
+    this.obstacles.render(alpha, time);
+  }
+}

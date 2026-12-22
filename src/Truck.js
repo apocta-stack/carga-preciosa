@@ -1,0 +1,541 @@
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
+import { CONFIG, SURF, SURFACE_NAMES, GROUP } from './config.js';
+import { clamp, damp, lerp, Model, paint } from './util.js';
+
+/**
+ * The pickup. Forward is -Z, right is +X, origin is the centre of mass.
+ * The chassis is one cannon-es rigid body. Each wheel is a cannon-es ray cast with a spring,
+ * a damper and a tyre that runs out of grip depending on what it is standing on.
+ */
+export const BED = { x: 0.84, zFront: -0.28, zBack: 2.3, floor: 0.16, rail: 0.46 };
+const WHEEL_R = 0.42;
+
+const v1 = new CANNON.Vec3();
+const v2 = new CANNON.Vec3();
+const v3 = new CANNON.Vec3();
+const ray0 = new CANNON.Vec3();
+const ray1 = new CANNON.Vec3();
+const force = new CANNON.Vec3();
+const rel = new CANNON.Vec3();
+
+export class Truck {
+  constructor({ world, road, bus, materials, env }) {
+    this.world = world;
+    this.road = road;
+    this.bus = bus;
+    this.env = env; // { wetness }
+    const T = CONFIG.truck;
+
+    const body = (this.body = new CANNON.Body({ mass: T.MASS, material: materials.truck }));
+    const box = (w, h, d, x, y, z) => {
+      const s = new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2));
+      s.collisionFilterGroup = GROUP.TRUCK;
+      s.collisionFilterMask = GROUP.RIDER | GROUP.RAGDOLL | GROUP.PROP | GROUP.DEBRIS;
+      body.addShape(s, new CANNON.Vec3(x, y, z));
+    };
+    const midZ = (BED.zFront + BED.zBack) / 2;
+    const lenZ = BED.zBack - BED.zFront;
+    box(1.9, 0.3, lenZ + 0.1, 0, BED.floor - 0.15, midZ); // bed floor
+    box(0.22, BED.rail, lenZ, BED.x + 0.11, BED.floor + BED.rail / 2, midZ); // side rails
+    box(0.22, BED.rail, lenZ, -BED.x - 0.11, BED.floor + BED.rail / 2, midZ);
+    box(1.9, BED.rail, 0.2, 0, BED.floor + BED.rail / 2, BED.zBack + 0.1); // tailgate
+    box(1.84, 1.28, 1.18, 0, 0.5, -0.87); // cab
+    box(1.84, 0.62, 1.1, 0, 0.15, -1.98); // hood
+    // the parts of the truck that scrape the mountain
+    const ball = (r, x, y, z) => {
+      const s = new CANNON.Sphere(r);
+      s.collisionFilterGroup = GROUP.TRUCK;
+      s.collisionFilterMask = GROUP.GROUND | GROUP.BRIDGE;
+      body.addShape(s, new CANNON.Vec3(x, y, z));
+    };
+    for (const sx of [-1, 1]) {
+      ball(0.24, sx * 0.72, 0.02, -2.38);
+      ball(0.24, sx * 0.74, 0.02, 2.3);
+      ball(0.22, sx * 0.76, 0.0, -0.1);
+      ball(0.2, sx * 0.66, 0.96, -0.5);
+      ball(0.2, sx * 0.66, 0.96, -1.2);
+      ball(0.14, sx * 0.9, 0.5, 2.2);
+      ball(0.14, sx * 0.9, 0.5, 0.9);
+    }
+    body.collisionFilterGroup = GROUP.TRUCK;
+    body.collisionFilterMask =
+      GROUP.GROUND | GROUP.BRIDGE | GROUP.RIDER | GROUP.RAGDOLL | GROUP.PROP | GROUP.DEBRIS;
+    body.linearDamping = 0.01;
+    body.angularDamping = 0.18;
+    body.allowSleep = false;
+    // hand-set inertia: cannon's bounding-box estimate makes the truck too lazy to roll
+    const m = T.MASS;
+    body.inertia.set(m * 1.75, m * 1.95, m * 0.42);
+    body.invInertia.set(1 / body.inertia.x, 1 / body.inertia.y, 1 / body.inertia.z);
+    body.updateInertiaWorld(true);
+    world.addBody(body);
+
+    this.lastHit = 0;
+    body.addEventListener('collide', (e) => {
+      const g = e.body.collisionFilterGroup;
+      if (g & (GROUP.RIDER | GROUP.DEBRIS)) return;
+      const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
+      if (v > 1.1 && this.time - this.lastHit > 0.12) {
+        this.lastHit = this.time;
+        bus.emit('impact', { v, group: g, body: e.body, pos: body.position });
+      }
+    });
+
+    this.wheels = [];
+    for (const [x, z, front] of [
+      [-0.82, -1.58, true],
+      [0.82, -1.58, true],
+      [-0.82, 1.4, false],
+      [0.82, 1.4, false],
+    ]) {
+      this.wheels.push({
+        local: new CANNON.Vec3(x, 0.2, z),
+        front,
+        len: T.SUSP_REST,
+        x: 0,
+        grounded: false,
+        spin: 0, // visual angle
+        omega: 0,
+        slip: 0,
+        load: 0,
+        surface: SURF.dirt,
+        contact: new CANNON.Vec3(),
+      });
+    }
+    this.ray = new CANNON.RaycastResult();
+    this.rayOpts = { collisionFilterMask: GROUP.GROUND | GROUP.BRIDGE, skipBackfaces: true };
+    this.steer = 0;
+    this.throttle = 0;
+    this.speed = 0; // signed, forward
+    this.absSpeed = 0;
+    this.up = new CANNON.Vec3(0, 1, 0);
+    this.fwd = new CANNON.Vec3(0, 0, -1);
+    this.right = new CANNON.Vec3(1, 0, 0);
+    this.surface = SURF.cobble;
+    this.rpm = 0;
+    this.time = 0;
+    this.airTime = 0;
+    this.grounded = 4;
+    this.wheelspin = 0;
+    this.skid = 0;
+    this.handbrake = false;
+
+    this.mesh = buildTruckMesh();
+  }
+
+  place(x, y, z, yaw, pitch = 0) {
+    const b = this.body;
+    b.position.set(x, y, z);
+    b.quaternion.setFromEuler(pitch, yaw, 0, 'YXZ');
+    b.velocity.setZero();
+    b.angularVelocity.setZero();
+    b.previousPosition.copy(b.position);
+    b.previousQuaternion.copy(b.quaternion);
+    b.interpolatedPosition.copy(b.position);
+    this.steer = 0;
+    this._axes();
+  }
+
+  _axes() {
+    const q = this.body.quaternion;
+    q.vmult(v1.set(0, 1, 0), this.up);
+    q.vmult(v1.set(0, 0, -1), this.fwd);
+    q.vmult(v1.set(1, 0, 0), this.right);
+  }
+
+  velocityAt(relPoint, out) {
+    this.body.angularVelocity.cross(relPoint, out);
+    return out.vadd(this.body.velocity, out);
+  }
+
+  /** input: { steer -1..1 (left +), throttle -1..1, handbrake } */
+  preStep(dt, input) {
+    const T = CONFIG.truck;
+    const b = this.body;
+    this.time += dt;
+    this._axes();
+    const { up, fwd, right } = this;
+    this.speed = b.velocity.dot(fwd);
+    this.absSpeed = b.velocity.length();
+    const sp = Math.abs(this.speed);
+
+    const maxSteer = lerp(T.STEER_MAX, T.STEER_AT_SPEED, clamp(sp / T.TOP_SPEED, 0, 1) ** 0.7);
+    const want = input.steer * maxSteer;
+    const rate = T.STEER_RATE * maxSteer * dt * (Math.sign(want - this.steer) !== Math.sign(this.steer) ? 1.8 : 1);
+    this.steer += clamp(want - this.steer, -rate, rate);
+    this.throttle = damp(this.throttle, input.throttle, 9, dt);
+    this.handbrake = input.handbrake;
+
+    // throttle, brake or reverse?
+    let drive = 0;
+    let brake = 0;
+    if (input.throttle > 0.02) {
+      if (this.speed < -0.8) brake = T.BRAKE_FORCE * input.throttle;
+      else {
+        const cap = Math.min(T.ENGINE_FORCE, T.ENGINE_POWER / Math.max(1, sp));
+        drive = cap * input.throttle * clamp((T.TOP_SPEED - sp) / 2.5, 0, 1);
+      }
+    } else if (input.throttle < -0.02) {
+      if (this.speed > 0.8) brake = T.BRAKE_FORCE * -input.throttle;
+      else drive = -T.REVERSE_FORCE * -input.throttle * clamp((6 - sp) / 2, 0, 1);
+    } else if (sp < 0.7) {
+      brake = T.BRAKE_FORCE * 0.5; // the old rock-behind-the-wheel parking brake
+    } else {
+      brake = 420; // engine braking
+    }
+
+    const wet = this.env.wetness;
+    this.nearBridge = !!this.road.bridgeAt(this.roadS ?? 0, 6);
+    let grounded = 0;
+    let spinSum = 0;
+    let skidSum = 0;
+    const counts = this._counts || (this._counts = new Uint8Array(SURFACE_NAMES.length));
+    counts.fill(0);
+
+    for (const w of this.wheels) {
+      b.quaternion.vmult(w.local, rel);
+      ray0.set(b.position.x + rel.x + up.x * 0.35, b.position.y + rel.y + up.y * 0.35, b.position.z + rel.z + up.z * 0.35);
+      const reach = T.SUSP_REST + WHEEL_R + 0.35;
+      ray1.set(ray0.x - up.x * reach, ray0.y - up.y * reach, ray0.z - up.z * reach);
+      this.ray.reset();
+      let hit = up.y > 0.1 && this.world.raycastClosest(ray0, ray1, this.rayOpts, this.ray);
+      let gap = 0;
+      if (!hit && up.y > 0.1 && this.nearBridge) {
+        // a wheel is wider than a missing plank: it drops in and rests on the edges
+        for (const o of [0.3, -0.3]) {
+          ray0.set(ray0.x + fwd.x * o, ray0.y + fwd.y * o, ray0.z + fwd.z * o);
+          ray1.set(ray1.x + fwd.x * o, ray1.y + fwd.y * o, ray1.z + fwd.z * o);
+          this.ray.reset();
+          hit = this.world.raycastClosest(ray0, ray1, this.rayOpts, this.ray);
+          if (hit) {
+            gap = 0.13;
+            break;
+          }
+          ray0.set(ray0.x - fwd.x * o, ray0.y - fwd.y * o, ray0.z - fwd.z * o);
+          ray1.set(ray1.x - fwd.x * o, ray1.y - fwd.y * o, ray1.z - fwd.z * o);
+        }
+      }
+      w.grounded = false;
+      w.load = 0;
+      if (!hit) {
+        w.x = 0;
+        w.len = damp(w.len, T.SUSP_REST, 14, dt);
+        w.slip = 0;
+        w.omega = damp(w.omega, drive ? 40 * Math.sign(drive) : this.speed / WHEEL_R, 3, dt);
+        w.spin += w.omega * dt;
+        continue;
+      }
+      const hp = this.ray.hitPointWorld;
+      const n = this.ray.hitNormalWorld;
+      const onBridge = this.ray.body.collisionFilterGroup === GROUP.BRIDGE;
+      const info = this.road.surfaceAt(hp.x, hp.z);
+      const type = onBridge ? SURF.plank : info.type;
+      w.surface = type;
+      counts[type]++;
+      const S = CONFIG.surfaces[SURFACE_NAMES[type]];
+      const bump = onBridge ? 0 : this.road.bumpAt(hp.x, hp.z, S.bump);
+
+      const dist = this.ray.distance - 0.35 - bump + gap;
+      let x = T.SUSP_REST + WHEEL_R - dist;
+      if (x <= 0) {
+        w.x = 0;
+        w.len = T.SUSP_REST;
+        w.omega = damp(w.omega, this.speed / WHEEL_R, 3, dt);
+        w.spin += w.omega * dt;
+        continue;
+      }
+      grounded++;
+      w.grounded = true;
+      w.contact.copy(hp);
+      const rate2 = clamp((x - w.x) / dt, -6, 6);
+      w.x = x;
+      w.len = clamp(T.SUSP_REST - x, 0.02, T.SUSP_REST);
+      let N = T.SUSP_K * x + T.SUSP_C * rate2;
+      if (x > 0.36) N += 130000 * (x - 0.36);
+      N = clamp(N, 0, 30000);
+      w.load = N;
+
+      // contact patch frame
+      const cs = w.front ? Math.cos(this.steer) : 1;
+      const sn = w.front ? Math.sin(this.steer) : 0;
+      // forward rotated left by steer: fwd*cos - right*sin
+      v1.set(fwd.x * cs - right.x * sn, fwd.y * cs - right.y * sn, fwd.z * cs - right.z * sn);
+      const vn = v1.dot(n);
+      v1.set(v1.x - n.x * vn, v1.y - n.y * vn, v1.z - n.z * vn);
+      v1.normalize(); // rolling direction
+      v1.cross(n, v2); // side direction (right)
+      rel.set(hp.x - b.position.x, hp.y - b.position.y, hp.z - b.position.z);
+      this.velocityAt(rel, v3);
+      if (onBridge) v3.y -= this.ray.body.velocity.y;
+      const vLong = v3.dot(v1);
+      const vLat = v3.dot(v2);
+
+      let mu = S.grip * (1 - CONFIG.weather.RAIN_GRIP_LOSS * wet * (type === SURF.wetrock ? 0.5 : 1));
+      let muLat = mu;
+      if (input.handbrake && !w.front) muLat *= T.HANDBRAKE_REAR_GRIP;
+
+      const alpha = Math.atan2(vLat, Math.abs(vLong) + 0.9);
+      let Fy = -N * muLat * Math.sin(1.35 * Math.atan(T.TIRE_STIFFNESS * alpha));
+      const share = (T.MASS * 0.25) / dt;
+      Fy = clamp(Fy, -Math.abs(vLat) * share * 0.6, Math.abs(vLat) * share * 0.6);
+
+      const axle = w.front ? T.FRONT_DRIVE / 2 : (1 - T.FRONT_DRIVE) / 2;
+      let Fx = drive * axle;
+      let bf = brake / 4;
+      if (input.handbrake && !w.front) bf = T.BRAKE_FORCE * 0.42;
+      if (bf > 0) Fx -= clamp(vLong * share * 0.6, -bf, bf);
+      const demand = Math.abs(Fx) / Math.max(1, mu * N);
+      const drag = S.drag * (1 + CONFIG.weather.RAIN_MUD_DRAG * wet) + 4;
+      const limit = mu * N;
+      const mag = Math.hypot(Fx, Fy);
+      if (mag > limit) {
+        Fx *= limit / mag;
+        Fy *= limit / mag;
+      }
+      Fx -= clamp(drag * vLong, -Math.abs(vLong) * share * 0.4, Math.abs(vLong) * share * 0.4);
+
+      const spinning = drive !== 0 && demand > 1 ? clamp(demand - 1, 0, 1.5) : 0;
+      w.slip = Math.max(spinning, clamp((Math.abs(vLat) - 1.2) / 4, 0, 1), input.handbrake && !w.front ? clamp(Math.abs(vLong) / 8, 0, 1) : 0);
+      spinSum += spinning;
+      skidSum += w.slip;
+      const targetOmega = input.handbrake && !w.front ? 0 : vLong / WHEEL_R + spinning * 26 * Math.sign(drive);
+      w.omega = damp(w.omega, targetOmega, 14, dt);
+      w.spin += w.omega * dt;
+
+      // suspension pushes along the ground normal, tyres push along the ground
+      force.set(n.x * N, n.y * N, n.z * N);
+      b.applyForce(force, rel);
+      if (onBridge) {
+        const pb = this.ray.body;
+        pb.applyForce(v3.set(-force.x, -force.y, -force.z), v2.set(hp.x - pb.position.x, 0, hp.z - pb.position.z));
+        v1.cross(n, v2);
+      }
+      force.set(v1.x * Fx + v2.x * Fy, v1.y * Fx + v2.y * Fy, v1.z * Fx + v2.z * Fy);
+      const lift = (1 - T.ROLL_INFLUENCE) * WHEEL_R * 1.4;
+      rel.set(rel.x + up.x * lift, rel.y + up.y * lift, rel.z + up.z * lift);
+      b.applyForce(force, rel);
+    }
+
+    this.airTime = grounded === 0 ? this.airTime + dt : 0;
+    if (grounded > 0 && this.grounded === 0 && this.lastAir > 0.18) this.bus.emit('land', { air: this.lastAir });
+    if (grounded === 0) this.lastAir = this.airTime;
+    this.grounded = grounded;
+    this.wheelspin = damp(this.wheelspin, spinSum / 4, 8, dt);
+    this.skid = damp(this.skid, skidSum / 4, 8, dt);
+    if (grounded) {
+      let bi = 0;
+      for (let i = 1; i < counts.length; i++) if (counts[i] > counts[bi]) bi = i;
+      if (counts[SURF.mudhole]) bi = SURF.mudhole;
+      this.surface = bi;
+    }
+    // air drag
+    const ad = 0.9 * this.absSpeed;
+    b.applyForce(force.set(-b.velocity.x * ad, -b.velocity.y * ad, -b.velocity.z * ad));
+
+    // rpm for the audio: three tired gears
+    const gearSpan = 6.2;
+    const inGear = (sp % gearSpan) / gearSpan;
+    const gear = Math.min(2, Math.floor(sp / gearSpan));
+    const base = sp < 0.5 ? 0.12 : 0.28 + inGear * 0.5 - gear * 0.03;
+    const targetRpm = clamp(base + Math.abs(this.throttle) * 0.2 + this.wheelspin * 0.5, 0.1, 1.1);
+    this.rpm = damp(this.rpm, targetRpm, 7, dt);
+  }
+
+  /** Move the visible truck between the last two physics steps. */
+  render(alpha) {
+    const b = this.body;
+    const m = this.mesh.root;
+    m.position.set(
+      lerp(b.previousPosition.x, b.position.x, alpha),
+      lerp(b.previousPosition.y, b.position.y, alpha),
+      lerp(b.previousPosition.z, b.position.z, alpha),
+    );
+    m.quaternion.set(b.previousQuaternion.x, b.previousQuaternion.y, b.previousQuaternion.z, b.previousQuaternion.w);
+    qb.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    m.quaternion.slerp(qb, alpha);
+    this.wheels.forEach((w, i) => {
+      const g = this.mesh.wheels[i];
+      g.position.set(w.local.x, w.local.y - w.len, w.local.z);
+      g.rotation.set(0, w.front ? this.steer : 0, 0);
+      g.children[0].rotation.x = -w.spin;
+    });
+    this.mesh.steering.rotation.z = this.steer * 3;
+  }
+}
+const qb = new THREE.Quaternion();
+
+/* ---------- the model: a tired old pickup, built from code ---------- */
+const BLUE = '#86adc2';
+const BLUE_D = '#6d95ab';
+const WHITE = '#e9e3d2';
+const RUST = '#9c5a35';
+const DARK = '#2b2b2e';
+const CHROME = '#c9ccc9';
+const WOOD = '#a87443';
+const WOOD_D = '#8a5a31';
+
+export function buildTruckMesh() {
+  const root = new THREE.Group();
+  const m = new Model();
+  // frame
+  m.box(DARK, 1.1, 0.16, 4.6, 0, -0.06, 0);
+  m.box('#3a3a3c', 1.5, 0.14, 0.14, 0, -0.2, -1.58);
+  m.box('#3a3a3c', 1.5, 0.14, 0.14, 0, -0.2, 1.4);
+  // hood and nose
+  m.rbox(BLUE, 1.78, 0.52, 1.2, 0.12, 0, 0.2, -1.93);
+  m.rbox(BLUE_D, 1.2, 0.1, 1.02, 0.05, 0, 0.47, -1.9);
+  m.rbox(WHITE, 1.62, 0.3, 0.1, 0.04, 0, 0.2, -2.53); // grille panel
+  for (let i = -3; i <= 3; i++) m.box(DARK, 0.09, 0.2, 0.05, i * 0.13, 0.2, -2.58);
+  m.cyl('#fff3c4', 0.13, 0.13, 0.08, -0.65, 0.2, -2.57, Math.PI / 2);
+  m.cyl('#fff3c4', 0.13, 0.13, 0.08, 0.65, 0.2, -2.57, Math.PI / 2);
+  m.cyl(CHROME, 0.16, 0.16, 0.05, -0.65, 0.2, -2.55, Math.PI / 2);
+  m.cyl(CHROME, 0.16, 0.16, 0.05, 0.65, 0.2, -2.55, Math.PI / 2);
+  // bumper, slightly bent
+  m.rbox(CHROME, 1.94, 0.17, 0.14, 0.05, 0, -0.1, -2.62, 0, 0, 0.025);
+  // front fenders
+  for (const s of [-1, 1]) {
+    m.rbox(s < 0 ? BLUE : WHITE, 0.24, 0.2, 1.1, 0.08, s * 0.86, 0.36, -1.62);
+    m.box(RUST, 0.02, 0.1, 0.34, s * 0.985, 0.31, -1.9);
+  }
+  // cab
+  m.rbox(BLUE, 1.8, 0.62, 1.2, 0.1, 0, 0.27, -0.87);
+  m.rbox(WHITE, 1.66, 0.12, 1.12, 0.06, 0, 1.14, -0.83); // roof
+  for (const s of [-1, 1]) {
+    m.box(BLUE, 0.07, 0.58, 0.08, s * 0.76, 0.84, -1.34, 0.22);
+    m.box(BLUE, 0.07, 0.54, 0.1, s * 0.77, 0.84, -0.34);
+    // mismatched passenger door
+    m.rbox(s > 0 ? '#c7b27c' : BLUE_D, 0.05, 0.54, 0.84, 0.02, s * 0.9, 0.28, -0.84);
+    m.box(CHROME, 0.05, 0.04, 0.16, s * 0.94, 0.4, -0.56);
+    m.box(DARK, 0.18, 0.16, 0.06, s * 1.04, 0.68, -1.3); // mirrors
+    m.box(DARK, 0.2, 0.03, 0.03, s * 0.94, 0.6, -1.3);
+  }
+  m.box(BLUE, 1.52, 0.06, 0.08, 0, 0.6, -1.44);
+  // seat, driver silhouette is a separate mesh
+  m.box('#7a4b38', 1.4, 0.5, 0.16, 0, 0.62, -0.42);
+  // bed
+  m.box(BLUE_D, 1.86, 0.1, 2.62, 0, BED.floor - 0.06, 1.01);
+  for (let i = -4; i <= 4; i++) m.box(i % 2 ? WOOD : WOOD_D, 0.17, 0.03, 2.5, i * 0.185, BED.floor + 0.005, 1.01);
+  for (const s of [-1, 1]) {
+    m.rbox(BLUE, 0.1, 0.34, 2.62, 0.03, s * 0.92, BED.floor + 0.13, 1.01);
+    m.box(RUST, 0.02, 0.09, 0.5, s * 0.975, BED.floor + 0.02, 0.3);
+    m.box(RUST, 0.02, 0.06, 0.3, s * 0.975, BED.floor + 0.06, 1.9);
+    for (const z of [-0.18, 0.6, 1.4, 2.2]) m.box(WOOD_D, 0.07, 0.5, 0.08, s * 0.92, BED.floor + 0.27, z);
+    m.box(WOOD, 0.045, 0.12, 2.56, s * 0.93, BED.floor + 0.44, 1.01, 0.008 * s);
+    // rear wheel arch
+    m.rbox(BLUE, 0.14, 0.12, 1.0, 0.05, s * 0.95, 0.24, 1.4);
+    m.box(DARK, 0.3, 0.32, 0.03, s * 0.82, -0.16, 1.98); // mud flaps
+  }
+  m.box(BLUE, 1.86, 0.36, 0.08, 0, BED.floor + 0.13, 2.32); // tailgate
+  m.box(WOOD, 1.86, 0.1, 0.05, 0, BED.floor + 0.44, 2.32);
+  m.box('#b3261e', 0.14, 0.14, 0.04, -0.84, 0.12, 2.37);
+  m.box('#b3261e', 0.14, 0.14, 0.04, 0.84, 0.12, 2.37);
+  m.rbox(CHROME, 1.8, 0.12, 0.1, 0.04, 0, -0.1, 2.42, 0, 0, -0.03);
+  m.cyl('#555', 0.045, 0.045, 0.5, 0.6, -0.22, 2.3, Math.PI / 2);
+  const body = m.mesh();
+  root.add(body);
+
+  // glass
+  const glass = new THREE.MeshStandardMaterial({ color: '#bfe0e6', roughness: 0.15, transparent: true, opacity: 0.5 });
+  glass.userData.own = true;
+  const wind = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 0.52), glass);
+  wind.position.set(0, 0.85, -1.36);
+  wind.rotation.set(0.22, Math.PI, 0, 'YXZ');
+  root.add(wind);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.46), glass);
+  back.position.set(0, 0.86, -0.29);
+  root.add(back);
+
+  // driver: calm, moustache, seen it all
+  const d = new Model();
+  d.sphere('#b07a50', 0.17, -0.38, 0.86, -0.74);
+  d.rbox('#f0e6cf', 0.44, 0.4, 0.26, 0.1, -0.38, 0.5, -0.72);
+  d.cyl('#e5cf94', 0.29, 0.29, 0.03, -0.38, 0.97, -0.74, 0, 0, 0, 18);
+  d.cyl('#e5cf94', 0.12, 0.16, 0.15, -0.38, 1.04, -0.74);
+  d.box('#2b1a12', 0.16, 0.04, 0.05, -0.38, 0.8, -0.9);
+  root.add(d.mesh());
+  const st = new Model();
+  st.add(new THREE.TorusGeometry(0.16, 0.022, 6, 18), DARK);
+  st.box(DARK, 0.3, 0.03, 0.02, 0, 0, 0);
+  const steering = new THREE.Group();
+  steering.add(st.mesh(paint, false));
+  steering.position.set(-0.38, 0.62, -1.12);
+  root.add(steering);
+
+  // the hen on the roof: the only passenger who has never fallen
+  const h = new Model();
+  h.sphere('#c65b2e', 0.15, 0, 0.14, 0, [0.85, 0.85, 1.15]);
+  h.sphere('#c65b2e', 0.085, 0, 0.3, 0.13);
+  h.cone('#8e3b1c', 0.09, 0.24, 0, 0.26, -0.17, -0.9);
+  h.box('#d8231f', 0.025, 0.07, 0.09, 0, 0.395, 0.12);
+  h.cone('#eab23a', 0.03, 0.07, 0, 0.3, 0.235, Math.PI / 2);
+  h.sphere('#111', 0.014, 0.06, 0.32, 0.185);
+  h.sphere('#111', 0.014, -0.06, 0.32, 0.185);
+  const hen = new THREE.Group();
+  hen.add(h.mesh());
+  hen.position.set(0.42, 1.2, -0.72);
+  root.add(hen);
+
+  // wheels
+  const wheels = [];
+  const wm = new Model();
+  wm.cyl('#26262a', WHEEL_R, WHEEL_R, 0.27, 0, 0, 0, 0, 0, Math.PI / 2, 22);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    wm.box('#1c1c1f', 0.28, 0.05, 0.09, 0, Math.sin(a) * WHEEL_R, Math.cos(a) * WHEEL_R, -a);
+  }
+  wm.cyl(CHROME, 0.21, 0.21, 0.285, 0, 0, 0, 0, 0, Math.PI / 2, 16);
+  wm.cyl('#b3472e', 0.09, 0.09, 0.3, 0, 0, 0, 0, 0, Math.PI / 2, 10);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    wm.box('#5b5b5e', 0.29, 0.05, 0.05, 0, Math.sin(a) * 0.15, Math.cos(a) * 0.15);
+  }
+  const geo = wm.geometry();
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.Group();
+    const mesh = new THREE.Mesh(geo, paint);
+    mesh.castShadow = true;
+    g.add(mesh);
+    root.add(g);
+    wheels.push(g);
+  }
+
+  if (typeof document !== 'undefined') {
+    root.add(signPlane('CARGA PRECIOSA', 1.6, 0.27, '#a8281f', null, 0, BED.floor + 0.14, 2.365, 0, 'Shrikhand'));
+    const top = signPlane('Dios es mi copiloto', 1.4, 0.13, '#f7e9b8', null, 0, 1.055, -1.405, Math.PI, 'Shrikhand');
+    root.add(top);
+  }
+  return { root, wheels, steering, hen, body };
+}
+
+export function signPlane(text, w, h, color, bg, x, y, z, ry = 0, font = 'Barlow Condensed', weight = 700) {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = Math.round((1024 * h) / w);
+  const g = c.getContext('2d');
+  if (bg) {
+    g.fillStyle = bg;
+    g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = color;
+    g.lineWidth = c.height * 0.05;
+    g.strokeRect(c.height * 0.08, c.height * 0.08, c.width - c.height * 0.16, c.height * 0.84);
+  }
+  g.fillStyle = color;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  let size = c.height * 0.74;
+  do {
+    g.font = `${font === 'Shrikhand' ? 400 : weight} ${size}px "${font}", Georgia, serif`;
+    size *= 0.95;
+  } while (g.measureText(text).width > c.width * 0.92);
+  g.fillText(text, c.width / 2, c.height * 0.54);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  const mat = new THREE.MeshStandardMaterial({ map: t, transparent: !bg, roughness: 0.8 });
+  mat.userData.own = true;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.position.set(x, y, z);
+  m.rotation.y = ry;
+  return m;
+}

@@ -1,0 +1,25 @@
+{
+  "name": "carga-preciosa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Marcala <-> Cabañas in the back of a pickup. Hold on.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "verify": "node scripts/verify.mjs",
+    "balance": "node scripts/balance.mjs",
+    "playtest": "node scripts/playtest.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/shrikhand": "5.3.1",
+    "cannon-es": "0.20.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "vite": "8.4.5"
+  }
+}

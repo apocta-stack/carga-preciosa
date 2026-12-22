@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#b5472f" />
+    <title>Carga Preciosa</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b5472f'/%3E%3Cpath d='M4 13h13v8H4zM17 10h6l5 6v5H17z' fill='%2386adc2'/%3E%3Ccircle cx='9' cy='23' r='3.5' fill='%23221c18'/%3E%3Ccircle cx='23' cy='23' r='3.5' fill='%23221c18'/%3E%3Ccircle cx='8' cy='9' r='2.6' fill='%23f3c623'/%3E%3Ccircle cx='13.5' cy='8.5' r='2.6' fill='%23f7efdc'/%3E%3C/svg%3E" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <canvas id="view" aria-label="Carga Preciosa game view"></canvas>
+    <div id="flash" aria-hidden="true"></div>
+
+    <div id="hud" hidden>
+      <div class="hud-top">
+        <div class="dest" id="dest"><span id="destArrow">→</span> <span id="destName">Cabañas</span></div>
+        <div class="route" aria-hidden="true">
+          <span id="routeA"></span>
+          <div class="bar"><i id="routeFill"></i><b id="routeTruck"></b></div>
+          <span id="routeB"></span>
+        </div>
+      </div>
+      <div class="count" id="count" role="status">
+        <div class="count-num"><b id="aboard">8</b><span>still aboard</span></div>
+        <div class="count-need" id="need">Need 5</div>
+        <div class="pips" id="pips"></div>
+      </div>
+      <div class="dash">
+        <div class="speed"><b id="speed">0</b><span>km/h</span></div>
+        <div class="surface" id="surface"><i></i><span>Dry dirt</span></div>
+        <div class="rain" id="rain" hidden>Rain</div>
+      </div>
+      <div class="tumble" id="tumble" hidden><span id="tumbleName"></span></div>
+      <div class="help" id="help" hidden></div>
+    </div>
+
+    <div id="bubbles" aria-live="off"></div>
+    <div id="toast" role="status"></div>
+
+    <div id="touch" hidden>
+      <div class="t-left"><button data-key="left" aria-label="Steer left">◀</button><button data-key="right" aria-label="Steer right">▶</button></div>
+      <div class="t-mid"><button data-key="horn" aria-label="Horn">Horn</button><button data-key="recover" aria-label="Back on the road">Rescue</button></div>
+      <div class="t-right"><button data-key="brake" aria-label="Handbrake">Hand­brake</button><button data-key="down" aria-label="Brake">Brake</button><button data-key="up" aria-label="Gas">Gas</button></div>
+    </div>
+
+    <main id="start" class="screen">
+      <div class="title">
+        <h1>Carga<br />Preciosa</h1>
+        <p>One old pickup. One bad road. Everybody standing in the back.</p>
+      </div>
+      <div class="choices">
+        <button class="go up" id="goUp">
+          <span class="go-main">Drive to Cabañas</span>
+          <span class="go-sub">Uphill from Marcala</span>
+          <span class="go-best" id="bestUp"></span>
+        </button>
+        <button class="go down" id="goDown">
+          <span class="go-main">Drive to Marcala</span>
+          <span class="go-sub">Downhill from Cabañas. Good luck.</span>
+          <span class="go-best" id="bestDown"></span>
+        </button>
+        <div class="keys">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows drive</span>
+          <span><kbd>Space</kbd> handbrake</span>
+          <span><kbd>H</kbd> horn</span>
+          <span><kbd>R</kbd> back on the road</span>
+          <span><kbd>M</kbd> mute</span>
+        </div>
+      </div>
+    </main>
+
+    <div id="loading" class="screen" hidden><p id="loadingText">Loading passengers…</p></div>
+
+    <div id="pause" class="screen veil" hidden>
+      <div class="card">
+        <h2>Paused</h2>
+        <p>Everyone is stretching their legs.</p>
+        <div class="row"><button class="btn main" id="resume">Keep driving</button><button class="btn" id="quit">Start screen</button></div>
+        <label class="opt"><span>Music</span><input type="range" id="volMusic" min="0" max="1" step="0.05" /></label>
+        <label class="opt"><span>Sounds</span><input type="range" id="volSfx" min="0" max="1" step="0.05" /></label>
+        <label class="opt"><span>Less camera shake</span><input type="checkbox" id="optShake" /></label>
+      </div>
+    </div>
+
+    <div id="end" class="screen side" hidden>
+      <div class="card ticket">
+        <p class="ticket-top" id="endRoute"></p>
+        <h2 id="endTitle"></h2>
+        <div class="score"><b id="endScore">0</b><span id="endOf"></span></div>
+        <p id="endLine"></p>
+        <ul id="endFallen"></ul>
+        <p class="stats" id="endStats"></p>
+        <div class="row"><button class="btn main" id="again">Play Again</button><button class="btn" id="swap">Drive back</button><button class="btn quiet" id="menu">Start screen</button></div>
+      </div>
+    </div>
+  </body>
+</html>
