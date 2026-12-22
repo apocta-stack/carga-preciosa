@@ -20,7 +20,12 @@ const check = (name, ok, extra = '') => {
 const snap = () => page.evaluate(() => window.__GAME__.snapshot());
 const shot = (n) => page.screenshot({ path: `shots/play-${n}.png` });
 const wait = (ms) => page.waitForTimeout(ms);
-const driving = () => page.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 20000 });
+/** Everybody climbs on first; run that part at once so the pedals can be tested. */
+const seated = (p) => p.evaluate(() => {
+  const { round } = window.__GAME__.game;
+  for (let i = 0; i < 3000 && round.boarding?.active; i++) round.step(1 / 120, { steer: 0, throttle: 0, handbrake: false });
+});
+const driving = async () => { await page.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 20000 }); await seated(page); };
 const kb = page.keyboard;
 
 /** Taps keys the way a person would to follow a line; returns when the end screen shows. */
@@ -122,11 +127,11 @@ await wait(150);
 await page.evaluate(() => window.dispatchEvent(new Event('blur')));
 await wait(400);
 check('losing focus lets go of the pedals', (await page.evaluate(() => window.__GAME__.game.input.state.throttle)) === 0);
+check('losing focus pauses', (await snap()).state === 'paused');
 await kb.up('KeyW');
 
 /* ---- win ---- */
-await kb.press('Escape'); // the tests above left the truck in a ditch: start again
-await wait(150);
+await page.waitForSelector('#quit', { state: 'visible', timeout: 5000 }); // the tests above left the truck in a ditch: start again
 await page.click('#quit');
 await wait(300);
 await page.click('#goUp');

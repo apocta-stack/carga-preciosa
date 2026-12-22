@@ -1,6 +1,6 @@
 # Scope
 
-**In:** one drive, two directions, a new road each time, 8 to 10 riders, ragdolls, chase and climb back, rain, mud, bridges, animals, traffic, rockfalls, three stars, best score.
+**In:** one drive, two directions, a new road each time, 8 to 10 riders, everybody climbing on at the start, spoken Spanish with English subtitles, ragdolls, chase and climb back, rain, mud, bridges, a few surprises per drive (animals, a farmer with cows, a nun, a banana truck), traffic, rockfalls, three stars, best score.
 
 **Not in this game**
 - Paved roads or concrete of any kind

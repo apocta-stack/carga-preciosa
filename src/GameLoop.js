@@ -191,9 +191,13 @@ export class GameLoop {
     this.input.take();
     // two frames so the loading screen paints before the generator blocks
     requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
+      requestAnimationFrame(async () => {
         const seed = opts.seed ?? this.fixedSeed ?? Math.floor(Math.random() * 1e9);
         this._build({ seed, direction, ...opts });
+        // the opening shout is worth a short wait on a slow connection
+        await Promise.race([this.audio.clips?.ready, new Promise((f) => setTimeout(f, 3500))]);
+        const boarding = !opts.startS;
+        if (boarding) this.round.board();
         this.save.runs++;
         this.persist();
         this.audio.attach(this.round);
@@ -207,7 +211,12 @@ export class GameLoop {
         this.input.take();
         this.last = performance.now();
         this.state = 'driving';
-        this.ui.toast(`${this.round.total} in the back. Get at least ${this.round.target} to ${direction === 'up' ? 'Cabañas' : 'Marcala'}`, 3.4);
+        const job = () => this.ui.toast(`${this.round.total} in the back. Get at least ${this.round.target} to ${direction === 'up' ? 'Cabañas' : 'Marcala'}`, 3.4);
+        this.board = boarding ? 1 : 0;
+        if (boarding) {
+          this.round.bus.on('boarded', job);
+          this.ui.toast('Everybody is climbing on. Gas hurries them up', 3.2);
+        } else job();
       }),
     );
   }
@@ -283,10 +292,11 @@ export class GameLoop {
     if (this.state === 'driving') this.ui.help(this.round.needHelp, this.round.truck.up.y < 0.35, this.input.padActive);
     if (this.state === 'ended') {
       this.endT += dt;
-      if (this.endT > (this.round.result.arrived ? 1.7 : 2.6) && !this.endShown) {
+      if (this.endT > (this.round.result.win ? 3.2 : 2.6) && !this.endShown) {
         this.endShown = true;
         this.input.guard = performance.now() + 700;
         this.pip.hidden = true;
+        this.ui.hushAll();
         this.ui.hud(false);
         this.ui.end(this.round.result, this.round, this.newBest);
       }
@@ -353,13 +363,19 @@ export class GameLoop {
     round.render(this.alpha, this.time, dt);
     this.world.update(this.time, round.weather.wetness, round.s);
     const title = this.state === 'title';
-    this.rig.update(dt, this.alpha, title ? { orbit: 2.2 + Math.sin(this.time * 0.13) * 0.4, close: 0.3, low: 1, tall: this.w < this.h } : { close: this.state === 'ended' ? 0.45 : 0, orbit: this.state === 'ended' ? Math.min(0.6, this.endT * 0.12) : 0 });
+    // while people climb on, look at them; then swing round to the road
+    this.board = damp(this.board || 0, round.boarding?.active && !title ? 1 : 0, 2.6, dt);
+    this.rig.update(dt, this.alpha, this.board > 0.01 ? { close: 0.62 * this.board, orbit: 0.6 * this.board } : title ? { orbit: 2.2 + Math.sin(this.time * 0.13) * 0.4, close: 0.3, low: 1, tall: this.w < this.h } : { close: this.state === 'ended' ? 0.45 : 0, orbit: this.state === 'ended' ? Math.min(0.6, this.endT * 0.12) : 0 });
     // the title camera sits low in the trees: skip whatever is right against the lens
     const near = title ? 5 : 0.5;
     if (camera.near !== near) {
       camera.near = near;
       camera.updateProjectionMatrix();
     }
+    // the results card sits on the right: slide the plaza and its cheering crowd out from under it
+    this.aside = this.state === 'ended' && this.w > this.h ? damp(this.aside || 0, this.endShown ? 1 : 0, 3, dt) : 0;
+    if (this.aside > 0.01) camera.setViewOffset(this.w, this.h, this.w * 0.2 * this.aside, 0, this.w, this.h);
+    else if (camera.view?.enabled) camera.clearViewOffset();
     camera.updateMatrixWorld();
     // a hen has opinions about bumps
     const hen = t.mesh.hen;

@@ -39,6 +39,8 @@ export class Autopilot {
       const hw = road.hw[clamp(Math.round(is), 0, n - 1)];
       let to = null;
       if (it.kind === 'log') to = it.tip > 0 ? hw - 1.35 : -(hw - 1.35);
+      else if (it.loose || it.rise !== undefined) continue;
+      else if (it.kind === 'cow' || it.kind === 'bananas' || it.kind === 'nun') to = Math.abs(il) < hw + 0.4 ? (il > 0 ? Math.max(-(hw - 1), il - 2.5) : Math.min(hw - 1, il + 2.5)) : null;
       else if (it.kind === 'donkey' && it.mode === 'stand') to = il > 0 ? -(hw - 1.1) : hw - 1.1;
       else if ((it.kind === 'cart' || it.kind === 'boulder') && Math.abs(il) < hw + 0.4) to = il > 0 ? Math.max(-(hw - 1.1), il - 2.3) : Math.min(hw - 1.1, il + 2.3);
       if (to === null) continue;

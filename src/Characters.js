@@ -23,6 +23,7 @@ export const CAST = {
   mother: { label: 'Karla y el bebé', role: 'mother and baby', scale: 0.95, head: 1.05, mass: 62, grip: 1.05, voice: 1.4, icon: '👩‍🍼', color: '#4fa08b' },
   kid: { label: 'Dieguito', role: 'the kid', scale: 0.66, head: 1.42, mass: 30, grip: 0.86, voice: 1.9, icon: '🧒', color: '#59b04a' },
   kid2: { label: 'Lupita', role: 'the kid', scale: 0.62, head: 1.46, mass: 28, grip: 0.86, voice: 2.05, icon: '👧', color: '#f2c230' },
+  nun: { label: 'Sor Caridad', role: 'the nun', scale: 0.94, head: 1.08, mass: 60, grip: 1.1, voice: 1.2, icon: '✝️', color: '#4a4468' },
   baby: { label: 'El bebé', role: 'the baby', scale: 0.4, head: 1.7, mass: 9, grip: 1, voice: 2.4, icon: '👶', color: '#f6e7c8' },
 };
 
@@ -282,6 +283,27 @@ const LOOKS = {
       }
     },
   }),
+  nun: () => ({
+    top: '#3a3556',
+    skirt: '#332e4c',
+    longSleeve: true,
+    shoes: '#221d2e',
+    serious: true,
+    // white wimple round the face, dark veil over it
+    hair: (H, r, hy) => {
+      H.sphere('#fbf6ea', r * 1.07, 0, hy + r * 0.06, -r * 0.16, [1.02, 1.04, 0.98], 16);
+      H.sphere('#332e4c', r * 1.15, 0, hy + r * 0.2, -r * 0.3, [1.02, 1.0, 0.95], 16);
+      H.cyl('#332e4c', r * 0.95, r * 1.35, r * 1.5, 0, hy - r * 0.75, -r * 0.62, 0.16, 0, 0, 14);
+      H.cyl('#fbf6ea', r * 1.37, r * 1.42, r * 0.17, 0, hy - r * 1.5, -r * 0.74, 0.16, 0, 0, 14);
+      H.sphere('#fbf6ea', r * 1.13, 0, hy + r * 0.32, -r * 0.18, [1.03, 0.98, 0.9], 16);
+    },
+    torso: (T, s) => {
+      T.sphere('#fbf6ea', 0.2 * s, 0, 0.2 * s, 0.01 * s, [1.12, 0.5, 0.92], 14);
+      T.box('#e9b83c', 0.025 * s, 0.13 * s, 0.02 * s, 0, 0.02 * s, 0.2 * s);
+      T.box('#e9b83c', 0.08 * s, 0.025 * s, 0.02 * s, 0, 0.045 * s, 0.2 * s);
+      for (let i = 0; i < 7; i++) T.sphere('#7a4a2c', 0.014 * s, 0.16 * s, -0.1 * s - i * 0.034 * s, 0.17 * s + i * 0.012 * s, 1, 6);
+    },
+  }),
   baby: () => ({
     top: '#f6e7c8',
     pants: '#f6e7c8',
@@ -300,6 +322,33 @@ const LOOKS = {
     hat: rng.chance(0.55) ? strawHat('#ead19a', '#a33a2a') : null,
     torso: rng.chance(0.4) ? (T, s) => T.rbox('#b48a55', 0.36 * s, 0.42 * s, 0.24 * s, 0.09, 0, 0.12 * s, -0.24 * s) : null,
   }),
+  cowman: () => ({
+    top: '#e9e2cf',
+    pants: '#3f5a86',
+    longSleeve: true,
+    shoes: '#4a2f1e',
+    belt: '#2b1a12',
+    moustache: '#2b1a12',
+    hair: shortHair('#2b1a12'),
+    hat: strawHat('#f3e6c0', '#2f6f58'),
+    torso: (T, s) => T.box('#c9402f', 0.24 * s, 0.07 * s, 0.29 * s, 0, 0.24 * s, 0),
+  }),
+  vendor: () => ({
+    top: '#f28c28',
+    sleeve: '#fff3d6',
+    pants: '#5a6a8a',
+    shoes: '#3a2a22',
+    belly: true,
+    moustache: '#1f1410',
+    hair: shortHair('#1f1410'),
+    hat: strawHat('#ffe08a', '#2f8055'),
+    bag: (A, s, d) => {
+      // the loudspeaker
+      A.cyl('#fbf3dc', 0.13 * s, 0.045 * s, 0.26 * s, 0, -d.arm * 0.62, 0.17 * s, Math.PI / 2, 0, 0, 16);
+      A.cyl('#c9402f', 0.142 * s, 0.13 * s, 0.03 * s, 0, -d.arm * 0.62, 0.31 * s, Math.PI / 2, 0, 0, 16);
+      A.box('#2d2742', 0.04 * s, 0.1 * s, 0.05 * s, 0, -d.arm * 0.62 - 0.07 * s, 0.09 * s);
+    },
+  }),
   rider: () => ({
     top: '#3b3b44',
     pants: '#5a6a8a',
@@ -315,6 +364,8 @@ const LOOKS = {
 /** When two of a kind ride together, the second one is somebody else. */
 export const NAMESAKES = { farmer: 'Don Toño', boy: 'Brayan', girl: 'Dayana', man: 'Nelson', woman: 'Suyapa', kid: 'Toñito', kid2: 'Rosita' };
 CAST.walker = { label: 'Vecino', role: 'a neighbour', scale: 0.96, head: 1.05, mass: 65, grip: 1, voice: 0.9, icon: '🚶', color: '#888' };
+CAST.cowman = { label: 'Don Lencho', role: 'the man with the cows', scale: 0.98, head: 1.04, mass: 70, grip: 1, voice: 0.75, icon: '🐄', color: '#888' };
+CAST.vendor = { label: 'El de las bananas', role: 'the banana man', scale: 0.98, head: 1.05, mass: 78, grip: 1, voice: 0.7, icon: '🍌', color: '#888' };
 CAST.rider = { label: 'El de la moto', role: 'the motorcyclist', scale: 0.96, head: 1.05, mass: 70, grip: 1, voice: 0.8, icon: '🏍️', color: '#888' };
 
 /* ---------- forward kinematics ---------- */

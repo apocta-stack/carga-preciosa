@@ -57,16 +57,20 @@ export class CameraRig {
     const fz = -Math.cos(yaw);
     const sp = t.absSpeed;
     this.zoom = damp(this.zoom, 1 + clamp(sp / 17, 0, 1) * 0.16 - close * 0.42, 1.6, dt);
-    const lead = K.LOOK_AHEAD * (1 - close) + clamp(sp * 0.12, 0, 1.6) * (1 - close);
+    // somebody is running after a slow truck: look back, that is where the comedy is
+    const run = !close && sp < 5 && !r.finished ? r.passengers.running.filter((p) => p.run.d > 1.5 && p.run.d < 25).length : 0;
+    this.back = this.snap ? 0 : damp(this.back || 0, run ? 1 : 0, run ? 2.6 : 3.2, dt);
+    const lead = lerp(K.LOOK_AHEAD, -3.4, this.back) * (1 - close) + clamp(sp * 0.12, 0, 1.6) * (1 - close);
     const k = this.snap ? 1 : 1 - Math.exp(-11 * dt);
     this.focus.x += (px + fx * lead - this.focus.x) * k;
     this.focus.z += (pz + fz * lead - this.focus.z) * k;
     this.focus.y += (py + 0.6 - this.focus.y) * (this.snap ? 1 : 1 - Math.exp(-7 * dt));
 
-    const dist = K.DISTANCE * this.zoom;
-    const height = K.HEIGHT * this.zoom * (1 - close * 0.3) * (1 - low * 0.72);
-    const tx = this.focus.x - fx * (dist + lead * 0.5);
-    const tz = this.focus.z - fz * (dist + lead * 0.5);
+    const wide = 1 + this.back * 0.16;
+    const dist = K.DISTANCE * this.zoom * wide;
+    const height = K.HEIGHT * this.zoom * wide * (1 - close * 0.3) * (1 - low * 0.72);
+    const tx = this.focus.x - fx * (dist + Math.max(lead, 0) * 0.5);
+    const tz = this.focus.z - fz * (dist + Math.max(lead, 0) * 0.5);
     let ty = this.focus.y + height;
     // stay above the hillside, both at the camera and halfway to the truck
     const road = r.road;

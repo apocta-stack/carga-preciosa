@@ -11,26 +11,10 @@ import { CAST, PARTS, buildCharacter, newPose, poseRig, NAMESAKES } from './Char
  * SLIPPING  grip gone: they skid around the bed with their arms up, and either catch themselves or...
  * RAGDOLL   ...leave the truck: ten rigid bodies, cone joints, flailing arms
  * GETUP     dust off, stand up, shake a fist at the driver. Nobody is ever hurt.
+ * BOARDING  climbing on before the truck leaves (Boarding.js)
  * RUNNING   chase the truck; CLIMBING over the tailgate if it goes slowly enough (Chase.js)
  */
-export const STATE = { RIDING: 'riding', SLIPPING: 'slipping', RAGDOLL: 'ragdoll', GETUP: 'getup', STANDING: 'standing', RUNNING: 'running', CLIMBING: 'climbing' };
-
-const YELPS = {
-  dona: ['¡Ay, Dios mío!', '¡Virgen santa!', '¡Sinvergüenza!'],
-  farmer: ['¡Ah, caramba!', '¡Mi sombrero!', '¡Ay, mi espalda!'],
-  boy: ['¡Nooo!', '¡Mi celular!', '¡Aaah, maje!'],
-  girl: ['¡Ayyy!', '¡Mi pelo!', '¡No, no, no!'],
-  man: ['¡Ay!', '¡Epaaa!', '¡Agárrense!'],
-  woman: ['¡Ay, no!', '¡Mis tomates!', '¡Auxilio!'],
-  mother: ['¡El bebé!', '¡Ay, no!', '¡Agárralo!'],
-  kid: ['¡Mamiii!', '¡Yuujuuu!', '¡Ay!'],
-  kid2: ['¡Ayyy!', '¡Otra vez!', '¡Mami!'],
-  baby: ['¡Buaaa!'],
-  rider: ['¡Mi moto!', '¡Ay, papá!'],
-  walker: ['¡Oiga!'],
-};
-const GRUMBLES = ['¡Animal!', '¡Bruto!', '¡Me debe un pasaje!', '¡Ya casi llegábamos!', '¡Mejor camino!', '¡Aprenda a manejar!', '¡Estoy bien!', '¿Y el vuelto?'];
-const WOBBLES = ['¡Uy!', '¡Despacio!', '¡Epa!', '¡Con cuidado!', '¡Agárrense!', '¡Ay, ay, ay!'];
+export const STATE = { RIDING: 'riding', SLIPPING: 'slipping', RAGDOLL: 'ragdoll', GETUP: 'getup', STANDING: 'standing', RUNNING: 'running', CLIMBING: 'climbing', BOARDING: 'boarding' };
 
 const V = CANNON.Vec3;
 const a1 = new V();
@@ -188,7 +172,7 @@ export class Ragdoll {
 
 /* --------------------------------------------------------------- passengers */
 export class Passengers {
-  constructor({ world, road, truck, materials, group, bus, rng, total }) {
+  constructor({ world, road, truck, materials, group, bus, rng, total, nun }) {
     Object.assign(this, { world, road, truck, materials, group, bus, rng });
     const P = CONFIG.passengers;
     // the whole cast always shows up; extra seats go to more kids and neighbours
@@ -196,6 +180,8 @@ export class Passengers {
     const n = clamp(total ?? rng.int(P.TOTAL_MIN, P.TOTAL_MAX), 1, 10);
     if (n > 8) roster.push('kid2');
     if (n > 9) roster.push(rng.pick(['kid', 'boy', 'man']));
+    // now and then a nun takes somebody's place
+    if (nun ?? rng.chance(P.NUN_CHANCE)) roster[roster.indexOf(rng.pick(['boy', 'girl', 'man', 'woman']))] = 'nun';
     const order = rng.shuffle(roster).slice(0, n);
     // small ones in front of tall ones, so every face is visible from behind
     order.sort((a, b) => CAST[b].scale - CAST[a].scale + rng.range(-0.12, 0.12));
@@ -222,6 +208,18 @@ export class Passengers {
     bus.on('impact', ({ dv }) => {
       if (dv < 1.2) return;
       for (const p of this.list) if (p.state === STATE.RIDING) p.stability -= Math.min(0.5, (dv - 1.2) * CONFIG.passengers.HIT_DRAIN) * rng.range(0.4, 1.6);
+      // a dead stop: the truck stays, the people do not. A few of them inspect the bonnet.
+      if (dv < 4.5 || this.truck.time - (this.stopT ?? -9) < 1.5) return;
+      this.stopT = this.truck.time;
+      const riding = rng.shuffle(this.list.filter((p) => p.state === STATE.RIDING));
+      const fwd = this.truck.fwd;
+      for (const p of riding.slice(0, Math.min(3, Math.floor((dv - 2.5) / 2)))) {
+        p.stability = -1;
+        this._slip(p, { x: rng.range(-1, 1), y: 0, z: -3 });
+        p.body.velocity.y += 3.6;
+        p.body.velocity.x += fwd.x * dv * 0.35;
+        p.body.velocity.z += fwd.z * dv * 0.35;
+      }
     });
   }
 
@@ -324,6 +322,10 @@ export class Passengers {
   get hopeful() {
     return this.list.some((p) => !p.gaveUp && !this.fedUp(p) && p.state !== STATE.RIDING && p.state !== STATE.SLIPPING);
   }
+  /** Everybody who is in, or could still get in. */
+  get reachable() {
+    return this.list.filter((p) => p.state === STATE.RIDING || p.state === STATE.SLIPPING || p.state === STATE.BOARDING || (!p.gaveUp && !this.fedUp(p))).length;
+  }
   /** One fall is an accident. Two is a pattern. */
   fedUp(p) {
     return (p.falls || 0) > CONFIG.chase.SECOND_CHANCES;
@@ -391,7 +393,7 @@ export class Passengers {
       p.wobbleCd -= dt;
       if (p.state === STATE.RIDING && p.stability < 0.45 && p.wobbleCd < 0) {
         p.wobbleCd = this.rng.range(3.5, 8);
-        this.bus.emit('wobble', { p, text: this.rng.pick(WOBBLES), pos: b.position });
+        this.bus.emit('wobble', { p, pos: b.position });
       }
       if (p.state === STATE.RIDING && (p.stability <= 0 || t.up.y < 0.42)) {
         // one at a time, unless the truck is on its side
@@ -556,7 +558,7 @@ export class Passengers {
       p.baby.rig.setFace(true);
       this._listen(p.baby.rag, p, true);
     }
-    this.bus.emit('fall', { p, local: local.clone(), pos: b.position.clone(), text: rng.pick(YELPS[p.type] || YELPS.man), left: this.aboard });
+    this.bus.emit('fall', { p, local: local.clone(), pos: b.position.clone(), left: this.aboard });
   }
 
   _listen(rag, p, baby = false) {
@@ -595,6 +597,25 @@ export class Passengers {
     this.debris.push({ body: b, mesh: hat, t: 0 });
   }
 
+  /** Is this point inside the truck's box, plus a margin? Leaves the sideways distance in this.sideX. */
+  nearTruck(pos, pad = 0) {
+    const t = this.truck;
+    const dx = pos.x - t.body.position.x;
+    const dy = pos.y - t.body.position.y;
+    const dz = pos.z - t.body.position.z;
+    this.sideX = dx * t.right.x + dy * t.right.y + dz * t.right.z;
+    const y = dx * t.up.x + dy * t.up.y + dz * t.up.z;
+    const z = dx * t.fwd.x + dy * t.fwd.y + dz * t.fwd.z;
+    return Math.abs(this.sideX) < 1 + pad && Math.abs(z) < 2.6 + pad && y > -0.8 - pad && y < 1.3 + pad;
+  }
+  /** People on foot hop out of the way of the truck instead of walking through it. */
+  _hopAside(pos, dt) {
+    if (this.truck.absSpeed < 1 || !this.nearTruck(pos, 0.45)) return;
+    const k = (Math.sign(this.sideX) || 1) * 6 * dt;
+    pos.x += this.truck.right.x * k;
+    pos.z += this.truck.right.z * k;
+  }
+
   /* ---------- after physics: get-ups, collision hand-over ---------- */
   postStep(dt) {
     const tp = this.truck.body.position;
@@ -602,7 +623,10 @@ export class Passengers {
       if (p.state === STATE.RAGDOLL) {
         if (!p.rag.touchTruck && p.rag.time > 0.35) {
           const q = p.rag.bodies.torso.position;
-          if (Math.hypot(q.x - tp.x, q.y - tp.y, q.z - tp.z) > 1.6 || p.rag.time > 1.2) {
+          // only once every arm and leg is outside, or somebody gets towed by the elbow
+          let inside = false;
+          for (const n in p.rag.bodies) if (this.nearTruck(p.rag.bodies[n].position, 0.3)) inside = true;
+          if ((!inside && Math.hypot(q.x - tp.x, q.y - tp.y, q.z - tp.z) > 1.6) || p.rag.time > 6) {
             p.rag.touchTruck = true;
             const mask = GROUP.GROUND | GROUP.PROP | GROUP.BRIDGE | GROUP.TRUCK;
             for (const r of [p.rag, p.baby?.rag]) if (r) for (const n in r.bodies) setFilter(r.bodies[n], GROUP.RAGDOLL, mask);
@@ -614,10 +638,11 @@ export class Passengers {
         if (p.upT > 0.75) {
           p.state = STATE.STANDING;
           p.standT = 0;
-          this.bus.emit('gotup', { p, text: this.rng.pick(GRUMBLES), pos: p.standPos });
+          this.bus.emit('gotup', { p, pos: p.standPos });
         }
       } else if (p.state === STATE.STANDING) {
         p.standT += dt;
+        this._hopAside(p.standPos, dt);
         if (!p.gaveUp && this.fedUp(p)) {
           p.gaveUp = true;
           this.chase.quit(p);
@@ -669,13 +694,16 @@ export class Passengers {
   }
 
   /* ---------- picture ---------- */
-  render(alpha, time, dt) {
+  render(alpha, time) {
+    // picture time only: stands still while the game is paused
+    const dt = clamp(time - (this.lastTime ?? time), 0, 0.1);
+    this.lastTime = time;
     for (const p of this.list) {
       if (p.state === STATE.RIDING || p.state === STATE.SLIPPING) this._pose(p, alpha, time, dt);
       else if (p.state === STATE.RAGDOLL) {
         p.rag.render(alpha);
         if (p.baby?.rag) p.baby.rag.render(alpha);
-      } else if (p.run && (p.state === STATE.RUNNING || p.state === STATE.CLIMBING)) {
+      } else if (p.run && (p.state === STATE.RUNNING || p.state === STATE.CLIMBING || p.state === STATE.BOARDING)) {
         this.chase.pose(p, time);
         p.rig.setFace(p.state === STATE.RUNNING);
         if (p.baby) this._holdBaby(p, time);
@@ -697,8 +725,13 @@ export class Passengers {
     Q1.slerp(Q2, alpha);
     const o = p.pose;
     const slip = p.state === STATE.SLIPPING;
-    const f = slip ? 1 : p.fear;
-    const w = time * (slip ? 19 : 2.2 + f * 9) + p.phase;
+    // what shows is slower than what they feel: fear itself flickers with every stone
+    p.nerve = damp(p.nerve || 0, slip ? 1 : p.fear, slip ? 9 : 2.4, dt);
+    const f = p.nerve;
+    // the sway keeps its own clock. Never write time * speed here: when the speed changes, the whole
+    // past is rescaled with it, and the arms jump to a random place in every frame.
+    p.sway = (p.sway ?? p.phase) + dt * (slip ? 12 : 2.2 + f * 4.6);
+    const w = p.sway;
     const cheer = p.cheer || 0;
     const bend = 0.14 + p.crouch * 1.3 + (slip ? 0.35 : f * 0.25);
     o.drop = 0.6 * p.rig.dims.sc * (1 - Math.cos(bend));
@@ -735,7 +768,7 @@ export class Passengers {
     const wave = Math.sin(w * 1.4);
     const calmL = p.hold > 0 ? [-1.25, 0, 0.35] : [-0.25, 0, 0.16];
     const calmR = p.hold > 0 ? [-0.25, 0, -0.16] : [-1.25, 0, -0.35];
-    const fl = clamp(f * 1.35 - 0.25 + cheer, 0, 1);
+    const fl = clamp(f * 1.6 - 0.6 + cheer, 0, 1);
     o.shL[0] = lerp(calmL[0], slip ? -1.2 + wave * 1.3 : -0.4 + wave * 0.5, fl);
     o.shL[2] = lerp(calmL[2], 2.0 + Math.cos(w) * 0.55, fl);
     o.shR[0] = lerp(calmR[0], slip ? -1.2 - wave * 1.3 : -0.4 - wave * 0.5, fl);
@@ -752,7 +785,8 @@ export class Passengers {
       o.elL[0] = -1.35;
       o.elR[0] = -1.35;
     }
-    p.rig.setFace(slip || f > 0.62 || cheer > 0.5);
+    p.gasp = slip || cheer > 0.5 || f > (p.gasp ? 0.5 : 0.62); // no blinking between two faces
+    p.rig.setFace(p.gasp);
     poseRig(p.rig, T1, Q1, o);
     if (p.baby) this._holdBaby(p, time);
   }

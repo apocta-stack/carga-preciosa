@@ -1,4 +1,4 @@
-// Plays the three songs into public/music/*.m4a. `npm run music` (needs ffmpeg).
+// Plays the three songs into music/instrumental/*.m4a. `npm run music` (needs ffmpeg).
 // Run it only after changing a tune or an instrument: the finished files are kept in the project.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -190,7 +190,7 @@ export function loudness(file) {
 }
 
 if (process.argv[1].endsWith('render.mjs')) {
-  mkdirSync('public/music', { recursive: true });
+  mkdirSync('music/instrumental', { recursive: true });
   mkdirSync('shots', { recursive: true });
   for (const id of Object.keys(SONGS)) {
     const t = Date.now(), s = play(id), tmp = `shots/${id}.wav`;
@@ -200,7 +200,7 @@ if (process.argv[1].endsWith('render.mjs')) {
     scale(0.8 / pk);
     writeFileSync(tmp, wav(s.L, s.R));
     const a = loudness(tmp), db = Math.min(-16.5 - a.lufs, -1.2 - a.peak);
-    const out = `public/music/${id}.m4a`;
+    const out = `music/instrumental/${id}.m4a`;
     spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-af', `volume=${db.toFixed(2)}dB`, '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out]);
     const b = loudness(out);
     rmSync(tmp);

@@ -8,28 +8,6 @@ import { newPose, poseRig } from './Characters.js';
  * Whoever falls off gets up, complains, and runs after the truck. Drive slowly enough and they climb
  * back in. Runners are simple walkers on the hillside, not rigid bodies: they always reach the road.
  */
-const SHOUTS = [
-  ['¡Espéreme!', 'Wait for me!'],
-  ['¡Ya pagué!', 'I already paid!'],
-  ['¡Ey! ¡Ey!', 'Hey! Hey!'],
-  ['¡Mi bolsa va ahí!', 'My bag is in there!'],
-  ['¡Una bajadita, nada más!', 'That was just a quick stop!'],
-  ['¡Se le cayó algo! ¡Yo!', 'You dropped something! Me!'],
-];
-const BACK = [
-  ['¿Me perdí de algo?', 'Did I miss anything?'],
-  ['Permiso, permiso.', 'Excuse me, excuse me.'],
-  ['Ese era mi lugar.', 'That was my spot.'],
-  ['Buenas.', 'Hello again.'],
-  ['Todo bien, siga.', 'All good, carry on.'],
-];
-const QUIT = [
-  ['Ya, mejor camino.', "I'll walk, thanks."],
-  ['Me voy en bus.', "I'm taking the bus."],
-  ['Dígale a mi mamá.', 'Tell my mother.'],
-  ['Ahí nos vemos.', 'See you there.'],
-];
-
 const UP = new THREE.Vector3(0, 1, 0);
 const q = new THREE.Quaternion();
 const v = new THREE.Vector3();
@@ -40,8 +18,8 @@ export class Chase {
     this.shoutT = 0;
   }
 
-  say(p, [es, en], life) {
-    this.P.bus.emit('say', { p, es, en, life, pos: () => p.rig.parts.head.position });
+  say(p, kind) {
+    this.P.bus.emit('speak', { p, kind });
   }
 
   /** Where runners head for: just behind the tailgate. */
@@ -79,6 +57,7 @@ export class Chase {
     const go = Math.min(d, r.v * dt);
     r.pos.x += ux * go;
     r.pos.z += uz * go;
+    if (d > 1.4) this.P._hopAside(r.pos, dt);
     r.pos.y = damp(r.pos.y, this.P.groundAt(r.pos.x, r.pos.z), 22, dt);
     if (d > 0.4) r.yaw += angDiff(Math.atan2(dx, dz), r.yaw) * (1 - Math.exp(-10 * dt));
     r.step += r.v * dt * 2.6;
@@ -87,7 +66,7 @@ export class Chase {
     if (r.shout < 0 && this.shoutT < 0 && d < 34) {
       r.shout = this.P.rng.range(4, 7);
       this.shoutT = 1.8;
-      this.say(p, this.P.rng.pick(SHOUTS), 1.7);
+      this.say(p, 'shout');
     }
     if (d < C.REACH && Math.abs(v.y - r.pos.y) < 2.2 && truck.absSpeed < C.BOARD_SPEED && truck.up.y > 0.7) {
       r.from = r.pos.clone();
@@ -99,7 +78,7 @@ export class Chase {
       p.standPos.copy(r.pos);
       p.standPos.y += p.rig.dims.stand;
       p.standYaw = r.yaw;
-      if (d < 40) this.say(p, this.P.rng.pick(QUIT), 2.2);
+      if (d < 40) this.say(p, 'quit');
       return 'quit';
     }
     return null;
@@ -107,7 +86,7 @@ export class Chase {
 
   /** Parting words. */
   quit(p) {
-    if (this.P.truck.body.position.distanceTo(p.standPos) < 45) this.say(p, this.P.rng.pick(QUIT), 2.4);
+    if (this.P.truck.body.position.distanceTo(p.standPos) < 45) this.say(p, 'quit');
   }
 
   /** Over the tailgate, elbows first. Returns true once they are in. */
@@ -116,7 +95,7 @@ export class Chase {
     return p.run.climb >= 1;
   }
   back(p) {
-    this.say(p, this.P.rng.pick(BACK), 1.8);
+    this.say(p, 'back');
   }
 
   pose(p, time) {
@@ -150,6 +129,17 @@ export class Chase {
       o.shR[0] = -2.7 + Math.sin(time * 14 + p.phase) * 0.35;
       o.shR[2] = -0.25;
       o.elR[0] = -0.4;
+      if (r.calm) {
+        o.torso[0] = 0.06;
+        o.neck[0] = 0;
+        o.shR[0] = w * 0.8 * amp;
+        o.shR[2] = -0.12;
+        o.elL[0] = o.elR[0] = -0.35;
+      }
+      if (p.type === 'mother') {
+        o.shL[0] = o.shR[0] = -0.75;
+        o.elL[0] = o.elR[0] = -1.35;
+      }
       o.drop = -Math.abs(Math.cos(r.step)) * 0.07 * amp;
     }
     q.setFromAxisAngle(UP, r.yaw);

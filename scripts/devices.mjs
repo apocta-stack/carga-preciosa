@@ -18,7 +18,12 @@ const open = async (ctx, q) => {
   return page;
 };
 const snap = (p) => p.evaluate(() => window.__GAME__.snapshot());
-const driving = (p) => p.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 40000 });
+/** Everybody climbs on first; run that part at once so the pedals can be tested. */
+const seated = (p) => p.evaluate(() => {
+  const { round } = window.__GAME__.game;
+  for (let i = 0; i < 3000 && round.boarding?.active; i++) round.step(1 / 120, { steer: 0, throttle: 0, handbrake: false });
+});
+const driving = async (p) => { await p.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 40000 }); await seated(p); };
 
 /* ---- gamepad ---- */
 {
@@ -62,8 +67,10 @@ const driving = (p) => p.waitForFunction(() => window.__GAME__.game.state === 'd
   await ctx.close();
 }
 /* ---- phone, both ways up ---- */
-for (const [name, dev] of [['landscape', 'iPhone 13 landscape'], ['portrait', 'iPhone 13']]) {
-  const { defaultBrowserType, ...d } = devices[dev];
+// the unfolded iPhone Duo's size is worked out from its 2670 x 1878 pixels at 3x
+const duo = (width, height) => ({ ...devices['iPhone 13'], viewport: { width, height }, screen: { width, height } });
+for (const [name, dev] of [['landscape', 'iPhone 13 landscape'], ['portrait', 'iPhone 13'], ['unfolded', duo(890, 626)], ['unfolded-tall', duo(626, 890)]]) {
+  const { defaultBrowserType, ...d } = typeof dev === 'string' ? devices[dev] : dev;
   const ctx = await browser.newContext(d);
   const page = await open(ctx, '?seed=7');
   await page.screenshot({ path: `shots/dev-${name}-start.png` });

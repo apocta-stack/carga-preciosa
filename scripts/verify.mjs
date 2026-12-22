@@ -15,6 +15,7 @@ const run = (name, cmd, args) => {
 };
 
 run('physics and rules (no browser)', 'node', ['scripts/physics.mjs']);
+run('riders sway, never tremble', 'node', ['scripts/calm.mjs']);
 run('production build', 'npx', ['vite', 'build']);
 
 /* ---- every scene: loads clean, runs smooth, road is earth ---- */
@@ -30,7 +31,7 @@ const open = async (url) => {
   await page.goto(url);
   return page;
 };
-for (const scene of ['town', 'town&dir=down', 'road', 'hairpin', 'bridge', 'storm', 'falling', 'chase', 'flipped', 'arrive', 'cast']) {
+for (const scene of ['town', 'town&dir=down', 'road', 'hairpin', 'bridge', 'storm', 'falling', 'chase', 'flipped', 'arrive', 'cast', 'boarding', 'meet&what=nun', 'meet&what=cows', 'meet&what=bananas']) {
   const page = await open(`${base}?scene=${scene}`);
   await page.waitForFunction(() => window.__GAME__?.game.mainInfo, null, { timeout: 60000 });
   await page.waitForTimeout(1500);
@@ -108,7 +109,8 @@ page.on('response', (r) => r.url().includes('/music/') && songs.push(r.status())
 await page.click('#goDown');
 await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 });
 await page.keyboard.down('KeyW');
-await page.waitForTimeout(1600);
+// holding the gas also hurries everybody aboard
+await page.waitForFunction(() => +document.getElementById('speed').textContent > 5, null, { timeout: 20000 }).catch(() => {});
 await page.keyboard.up('KeyW');
 check('built game starts and drives', +(await page.textContent('#speed')) > 5, (await page.textContent('#speed')) + ' km/h');
 check('built game brings its music', songs.length > 0 && songs.every((s) => s < 400), songs.join(' '));

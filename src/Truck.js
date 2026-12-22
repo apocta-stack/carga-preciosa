@@ -43,6 +43,11 @@ export class Truck {
     box(1.9, BED.rail, 0.2, 0, BED.floor + BED.rail / 2, BED.zBack + 0.1); // tailgate
     box(1.84, 1.28, 1.18, 0, 0.5, -0.87); // cab
     box(1.84, 0.62, 1.1, 0, 0.15, -1.98); // hood
+    // the bumper: only for things on the road, so rocks and bikes are pushed ahead instead of swallowed
+    const bump = new CANNON.Box(new CANNON.Vec3(0.92, 0.2, 0.1));
+    bump.collisionFilterGroup = GROUP.TRUCK;
+    bump.collisionFilterMask = GROUP.PROP;
+    body.addShape(bump, new CANNON.Vec3(0, -0.24, -2.5));
     // the parts of the truck that scrape the mountain
     const ball = (r, x, y, z) => {
       const s = new CANNON.Sphere(r);
@@ -81,7 +86,9 @@ export class Truck {
         this.lastHit = this.time;
         // how much of that the truck itself feels depends on what it hit: a moto barely, a boulder a lot
         const heavy = e.body.type === CANNON.Body.DYNAMIC ? e.body.mass / (e.body.mass + T.MASS) : 1;
-        bus.emit('impact', { v, dv: v * heavy, group: g, body: e.body, pos: body.position });
+        const c = e.contact;
+        const [me, r] = c.bi === body ? [c.bi, c.ri] : [c.bj, c.rj];
+        bus.emit('impact', { v, dv: v * heavy, group: g, body: e.body, pos: body.position, at: { x: me.position.x + r.x, y: me.position.y + r.y, z: me.position.z + r.z } });
       }
     });
 
@@ -256,7 +263,13 @@ export class Truck {
       w.x = x;
       w.len = clamp(T.SUSP_REST - x, 0.02, T.SUSP_REST);
       let N = T.SUSP_K * x + T.SUSP_C * rate2;
-      if (x > 0.36) N += 130000 * (x - 0.36);
+      if (x > 0.36) {
+        N += 130000 * (x - 0.36);
+        if (rate2 > 2.2 && this.time - (this.lastBottom ?? -9) > 0.8) {
+          this.lastBottom = this.time;
+          this.bus.emit('bottom', {});
+        }
+      }
       N = clamp(N, 0, 30000);
       w.load = N;
 
@@ -321,6 +334,7 @@ export class Truck {
       b.applyForce(force, rel);
     }
 
+    this.braking = grounded > 0 && (brake > 0 || input.handbrake);
     this.airTime = grounded === 0 ? this.airTime + dt : 0;
     if (grounded > 0 && this.grounded === 0 && this.lastAir > 0.18) this.bus.emit('land', { air: this.lastAir });
     if (grounded === 0) this.lastAir = this.airTime;
@@ -382,9 +396,7 @@ export class Truck {
 const qb = new THREE.Quaternion();
 
 /* ---------- the model: a tired old pickup, built from code ---------- */
-const BLUE = '#5dbbd8';
-const BLUE_D = '#479fc6';
-const WHITE = '#fbf3dc';
+const PAINT = { BLUE: '#5dbbd8', BLUE_D: '#479fc6', WHITE: '#fbf3dc' };
 const DARK = '#2d2742';
 const CHROME = '#b9cdf0';
 const WOOD = '#d79a5e';
@@ -406,7 +418,8 @@ const truckPaint = toon({
   `,
 });
 
-export function buildTruckMesh() {
+/** The hero truck, or with other paint and signs, somebody else's. */
+export function buildTruckMesh({ BLUE, BLUE_D, WHITE, sign, motto } = { ...PAINT, sign: 'CARGA PRECIOSA', motto: 'Dios es mi copiloto' }) {
   const root = new THREE.Group();
   const m = new Model();
   const S = 4; // smoothness of the rounded panels
@@ -536,8 +549,8 @@ export function buildTruckMesh() {
   }
 
   if (typeof document !== 'undefined') {
-    root.add(signPlane('CARGA PRECIOSA', 1.6, 0.27, '#a8281f', null, 0, BED.floor + 0.14, 2.372, 0, 'Shrikhand'));
-    const top = signPlane('Dios es mi copiloto', 1.4, 0.13, '#f7e9b8', null, 0, 1.055, -1.405, Math.PI, 'Shrikhand');
+    root.add(signPlane(sign, 1.6, 0.27, '#a8281f', null, 0, BED.floor + 0.14, 2.372, 0, 'Shrikhand'));
+    const top = signPlane(motto, 1.4, 0.13, '#f7e9b8', null, 0, 1.055, -1.405, Math.PI, 'Shrikhand');
     root.add(top);
   }
   return { root, wheels, steering, hen, body };

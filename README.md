@@ -2,6 +2,8 @@
 
 One old pickup, one bad road, everybody standing in the back. Drive between **Marcala** (always the bottom) and **Cabañas** (always the top) and arrive with enough people still aboard.
 
+![Three people leaving the truck early](docs/img/gameplay.jpg)
+
 ## Run it
 
 ```bash
@@ -9,6 +11,8 @@ npm install && npm run dev
 ```
 
 Open the address it prints (normally http://localhost:5188).
+
+`npm run single` makes `Carga Preciosa v<version>.html`: the whole game in one file that also plays offline.
 
 ## Controls
 
@@ -24,10 +28,12 @@ Open the address it prints (normally http://localhost:5188).
 
 ## How a run works
 
+- First everybody climbs on while the driver shouts. Touch the gas to hurry them up.
 - Everyone has balance. Hard turns, sudden stops, big bumps and air time drain it; smooth driving restores it. At zero they slide, then fall.
 - Whoever falls dusts themselves off and runs after the truck. Slow below about 16 km/h and they climb back in, **once each**.
 - Three stars: enough arrived, everybody arrived, beat the bus (the small bus on the route bar).
 - Best "passengers delivered" is saved in the browser, per direction.
+- Each drive picks a few surprises, never all of them: a donkey, hens, an iguana, a farmer with cows, a cart, a praying nun, a banana truck. The nun is sometimes a passenger instead.
 
 ## Tuning (`src/config.js`)
 
@@ -49,30 +55,45 @@ Change a number, save, and the page reloads. Then run `npm run balance`.
 | more second chances | `chase.SECOND_CHANCES` | 1 |
 | a faster bus (harder third star) | `score.BUS_SPEED` | 6.1 m/s |
 | more traffic, rocks, mud holes | `events` | |
+| more or fewer surprises per drive | `events.SPECIALS`, `SPECIAL_GAP` (metres between two) | 2 to 4 / 85 |
+| one surprise more often than another | `events.WEIGHTS` | |
+| speech bubbles that stay longer | `talk.READ_BASE`, `READ_PER_LETTER`, `AFTER_VOICE` | 1.3 / 0.052 / 1.3 s |
+| quieter passengers | `talk.QUIET`, `SMALL_TALK_MIN / MAX` up | 5 / 11 to 19 s |
+| a quicker start | `boarding.CLIMBERS`, `EVERY` down | 4 / 1.6 s |
 | longer drives | `road.LEGS_MIN / LEGS_MAX` | 4 / 5 |
 
 A truckload is 8 to 10, not 6 to 10: with every passenger type always aboard, 8 is the smallest group.
 
 ## Music
 
-Three original norteño rancheras, about 90 to 100 seconds each, played one after another: *Camino a Cabañas* (waltz, starts the climb), *Agárrense, Muchachos* (fast corrido, starts the descent) and *El Último Paga la Gasolina* (easy polka).
+Four sung rancheras with original words, made with Suno: `chela` (starts the climb), `frenos` (starts the descent), `troca` and `llegaron`. Lyrics and styles are in `music/suno-songs.md`; the order is in `src/music.js`.
 
-- The tunes are plain text in `music/songs.mjs`; the instruments are modelled in `music/band.mjs`; the balance is the `MIX` line in `music/render.mjs`.
-- After changing any of them, run `npm run music` (needs ffmpeg). It rewrites `public/music/*.m4a` and checks tuning and harmony.
-- To use a recording of your own instead, replace one of those three files and keep its name.
+- To change a song, replace its file in `public/music/` and keep the name.
+- The three instrumentals of v0.9 and v1.0 are kept in `music/instrumental/`. `npm run music` renders them again from `music/songs.mjs` and `music/band.mjs` (needs ffmpeg). The game no longer plays them.
+
+The mix is set by `LEVEL` in `src/AudioManager.js`: voices over bangs over music over the truck's own noise (since v1.4 the truck is about 11 dB quieter than in v1.0). Raise `loops` for more engine.
+
+## Voices
+
+Everybody speaks Spanish with English underneath. The voices are synthetic (ElevenLabs library voices); nobody real is imitated.
+
+- Every line, in both languages, is in `src/script.js`. `node scripts/voices.mjs` lists what each voice has to say.
+- One MP3 per line is in `voices/clips/`. After adding or changing one, run `node scripts/pack-voices.mjs` (needs ffmpeg): it rebuilds `public/voices.mp3` and `src/voices.js`.
+- A line without a clip still shows its bubble, with a made-up yelp for sound.
 
 ## Checks
 
 | Command | What it proves | Time |
 |---|---|---|
-| `npm run verify` | physics, build, 11 scenes (errors, frame timing, earth-coloured road), memory, loudness, gamepad, phone | ~4 min |
+| `npm run verify` | physics, calm riders, build, 15 scenes (errors, frame timing, earth-coloured road), memory, loudness, gamepad, phone | ~4 min |
 | `npm run verify -- --full` | the above, plus difficulty and a whole game played with real key presses | ~10 min |
+| `node scripts/calm.mjs` | people in the back sway, never tremble | ~20 s |
 | `npm run balance` | how often a careful, average and reckless driver wins | |
 | `npm run playtest` | start, drive, win, save, lose, restart, with real keys | ~3 min |
 
 `node scripts/sheet.mjs 31 up 0.6` drives a whole run and saves it as one contact sheet in `shots/`.
 
-Checks need Google Chrome installed. Scenes for looking at one thing: `?scene=town|road|hairpin|bridge|storm|falling|chase|ending|flipped|arrive|cast`, with optional `&seed=12` and `&dir=down` (dev server only).
+Checks need Google Chrome installed. Scenes for looking at one thing: `?scene=town|road|hairpin|bridge|storm|falling|chase|ending|flipped|arrive|cast|boarding` and `?scene=meet&what=donkey|hens|cows|iguana|nun|bananas`, with optional `&seed=12` and `&dir=down` (dev server only).
 
 ## Where things are
 
@@ -80,9 +101,11 @@ Checks need Google Chrome installed. Scenes for looking at one thing: `?scene=to
 |---|---|
 | `src/Truck.js` | suspension, tyres, engine, getting unstuck |
 | `src/Passengers.js`, `Characters.js`, `Chase.js` | riding, slipping, ragdolls, running back |
-| `src/RoadGenerator.js`, `Bridges.js`, `Obstacles.js`, `Weather.js` | a new mountain every run |
-| `src/AudioManager.js`, `music.js` | every sound effect, and the playlist |
-| `music/` | the songs and the band that plays them |
+| `src/Boarding.js` | climbing on at the start |
+| `src/Talk.js`, `script.js` | who speaks and when; every line |
+| `src/RoadGenerator.js`, `Bridges.js`, `Obstacles.js`, `Fauna.js`, `Weather.js` | a new mountain every run, and who is on it |
+| `src/AudioManager.js`, `Clips.js`, `music.js` | sound effects, recorded clips, the playlist |
+| `music/`, `voices/clips/` | lyrics, the old instrumentals, one file per spoken line |
 | `src/GameLoop.js`, `Round.js` | the loop; the rules of one run |
 | `src/World.js`, `Ground.js`, `Flora.js`, `Town.js`, `Sky.js`, `toon.js` | the look |
 

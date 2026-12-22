@@ -87,11 +87,12 @@ export class UI {
     for (const x of this.bubbles) x.el.remove();
     this.bubbles = [];
     this.last = {};
+    this.hopeless = false;
+    this.queue = [];
     $('tumble').hidden = true;
     $('help').hidden = true;
     const bus = round.bus;
-    bus.on('fall', ({ p, text }) => {
-      this.say(text, () => p.rag && !p.rag.gone && p.rag.bodies.head.position, 1.7, true);
+    bus.on('fall', ({ p }) => {
       const c = $('count');
       c.classList.remove('bump');
       void c.offsetWidth;
@@ -100,22 +101,18 @@ export class UI {
       const why = EXITS[(round.seed + p.id + (p.falls || 0) * 3) % EXITS.length];
       // two people, plural verb
       $('tumbleWhy').textContent = p.type === 'mother' ? why.replace(/^gets/, 'get').replace(/^is /, 'are ').replace(/^has /, 'have ') : why;
-      if (left === round.target - 1) this.tip(`Below ${round.target}. Slow down and let them climb back in`, 3);
+      if (left === round.target - 1) this.tip(`Below ${round.target}. Slow down and let them climb back in`, 3, true, () => round.passengers.aboard < round.target);
     });
-    bus.on('say', ({ es, en, pos, life }) => this.say(es, pos, life + 0.4, false, en));
+    bus.on('say', ({ who, es, en, pos, life, yell }) => this.say(es, pos, life, yell, en, who === 'driver' ? 'driver' : ''));
     bus.on('chase', () => {
-      if (!this.taught) this.tip('Slow down! Everyone gets one second chance', 3);
+      if (!this.taught) this.tip('Slow down! They each get one second chance', 3, true, () => round.passengers.running.length > 0);
       if (!this.demo) this.taught = true;
     });
     bus.on('back', () => this.set('need', ''));
     bus.on('bus', () => this.tip('The bus just passed you. It has seats.', 2.6));
-    bus.on('empty', () => this.tip('Everybody is out. Wait for them!', 3));
-    bus.on('wobble', ({ p, text }) => this.say(text, () => (p.state === STATE.RIDING ? p.body.position : null), 1.1));
+    bus.on('empty', () => this.tip('Everybody is out. Wait for them!', 3, true, () => !round.passengers.aboard));
     bus.on('caught', ({ p }) => this.say('¡Uf!', () => (p.state === STATE.RIDING ? p.body.position : null), 0.9));
-    bus.on('gotup', ({ p, text }) => this.say(text, () => p.standPos, 2.6));
-    bus.on('shout', ({ pos, text }) => this.say(text, () => pos, 1.5));
-    bus.on('donkey', ({ pos, text }) => this.say(text, () => pos, 1.3));
-    bus.on('motocrash', ({ rag, text }) => this.say(text, () => !rag.gone && rag.bodies.head.position, 1.8, true));
+    bus.on('animal', ({ pos, text }) => text && this.say(text, () => pos, 1.9, false, '', 'beast'));
     bus.on('downpour', () => this.tip('¡Aguacero! The road just got slippery', 2.4));
     bus.on('rockfall', () => this.tip('¡Derrumbe! Rocks on the road', 1.8));
     bus.on('shortcut', ({ metres }) => this.tip(`¡Atajo! Skipped ${metres} m of road`, 2.4));
@@ -123,21 +120,49 @@ export class UI {
   }
 
   /** Messages about the drive: silent while the bot drives behind the menu. */
-  tip(text, secs) {
-    if (!this.demo) this.toast(text, secs);
+  tip(text, secs, rule = false, still) {
+    if (!this.demo) this.toast(text, secs, rule, still);
   }
-  toast(text, secs = 2) {
+  /** One at a time, each long enough to read. Rules of the game wait their turn; chatter is dropped. */
+  toast(text, secs = 2, rule = true, still = () => true) {
+    if (this.toastT > 0.2) {
+      if (rule && text !== $('toast').textContent && this.queue.length < 2 && !this.queue.some((q) => q[0] === text)) this.queue.push([text, secs, true, still]);
+      return;
+    }
     const t = $('toast');
     t.textContent = text;
     t.classList.add('on');
-    this.toastT = secs;
+    this.toastT = Math.max(secs, 1 + text.split(' ').length * 0.3);
+    this._clear();
+  }
+  /** The message box steps down when the yellow label needs the room. */
+  _clear() {
+    const t = $('toast');
+    t.style.marginTop = '';
+    if ($('chase').hidden) return;
+    const a = $('chase').getBoundingClientRect();
+    const b = t.getBoundingClientRect();
+    if (a.width && b.left < a.right + 8 && b.right > a.left - 8 && b.top < a.bottom + 20 && b.bottom > a.top - 8) t.style.marginTop = `${Math.round(a.bottom - b.top + 24)}px`;
+  }
+  /** The drive is over: nothing left hanging in the air. */
+  hushAll() {
+    this.queue = [];
+    this.toastT = 0;
+    $('toast').classList.remove('on');
+    for (const b of this.bubbles) b.el.remove();
+    this.bubbles = [];
   }
 
-  say(text, where, life = 1.4, yell = false, sub = '') {
+  say(text, where, life = 1.4, yell = false, sub = '', kind = '') {
+    if (this.demo) return; // nobody talks behind the menu
     if (this.bubbles.some((b) => b.text === text)) return; // one person saying it is enough
-    if (this.bubbles.length > 3) this.bubbles.shift().el.remove();
+    if (this.bubbles.length > 2) {
+      // make room: a short noise goes before a sentence somebody may still be reading
+      const i = Math.max(0, this.bubbles.findIndex((b) => !b.sub));
+      this.bubbles.splice(i, 1)[0].el.remove();
+    }
     const el = document.createElement('div');
-    el.className = yell ? 'bubble yell' : 'bubble';
+    el.className = `bubble ${yell ? 'yell' : ''} ${kind}`;
     el.textContent = text;
     if (sub) {
       const e = document.createElement('small');
@@ -146,7 +171,7 @@ export class UI {
     }
     el.style.opacity = 0;
     this.root.append(el);
-    this.bubbles.push({ text, el, where, life, t: 0, w: el.offsetWidth, h: el.offsetHeight });
+    this.bubbles.push({ text, sub, el, where, life, t: 0, w: el.offsetWidth, h: el.offsetHeight });
   }
 
   set(id, text) {
@@ -157,8 +182,34 @@ export class UI {
   }
 
   update(dt, camera, w, h) {
-    if (this.toastT > 0 && (this.toastT -= dt) <= 0) $('toast').classList.remove('on');
+    if (this.toastT > 0 && (this.toastT -= dt) <= 0) {
+      $('toast').classList.remove('on');
+      const next = (this.queue || []).findIndex((q) => q[3]()); // skip advice that has gone stale
+      if (next >= 0) this.toast(...this.queue.splice(0, next + 1).pop());
+      else this.queue = [];
+    }
     const placed = [];
+    // bubbles keep clear of the message box and the replay picture
+    if (!(this.hudT > 0)) {
+      this.hudT = 1; // these hardly ever move
+      this.fixed = [...document.querySelectorAll('#hud .count, #hud .dest')].map((e) => e.getBoundingClientRect()).filter((q) => q.width).map((q) => ({ x: q.left + q.width / 2, y: q.top, w: q.width, h: q.height }));
+    }
+    this.hudT -= dt;
+    placed.push(...this.fixed);
+    for (const id of ['toast', 'tumble']) {
+      const e = $(id);
+      if (id === 'toast' ? this.toastT > 0 : !e.hidden) {
+        const q = e.getBoundingClientRect();
+        if (q.width) placed.push({ x: q.left + q.width / 2, y: q.top, w: q.width, h: q.height });
+      }
+    }
+    // what people on the truck say goes above all their heads, so nobody is covered
+    const tb = this.round?.truck.body.position;
+    let crown = 0;
+    if (tb) {
+      V.set(tb.x, tb.y + 2.5, tb.z).project(camera);
+      crown = (-V.y * 0.5 + 0.5) * h;
+    }
     for (const b of this.bubbles) {
       b.t += dt;
       const p = b.where();
@@ -169,18 +220,33 @@ export class UI {
         continue;
       }
       V.set(b.p.x, b.p.y + 0.75, b.p.z).project(camera);
-      if (V.z > 1) {
+      // somebody left behind still gets heard: at the bottom edge, away from the people in the truck
+      const lost = V.z > 1 || V.y < -1.02;
+      if (lost && !b.sub) {
         b.el.style.opacity = 0;
         continue;
       }
-      const x = clamp((V.x * 0.5 + 0.5) * w, b.w / 2 + 8, w - b.w / 2 - 8);
-      let y = clamp((-V.y * 0.5 + 0.5) * h - b.h - 8, 90, h - 230);
-      for (const o of placed) if (Math.abs(o.x - x) < (o.w + b.w) / 2 && Math.abs(o.y - y) < b.h) y = o.y - b.h - 3;
-      placed.push({ x, y, w: b.w });
+      const low = h - Math.min(230, h * 0.36);
+      const x = clamp(lost ? w * 0.42 : (V.x * 0.5 + 0.5) * w, b.w / 2 + 8, w - b.w / 2 - 8);
+      if (lost !== b.lost) b.el.classList.toggle('lost', (b.lost = lost));
+      let y = lost ? h - b.h - 14 : clamp((-V.y * 0.5 + 0.5) * h - b.h - 8, 90, low);
+      if (!lost && b.sub && tb && Math.hypot(b.p.x - tb.x, b.p.z - tb.z) < 3.6) y = clamp(Math.min(y, crown - b.h - 6), 90, low);
+      // the nearest free spot above or below whatever else is in that column
+      const col = placed.filter((o) => Math.abs(o.x - x) < (o.w + b.w) / 2 + 4);
+      const free = (at) => at >= 6 && at + b.h <= h - 6 && col.every((o) => at >= o.y + o.h + 4 || at + b.h <= o.y - 4);
+      if (!free(y)) {
+        const spots = col.flatMap((o) => [o.y - b.h - 8, o.y + o.h + 8]).filter(free);
+        const now = b.sy ?? y; // stay on the side it is already on
+        if (spots.length) y = spots.reduce((m, c) => (Math.abs(c - now) < Math.abs(m - now) ? c : m));
+      }
+      // glide instead of jumping about, so the words can be read
+      b.sx = b.sx === undefined ? x : b.sx + (x - b.sx) * Math.min(1, dt * 12);
+      b.sy = b.sy === undefined ? y : b.sy + (y - b.sy) * Math.min(1, dt * 12);
+      placed.push({ x, y, w: b.w, h: b.h });
       const pop = Math.min(1, b.t * 9);
       const s = pop < 1 ? 0.6 + pop * 0.5 : 1;
       b.el.style.opacity = b.t > b.life - 0.2 ? (b.life - b.t) * 5 : 1;
-      b.el.style.transform = `translate(${(x - b.w / 2).toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(2)})`;
+      b.el.style.transform = `translate(${(b.sx - b.w / 2).toFixed(1)}px,${b.sy.toFixed(1)}px) scale(${s.toFixed(2)})`;
     }
     this.bubbles = this.bubbles.filter((b) => !b.dead);
 
@@ -189,7 +255,7 @@ export class UI {
     const n = r.passengers.aboard;
     this.set('aboard', String(n));
     $('count').classList.toggle('ok', n >= r.target);
-    $('count').classList.toggle('short', n < r.target);
+    $('count').classList.toggle('short', n < r.target && !r.boarding?.active);
     // pips fill from the left with people still aboard so the target line always reads
     const list = r.passengers.list;
     const on = list.filter((p) => p.state === STATE.RIDING || p.state === STATE.SLIPPING);
@@ -199,10 +265,22 @@ export class UI {
       e.classList.toggle('wob', !!p && p.stability < 0.4);
       if (p) e.style.setProperty('--c', p.rig.def.color);
     });
-    const chasing = r.passengers.running.filter((p) => p.run.d < 45).length;
+    const chasers = r.passengers.running.filter((p) => p.run.d < 45);
+    const chasing = chasers.length;
+    const label = this.last.chase + $('chase').hidden;
     $('chase').hidden = !chasing;
-    if (chasing) this.set('chase', r.truck.absSpeed < CONFIG.chase.BOARD_SPEED ? 'Climbing back in…' : `${chasing} running behind you. Slow down!`);
-    this.set('need', `Need ${r.target} in ${NAMES[r.direction][1]}`);
+    if (chasing) {
+      const near = Math.min(...chasers.map((p) => (p.state === STATE.CLIMBING ? 0 : p.run.d)));
+      const slow = r.truck.absSpeed < CONFIG.chase.BOARD_SPEED;
+      this.set('chase', !slow ? `${chasing} running behind you. Slow down!` : near < 4 ? 'Climbing back in…' : `${chasing} running, ${Math.round(near / 5) * 5 || 5} m back. Wait!`);
+    }
+    if (label !== this.last.chase + $('chase').hidden) this._clear();
+    // no pretending: once too many have gone home, say so, and let the player enjoy the rest
+    if (!this.hopeless && !r.finished && r.passengers.reachable < r.target) {
+      this.hopeless = true;
+      this.tip('Too many went home. Finish with style!', 3, true);
+    }
+    this.set('need', this.hopeless ? 'Too few left. Enjoy the ride' : `Need ${r.target} in ${NAMES[r.direction][1]}`);
     $('routeBus').style.left = (r.busProgress * 100).toFixed(1) + '%';
     this.set('speed', String(Math.round(r.truck.absSpeed * 3.6)));
     // an old needle: it swings, it overshoots, it trembles with the engine

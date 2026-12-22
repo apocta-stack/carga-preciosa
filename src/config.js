@@ -76,6 +76,7 @@ export const CONFIG = {
   passengers: {
     TOTAL_MIN: 8,
     TOTAL_MAX: 10,
+    NUN_CHANCE: 0.45, // some days Sor Caridad needs a lift
     TARGET_MIN: 4,
     TARGET_MAX: 8,
     GRIP_STRENGTH: 0.95, // sideways force (in g) a calm passenger can hold
@@ -117,7 +118,7 @@ export const CONFIG = {
 
   // whoever falls off runs after the truck; drive slowly and they climb back in
   chase: {
-    SPEED: { dona: 6.6, farmer: 5, boy: 6, girl: 5.8, man: 5.6, woman: 5.4, mother: 5.4, kid: 5.8, kid2: 5.6 }, // m/s. Nobody outruns Doña Tencha.
+    SPEED: { dona: 6.6, farmer: 5, boy: 6, girl: 5.8, man: 5.6, woman: 5.4, mother: 5.4, kid: 5.8, kid2: 5.6, nun: 6.2 }, // m/s. Nobody outruns Doña Tencha.
     SECOND_CHANCES: 1, // how many times each rider will climb back in before they have had enough
     COMPLAIN_TIME: 1.2, // shake a fist first
     STAMINA_MIN: 17, // seconds of running before they give up
@@ -147,20 +148,46 @@ export const CONFIG = {
   // kilograms: what the truck feels when it hits them
   mass: {
     DONKEY: 180,
+    COW: 460,
+    BANANA_TRUCK: 1500,
     HORSE_AND_CART: 620,
     MOTO_AND_RIDER: 170,
     LOG: 380,
   },
 
+  // how busy the road is. Hazards make the driving; "specials" make the stories, and only a few
+  // of them turn up on any one drive, far apart, never two at once.
   events: {
-    PEDESTRIANS: [3, 6],
-    DONKEYS: [1, 3],
-    MOTOS: [2, 3],
-    CARTS: [0, 1],
-    BOULDERS: [3, 5],
+    PEDESTRIANS: [1, 3],
+    MOTOS: [1, 2],
+    BOULDERS: [3, 4],
     LOGS: [1, 2],
     ROCKFALLS: [1, 2],
     MUDHOLES: [3, 6],
+    SPECIALS: [2, 4], // how many different ones per drive
+    SPECIAL_GAP: 85, // metres between one special and the next
+    // chance weights: the higher, the more often it is one of the few
+    WEIGHTS: { donkey: 1.3, hens: 1.3, cows: 1, iguana: 0.9, cart: 0.7, nun: 0.9, bananas: 0.9 },
+  },
+
+  // speech: one voice at a time
+  talk: {
+    READ_BASE: 1.3, // seconds a bubble stays up, before counting letters
+    READ_PER_LETTER: 0.052,
+    AFTER_VOICE: 1.3, // and never less than this after the voice has finished
+    BETWEEN: 0.3, // pause between two speakers
+    QUIET: 5, // silence after every conversation
+    SMALL_TALK_MIN: 11, // seconds before anyone starts chatting again
+    SMALL_TALK_MAX: 19,
+    FAST: 12.5, // m/s at which people start to object
+  },
+
+  // before leaving: people climb on. Touching the gas hurries them up.
+  boarding: {
+    CLIMBERS: 4,
+    WALK: 2.1, // m/s
+    CLIMB_TIME: 1.0,
+    EVERY: 1.6, // seconds between one climber and the next
   },
 
   camera: {

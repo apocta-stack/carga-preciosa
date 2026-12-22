@@ -1,14 +1,18 @@
 import * as THREE from 'three';
 import { SURF, GROUP } from './config.js';
 import { clamp } from './util.js';
-import { loadSong, nextSong, voice, trumpet } from './music.js';
+import { firstSong, loadSong, nextSong, voice, trumpet } from './music.js';
+import { Clips } from './Clips.js';
+import { clipId } from './script.js';
 
 /**
- * All sound is synthesised with the Web Audio API; there are no audio files.
- * Loops (engine, tyres, mud, rain) run all the time and only their volume moves.
- * One-shots (thuds, yelps, creaks...) are built on demand and panned by where they happen.
+ * Everything you hear. People and animals are recordings (Clips.js), the songs are files, and the
+ * truck, the road, the weather and most bangs are synthesised on the spot.
+ * Four levels, so the joke is always on top: voices > bangs > music > the truck's own noise.
+ * While somebody is talking, the music and the truck step back.
  */
 const V = new THREE.Vector3();
+const LEVEL = { voices: 2.1, bangs: 1.6, loops: 0.62, loopsUnder: 0.33, music: 0.9, musicUnder: 0.32 };
 
 export class AudioManager {
   constructor() {
@@ -43,10 +47,19 @@ export class AudioManager {
     this.sfx = ctx.createGain();
     this.sfx.gain.value = this.vol.sfx;
     this.sfx.connect(this.master);
+    this.bangs = this._gain(LEVEL.bangs, this.sfx);
+    this.truckBus = this._gain(LEVEL.loops, this.sfx);
+    this.voices = this._filter('highpass', 120, 0.5);
+    this.voices.connect(this._gain(LEVEL.voices, this.sfx));
+    this.under = this._gain(LEVEL.music);
+    this.clips = new Clips(ctx);
+    this.live = []; // clips that move with whoever makes them
+    this.tracks = new Map(); // hooves, engines: one loop per thing on the road
+    this.talkEnd = 0;
     this.music = ctx.createGain();
     this.music.gain.value = this.vol.music;
     this.duck = ctx.createGain();
-    this.music.connect(this.duck).connect(this.master);
+    this.music.connect(this.duck).connect(this.under).connect(this.master);
 
     const n = ctx.sampleRate * 2;
     const buf = (this.noise = ctx.createBuffer(1, n, ctx.sampleRate));
@@ -81,7 +94,7 @@ export class AudioManager {
 
   _loops() {
     const ctx = this.ctx;
-    this.loop = this._gain(0, this.sfx); // everything the truck does continuously
+    this.loop = this._gain(0, this.truckBus); // everything the truck does continuously
     // engine: two rough oscillators through a soft clipper, chopped by the firing rhythm
     const E = (this.engine = {});
     E.out = this._gain(0, this.loop);
@@ -131,27 +144,45 @@ export class AudioManager {
 
   attach(round) {
     const b = round.bus;
-    b.on('impact', ({ v, pos, group }) => this.impact(v, pos, group === GROUP.PROP));
-    b.on('land', ({ air }) => this.impact(2.5 + air * 6, round.truck.body.position, false));
+    this.hush();
+    this.crank = round.boarding ? Infinity : -9;
+    const truckAt = round.truck.body.position;
+    b.on('impact', (e) => this.bump(e));
+    b.on('land', ({ air }) => {
+      this.impact(2.5 + air * 6, truckAt, false);
+      if (air > 0.35) this.hen(truckAt, true);
+    });
+    b.on('bottom', () => this.spring(truckAt));
     b.on('creak', ({ v }) => this.creak(v, round.truck.body.position));
     b.on('thud', ({ v, pos, baby, head, count, surface }) => this.thud(v, pos, { baby, head, count, wood: surface === GROUP.BRIDGE }));
     b.on('slip', ({ p, pos }) => this.yelp(p.type, p.rig.def.voice, pos, 'short'));
-    b.on('wobble', ({ p, pos }) => this.yelp(p.type, p.rig.def.voice, pos, 'uy'));
     b.on('caught', ({ p, pos }) => this.yelp(p.type, p.rig.def.voice, pos, 'phew'));
     b.on('fall', ({ p, pos }) => {
-      this.yelp(p.type, p.rig.def.voice, pos, 'fall');
       this.whistle(pos);
-      if (p.type === 'mother') setTimeout(() => this.baby(pos), 650);
+      if (p.type === 'mother') this.play('baby-cry', pos, 0.7, { delay: 0.9, gap: 4, other: () => this.baby(pos) });
+      this.hen(truckAt);
     });
-    b.on('say', ({ p, pos }) => pos() && this.yelp(p.type, p.rig.def.voice, pos(), 'chat'));
-    b.on('back', ({ p, pos }) => this.yelp(p.type, p.rig.def.voice, pos, 'phew'));
-    b.on('gotup', ({ p, pos }) => this.yelp(p.type, p.rig.def.voice, pos, 'grumble'));
-    b.on('shout', ({ pos, voice: v }) => this.yelp('walker', v || 1, pos, 'short'));
-    b.on('donkey', ({ pos, quiet }) => this.bray(pos, quiet));
+    b.on('say', (e) => this.speak(e));
+    b.on('cry', ({ p, pos, kind }) => this.yelp(p.type, p.rig.def.voice, pos, kind));
+    b.on('climb', ({ pos }) => this.play('climb', pos, 0.8, { gap: 0.25, other: () => this.creak(1.4, pos) }));
+    b.on('back', ({ pos }) => this.play('climb', pos, 0.8, { gap: 0.25 }));
+    b.on('crank', () => {
+      this.crank = this.ctx ? this.ctx.currentTime : 0;
+      this.play('engine-start', truckAt, 0.85);
+    });
+    b.on('boarded', () => this.play('tailgate', truckAt, 0.9, { other: () => this.impact(3, truckAt) }));
+    b.on('animal', (e) => this.animal(e));
+    b.on('flop', ({ v, pos }) => this.play('body-flop', pos, clamp(v / 6, 0.25, 0.9), { gap: 0.16, rate: 0.8 + Math.random() * 0.15, other: () => this.thud(v, pos, { count: 9 }) }));
+    b.on('bowled', ({ pos }) => this.boing(pos));
+    b.on('spill', ({ pos }) => this.play('bananas-spill', pos, 1));
+    b.on('meet', ({ kind }) => kind === 'nun' && this.play('bell', null, 0.35, { gap: 20 }));
+    b.on('bus', () => this.play('bus-pass', null, 0.75));
     b.on('beep', ({ pos }) => this.beep(pos));
+    b.on('clank', ({ v, pos }) => this.clank(v, pos));
     b.on('motocrash', ({ pos }) => {
-      this.impact(6, pos, true);
-      this.yelp('man', 0.8, pos, 'fall');
+      this.lastAt.impact = -9; // the bike's own noise, not the bumper's
+      this.play('moto-crash', pos, 1, { other: () => this.impact(6, pos, true) });
+      this.whistle(pos);
     });
     b.on('rockfall', ({ pos }) => this.rumble(pos));
     b.on('thunder', ({ delay }) => this.thunder(delay));
@@ -179,7 +210,7 @@ export class AudioManager {
       const d = Math.hypot(pos.x - c.x, pos.y - c.y, pos.z - c.z);
       g *= clamp(1.25 - (d - 26) / 60, 0.12, 1.1);
     }
-    p.connect(this.sfx);
+    p.connect(this.bangs);
     return this._gain(g, p);
   }
   _hit(out, t, { type = 'lowpass', freq, to, q = 1, gain, decay, src = 'noise', tone }) {
@@ -206,6 +237,177 @@ export class AudioManager {
     }
   }
 
+  /* ---------- recordings ---------- */
+  /** Left/right and near/far for something that keeps moving. */
+  _place(o, now) {
+    const pos = typeof o.pos === 'function' ? o.pos() : o.pos;
+    if (!pos || !this.camera) return;
+    V.set(pos.x, pos.y, pos.z).project(this.camera);
+    const c = this.camera.position;
+    const d = Math.hypot(pos.x - c.x, pos.y - c.y, pos.z - c.z);
+    // a voice stays readable for longer than a bang does, and a loudspeaker longer still
+    const k = o.voice ? clamp(1.2 - (d - 26) / (75 * o.loud), 0.4, 1.05) : clamp(1.25 - (d - 26) / 60, 0, 1.1);
+    const t = this.ctx.currentTime;
+    const pan = V.z > 1 ? 0 : clamp(V.x * 0.6, -0.75, 0.75);
+    if (now) {
+      o.p.pan.value = pan;
+      o.g.gain.value = o.vol * k;
+    } else {
+      o.p.pan.setTargetAtTime(pan, t, 0.08);
+      o.g.gain.setTargetAtTime(o.vol * k, t, 0.08);
+    }
+  }
+  _source(buf, o, bus) {
+    const s = this.ctx.createBufferSource();
+    s.buffer = buf;
+    s.playbackRate.value = o.rate || 1;
+    s.loop = !!o.loop;
+    o.p = this.ctx.createStereoPanner();
+    o.g = this._gain(o.vol);
+    o.s = s;
+    s.connect(o.g).connect(o.p).connect(bus);
+    this._place(o, true);
+    this.live.push(o);
+    s.onended = () => (o.over = true);
+    return o;
+  }
+  _stop(o, fade = 0.05) {
+    if (!o || o.over) return;
+    o.over = true;
+    if (!o.g) return; // interrupted before the clip was even decoded: it will not start
+    const t = this.ctx.currentTime;
+    o.g.gain.cancelScheduledValues(t);
+    o.g.gain.setTargetAtTime(0, t, fade);
+    if (o.s) o.s.stop(t + fade * 5);
+  }
+  /** One recorded effect. `other` makes a similar noise by hand if the recording is not there. */
+  play(name, pos, vol = 1, { gap = 0.3, delay = 0, rate = 1, other } = {}) {
+    if (!this._ok(name, gap)) return;
+    const id = 'sfx-' + name;
+    if (!this.clips.has(id)) return other?.();
+    const at = this.ctx.currentTime + delay;
+    this.clips.want(id).then((buf) => {
+      if (!buf) return other?.();
+      this._source(buf, { pos, vol, rate }, this.bangs).s.start(at);
+    });
+  }
+  /** Somebody says a line. The main voice and the banana loudspeaker can overlap; nobody else can. */
+  speak({ who, p, es, secs, pos, yell, loud = 1 }) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const main = who !== 'vendor';
+    if (main) this._stop(this.talking);
+    else if (!this.lastAt.megaphone || this.ctx.currentTime - this.lastAt.megaphone > 12) this.play('megaphone', pos(), 0.35);
+    const id = clipId(who, es);
+    const o = { pos, vol: main ? (yell ? 1.1 : 1) : 0.8, voice: true, loud };
+    if (main) this.talking = o;
+    const old = () => p && this.yelp(p.type, p.rig.def.voice, pos(), yell ? 'fall' : 'chat');
+    if (!this.clips.has(id)) return old();
+    this.count.voice = (this.count.voice || 0) + 1;
+    if (main) this.talkEnd = this.ctx.currentTime + secs;
+    this.clips.want(id).then((buf) => {
+      if (o.over) return; // somebody else has already cut in
+      if (!buf) return old();
+      this._source(buf, o, this.voices).s.start();
+    });
+  }
+  /** A new drive: nobody from the last one is still talking. */
+  hush() {
+    if (!this.ctx) return;
+    for (const o of this.live) this._stop(o);
+    for (const o of this.tracks.values()) this._stop(o);
+    this.tracks.clear();
+    this.talkEnd = 0;
+  }
+  /** A loop tied to a thing on the road. Call it every frame; it dies when you stop. */
+  _track(key, name, pos, vol, rate = 1) {
+    let o = this.tracks.get(key);
+    if (!o) {
+      const buf = this.clips.done.get('sfx-' + name);
+      if (!buf) return;
+      o = this._source(buf, { pos, vol, rate, loop: true }, this.bangs);
+      o.s.start(0, Math.random() * buf.duration * 0.8);
+      this.tracks.set(key, o);
+    }
+    o.vol = vol;
+    o.seen = true;
+    o.s.playbackRate.setTargetAtTime(rate, this.ctx.currentTime, 0.1);
+  }
+
+  /* ---------- animals ---------- */
+  animal({ kind, how, pos, v = 3 }) {
+    const at = () => pos;
+    if (kind === 'donkey') {
+      if (how === 'hit' || how === 'bump') {
+        this.whump(v, pos);
+        this.play('donkey-hit', at, how === 'hit' ? 1 : 0.8, { gap: 0.8, delay: how === 'hit' ? 0.12 : 0.05, other: () => this.bray(pos) });
+      } else if (how === 'angry') this.play('donkey-bray', at, 1, { gap: 2, other: () => this.bray(pos) });
+      else this.play('donkey-snort', at, 0.8, { gap: 0.6, other: () => this.bray(pos, true) });
+    } else if (kind === 'cow') {
+      if (how === 'hit' || how === 'bump') {
+        this.whump(v + 2, pos);
+        this.play('cow-hit', at, 1, { gap: 0.8, delay: 0.1, other: () => this.moo(pos) });
+      } else this.play('cow-moo', at, how === 'angry' ? 1 : 0.7, { gap: 2, rate: how === 'angry' ? 1.08 : 1, other: () => this.moo(pos) });
+    } else if (kind === 'hens') this.play('hens-calm', at, 0.6, { gap: 3 });
+    else if (kind === 'hen') {
+      this.play('hen-squawk', at, 0.9, { gap: 0.12, rate: 0.92 + Math.random() * 0.2, other: () => this.cluck(pos) });
+      this.play('hens-panic', at, 0.7, { gap: 5 });
+    } else if (kind === 'rooster') this.play('rooster-crow', at, 1, { gap: 2, other: () => this.cluck(pos) });
+    else if (kind === 'iguana') this.play('iguana', at, 0.9, { gap: 0.5 });
+    else if (kind === 'horse') this.play('horse-whinny', at, 0.95, { gap: 2, other: () => this.bray(pos) });
+  }
+  /** The hen on the roof has a view on every bump. */
+  hen(pos, big = false) {
+    if (big) this.play('hen-squawk', pos, 0.55, { gap: 3, delay: 0.25, rate: 1.05, other: () => this.cluck(pos) });
+    else this.play('hen-bok', pos, 0.4, { gap: 4, delay: 0.15, rate: 0.95 + Math.random() * 0.15, other: () => this.cluck(pos, 0.3) });
+  }
+  cluck(pos, vol = 0.6) {
+    const out = this._at(pos, vol);
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 3; i++) voice(this.ctx, out, t + i * 0.13, { size: 1.5, gain: 0.4, path: [[0, 620], [0.05, 900 + i * 90], [0.1, 560]], vowels: [[0, 'o'], [0.1, 'a']], rough: 0.6 });
+  }
+  moo(pos) {
+    voice(this.ctx, this._at(pos, 0.8), this.ctx.currentTime, { size: 0.55, gain: 0.6, path: [[0, 105], [0.3, 160], [1.1, 150], [1.5, 95]], vowels: [[0, 'u'], [0.4, 'o'], [1.4, 'u']], vib: 6, rough: 0.6 });
+  }
+
+  /* ---------- hitting things ---------- */
+  /** Each thing makes its own noise; the rattling truck is only the second layer. */
+  bump({ v, pos, group, body }) {
+    const what = body?.matter;
+    const k = clamp(v / 7, 0.25, 1);
+    if (group === GROUP.RAGDOLL) return this.boing(pos, 0.5); // people bounce, they do not clang
+    if (what === 'animal' || what === 'moto') return; // they speak for themselves
+    if (what === 'wood') this.play('hit-wood', pos, k, { gap: 0.2, rate: 0.9 + Math.random() * 0.2 });
+    else if (what === 'tree') this.play('hit-tree', pos, k, { gap: 0.2, rate: 0.9 + Math.random() * 0.2 });
+    else if (what === 'stone') this.play('hit-stone', pos, k, { gap: 0.2, rate: 0.85 + Math.random() * 0.25 });
+    this.impact(what ? v * 0.6 : v, pos, group === GROUP.PROP);
+    if (v > 3.5) this.hen(pos, true);
+  }
+  /** Something big and soft against the bumper. */
+  whump(v, pos) {
+    const t = this.ctx?.currentTime;
+    if (!this._ok('whump', 0.3)) return;
+    const out = this._at(pos, clamp(0.4 + v / 9, 0.5, 1.1));
+    this._hit(out, t, { src: 'osc', freq: 190, to: 60, gain: 0.9, decay: 0.16 });
+    this._hit(out, t, { type: 'bandpass', freq: 620, to: 180, q: 0.8, gain: 1.1, decay: 0.15 });
+  }
+  boing(pos, vol = 0.8) {
+    if (!this._ok('boing', 0.25)) return;
+    const t = this.ctx.currentTime;
+    const out = this._at(pos, vol);
+    this._hit(out, t, { type: 'bandpass', freq: 800, to: 300, q: 1, gain: 0.8, decay: 0.1 });
+    this._spring(out, t, 0.32);
+  }
+  spring(pos) {
+    this.play('spring', pos, 0.6, { gap: 1.4, rate: 0.9 + Math.random() * 0.2, other: () => this._spring(this._at(pos, 0.7), this.ctx.currentTime, 0.2) });
+  }
+  clank(v, pos) {
+    if (!this._ok('clank', 0.09)) return;
+    const t = this.ctx.currentTime;
+    const out = this._at(pos, clamp(v / 8, 0.12, 0.6));
+    for (const [f, d] of [[740, 0.16], [1210, 0.12], [2030, 0.08]]) this._hit(out, t, { src: 'osc', tone: 'triangle', freq: f * (0.93 + Math.random() * 0.14), gain: 0.35, decay: d });
+    this._hit(out, t, { freq: 2400, to: 500, gain: 0.5, decay: 0.07 });
+  }
+
   impact(v, pos, stone) {
     if (!this._ok('impact', 0.07)) return;
     const t = this.ctx.currentTime;
@@ -229,26 +431,31 @@ export class AudioManager {
     }
     this._hit(out, t, { src: 'osc', freq: 165, to: 52, gain: 1, decay: 0.13 });
     this._hit(out, t, { freq: 700, to: 180, gain: 0.55, decay: 0.09 });
+    // the part of a landing a phone speaker can play: a slap on dirt, or a hollow plank
+    this._hit(out, t, { type: 'bandpass', freq: wood ? 760 : 1250, to: wood ? 520 : 480, q: wood ? 4 : 0.9, gain: count > 3 ? 0.45 : 1, decay: wood ? 0.13 : 0.11 });
     if (head) this._hit(out, t, { src: 'osc', tone: 'triangle', freq: wood ? 900 : 720, to: 560, gain: 0.42, decay: 0.07 });
     if (count <= 3 && v > 3.4) {
       // cartoon spring on a proper landing
-      const o = this.ctx.createOscillator();
-      const l = this.ctx.createOscillator();
-      const lg = this._gain(70);
-      const g = this._gain(0, out);
-      o.type = 'triangle';
-      o.frequency.setValueAtTime(210, t);
-      o.frequency.linearRampToValueAtTime(330, t + 0.38);
-      l.frequency.setValueAtTime(23, t);
-      l.frequency.linearRampToValueAtTime(11, t + 0.4);
-      l.connect(lg).connect(o.frequency);
-      g.gain.setValueAtTime(0.22, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
-      o.connect(g);
-      for (const x of [o, l]) {
-        x.start(t);
-        x.stop(t + 0.45);
-      }
+      this._spring(out, t, 0.22);
+    }
+  }
+  _spring(out, t, vol) {
+    const o = this.ctx.createOscillator();
+    const l = this.ctx.createOscillator();
+    const lg = this._gain(70);
+    const g = this._gain(0, out);
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(210, t);
+    o.frequency.linearRampToValueAtTime(330, t + 0.38);
+    l.frequency.setValueAtTime(23, t);
+    l.frequency.linearRampToValueAtTime(11, t + 0.4);
+    l.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    o.connect(g);
+    for (const x of [o, l]) {
+      x.start(t);
+      x.stop(t + 0.45);
     }
   }
 
@@ -326,7 +533,7 @@ export class AudioManager {
         o.frequency.setValueAtTime(f * 0.93, t + dt);
         o.frequency.linearRampToValueAtTime(f, t + dt + 0.05);
         const lp = this._filter('lowpass', 2100, 2);
-        const g = this._gain(0, this.sfx);
+        const g = this._gain(0, this.bangs);
         g.gain.setValueAtTime(0, t + dt);
         g.gain.linearRampToValueAtTime(a * 0.8, t + dt + 0.012);
         g.gain.setValueAtTime(a * 0.8, t + dt + d - 0.03);
@@ -335,6 +542,12 @@ export class AudioManager {
         o.start(t + dt);
         o.stop(t + dt + d + 0.02);
       }
+    }
+    // somebody always answers
+    if (Math.random() < 0.4 && this._ok('answer', 4)) {
+      const r = Math.random();
+      if (r < 0.5) this.play('hen-bok', null, 0.5, { delay: 0.75, rate: 1.1 });
+      else this.play('dog', null, 0.45, { delay: 0.8 });
     }
   }
 
@@ -381,8 +594,8 @@ export class AudioManager {
   thunder(delay) {
     if (!this._ok('thunder', 2)) return;
     const t = this.ctx.currentTime + delay;
-    this._hit(this.sfx, t, { freq: 900, to: 45, gain: 0.55, decay: 2.8 });
-    this._hit(this.sfx, t + 0.25, { freq: 190, to: 38, gain: 0.7, decay: 3.4 });
+    this._hit(this.bangs, t, { freq: 900, to: 45, gain: 0.55, decay: 2.8 });
+    this._hit(this.bangs, t + 0.25, { freq: 190, to: 38, gain: 0.7, decay: 3.4 });
   }
 
   heave() {
@@ -395,14 +608,14 @@ export class AudioManager {
   finale(r) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.duck.gain.setTargetAtTime(0.16, t, 0.12);
+    this.duck.gain.setTargetAtTime(0.2, t, 0.12);
     const seq = r.win
       ? [[74, 0.14], [74, 0.14], [74, 0.14], [78, 0.3], [74, 0.16], [78, 0.16], [81, 0.85]]
       : r.arrived
         ? [[69, 0.28], [66, 0.28], [67, 0.28], [62, 0.8]]
         : [[66, 0.42], [65, 0.42], [64, 0.42], [63, 1.2]];
     let at = t + 0.18;
-    const out = this._gain(1.15, this.sfx);
+    const out = this._gain(1.05, this.bangs);
     for (const [m, d] of seq) {
       trumpet(this.ctx, out, at, m, d, 1, -0.2);
       trumpet(this.ctx, out, at + 0.008, m - (r.win ? 4 : 3), d, 0.75, 0.25);
@@ -423,7 +636,7 @@ export class AudioManager {
     this.duck.gain.setTargetAtTime(1, this.ctx.currentTime, 0.2);
     if (this.playing === direction) return;
     this.playing = direction;
-    await this._song(direction, direction);
+    await this._song(direction, firstSong(direction));
   }
   async _song(direction, id) {
     let buf;
@@ -435,6 +648,8 @@ export class AudioManager {
       return;
     }
     if (this.playing !== direction) return;
+    // a decoded song takes some 60 MB, so a phone keeps only the one that is playing
+    for (const k of Object.keys(this.songs)) if (k !== id) delete this.songs[k];
     const t = this.ctx.currentTime;
     const old = this.song;
     if (old) {
@@ -486,6 +701,20 @@ export class AudioManager {
     const tr = round.truck;
     const on = running ? 1 : 0;
     set(this.loop.gain, on, 0.1);
+    // make room for whoever is talking
+    const talk = on && t < this.talkEnd;
+    set(this.under.gain, talk ? LEVEL.musicUnder : LEVEL.music, talk ? 0.05 : 0.3);
+    set(this.truckBus.gain, talk ? LEVEL.loopsUnder : LEVEL.loops, talk ? 0.05 : 0.3);
+    for (const o of this.live) if (!o.over) this._place(o);
+    if (this.live.length) this.live = this.live.filter((o) => !o.over);
+    if (on) this._happenings(round, tr);
+    for (const [k, o] of this.tracks) {
+      if (!o.seen || !on) {
+        this._stop(o, 0.15);
+        this.tracks.delete(k);
+      }
+      o.seen = false;
+    }
     const E = this.engine;
     const hz = 26 + tr.rpm * 92;
     set(E.a.frequency, hz, 0.04);
@@ -494,7 +723,8 @@ export class AudioManager {
     set(E.lfoG.gain, 0.42 - tr.rpm * 0.2);
     const load = Math.abs(tr.throttle);
     set(E.lp.frequency, 260 + tr.rpm * 850 + load * 420);
-    set(E.out.gain, 0.17 + load * 0.13 + tr.rpm * 0.05);
+    // silent until somebody has turned the key
+    set(E.out.gain, t > this.crank + 1.5 ? 0.17 + load * 0.13 + tr.rpm * 0.05 : 0);
     set(E.ng.gain, 0.04 + load * 0.1);
 
     const sp = tr.absSpeed;
@@ -513,5 +743,29 @@ export class AudioManager {
     const shake = Math.abs(tr.body.velocity.y - (this._vy ?? 0));
     this._vy = tr.body.velocity.y;
     set(this.rattle.g.gain, clamp(shake * 0.8 - 0.05, 0, 0.35) * g, 0.02);
+  }
+
+  /** Noises that come from how the truck is being driven, and from whoever is nearby. */
+  _happenings(round, tr) {
+    const sp = tr.absSpeed;
+    const at = tr.body.position;
+    const deep = tr.surface === SURF.mudhole && tr.grounded;
+    if (deep && !this.wasDeep && sp > 2) this.play('splash', at, clamp(sp / 9, 0.35, 1), { gap: 1.2, rate: 0.9 + Math.random() * 0.2 });
+    this.wasDeep = deep;
+    // brakes that were good once
+    this.brakeT = tr.braking && sp > 4 ? (this.brakeT || 0) + 1 : 0;
+    if (this.brakeT === 9) this.play('brake-squeal', at, 0.45, { gap: 3.5, rate: 0.9 + Math.random() * 0.2 });
+    if (tr.speed < -0.8 && tr.throttle < 0) this.play('reverse-beep', at, 0.35, { gap: 1.5 });
+    const gear = Math.min(2, Math.floor(sp / 6.2));
+    if (gear !== this.gear && tr.throttle > 0.3 && Math.random() < 0.3) this.play('gear-grind', at, 0.4, { gap: 7 });
+    this.gear = gear;
+    const calm = clamp(1 - round.weather.rain * 1.6, 0, 1);
+    if (calm > 0) this._track('birds', 'birds', null, 0.1 * calm);
+    for (const it of round.obstacles.items) {
+      if (!it.active || Math.abs(it.ahead ?? 99) > 60) continue;
+      if (it.kind === 'moto' && it.mode === 'ride') this._track(it, 'moto-engine', it.body.position, 0.55, it.ahead > 0 ? 1.12 : 0.92);
+      else if (it.kind === 'cart' && it.v > 0.3) this._track(it, 'hooves', it.body.position, 0.4, it.bolt > 0 ? 1.7 : 0.8);
+      else if ((it.kind === 'donkey' || it.kind === 'cow') && it.mode === 'leave' && it.moving) this._track(it, 'hooves', it.body.position, 0.45, it.kind === 'cow' ? 0.75 : 1.35);
+    }
   }
 }

@@ -17,7 +17,10 @@ async function record(name, query, secs, vol, song) {
   const b64 = await page.evaluate(async ({ secs, vol, song }) => {
     const a = window.__GAME__.game.audio;
     a.start();
-    if (song) await a.playSong(song);
+    if (song) {
+      a.playing = 'up';
+      await a._song('up', song);
+    }
     a.setVolume('music', vol.music ?? a.vol.music);
     a.setVolume('sfx', vol.sfx ?? a.vol.sfx);
     const rate = a.ctx.sampleRate;
@@ -50,16 +53,21 @@ async function record(name, query, secs, vol, song) {
 }
 const check = (n, ok, d) => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', n, d); };
 const show = (m) => `${m.I} LUFS, peak ${m.peak} dB, range ${m.LRA}`;
-const up = await record('song-up', '?scene=town&seed=7', 14, { sfx: 0 }, 'up');
-const down = await record('song-down', '?scene=town&seed=7&dir=down', 14, { sfx: 0 }, 'down');
-const back = await record('song-back', '?scene=town&seed=7', 14, { sfx: 0 }, 'back');
+const SONGS = ['chela', 'troca', 'llegaron', 'frenos'];
+const songs = [];
+for (const id of SONGS) songs.push(await record(`song-${id}`, '?scene=town&seed=7', 14, { sfx: 0 }, id));
+const up = songs[0];
+const loud = songs.map((m) => m.I);
 const fx = await record('effects', '?scene=road&seed=7', 14, { music: 0 });
-const mix = await record('mix', '?scene=road&seed=7', 14, {});
+const talk = await record('talk', '?scene=boarding&seed=7', 9, { music: 0 });
+const mix = await record('mix', '?scene=road&seed=7', 14, {}, 'chela');
 const chaos = await record('chaos', '?scene=falling&seed=7', 8, {});
-check('all three songs play', Math.min(up.I, down.I, back.I) > -40, `up ${show(up)} | down ${show(down)} | back ${show(back)}`);
-check('songs match within 2 LU', Math.max(up.I, down.I, back.I) - Math.min(up.I, down.I, back.I) <= 2, [up.I, down.I, back.I].join(' '));
+check('all four songs play', Math.min(...loud) > -40, songs.map((m, i) => `${SONGS[i]} ${show(m)}`).join(' | '));
+check('songs match within 2 LU', Math.max(...loud) - Math.min(...loud) <= 2, loud.join(' '));
 check('effects are heard', fx.I > -40, show(fx));
-check('music and effects sit within 9 LU of each other', Math.abs(up.I - fx.I) <= 9, (up.I - fx.I).toFixed(1));
+// since v1.4: voices over bangs over music over the truck's own noise
+check('the truck stays under the music, but not lost', up.I - fx.I >= 4 && up.I - fx.I <= 14, (up.I - fx.I).toFixed(1) + ' LU');
+check('people are louder than the truck', talk.I - fx.I >= 4, show(talk));
 check('driving mix is between -24 and -12 LUFS', mix.I > -24 && mix.I < -12, show(mix));
 check('nothing clips, even in a crash', Math.max(mix.peak, chaos.peak, up.peak) < -0.3, `mix ${mix.peak}, chaos ${show(chaos)}`);
 {
@@ -71,7 +79,7 @@ check('nothing clips, even in a crash', Math.max(mix.peak, chaos.peak, up.peak) 
     a.start();
     await a.playSong('up');
     const seen = [a.song.id];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const was = a.song;
       was.s.stop(); // as if the song had reached its end
       for (let k = 0; k < 80 && (!a.song || a.song === was); k++) await new Promise((r) => setTimeout(r, 50));
@@ -79,7 +87,7 @@ check('nothing clips, even in a crash', Math.max(mix.peak, chaos.peak, up.peak) 
     }
     return seen;
   });
-  check('when a song ends the next one starts', list.join() === 'up,back,down,up', list.join(' > '));
+  check('when a song ends the next one starts', list.join() === 'chela,troca,llegaron,frenos,chela', list.join(' > '));
 }
 await browser.close();
 await server.close();

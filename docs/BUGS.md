@@ -6,6 +6,11 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-22 Interrupting somebody before their voice clip had loaded threw an error (v1.4.3).
+- 2026-12-22 People in the back shook without stopping, worse on a fast screen and the longer the page was open (v1.4.2).
+- 2026-12-22 The truck pushed a donkey or a motorcycle along like furniture instead of knocking it over (v1.4).
+- 2026-12-22 Speech bubbles vanished before anyone could read them, and covered each other (v1.4).
+- 2026-12-22 Boulders jammed under the truck (v1.4).
 - 2026-12-22 The results card ran off a 720-pixel screen and hid "Start screen".
 - 2026-12-22 Two riders were both called Dieguito, and two people landed in the same coffee bush.
 - 2026-12-22 "Karla y el bebé is testing gravity."

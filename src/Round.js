@@ -9,14 +9,17 @@ import { Bridges } from './Bridges.js';
 import { Obstacles } from './Obstacles.js';
 import { Weather } from './Weather.js';
 import { scatter } from './Scatter.js';
-import { Banter } from './Banter.js';
+import { Talk } from './Talk.js';
+import { Boarding } from './Boarding.js';
+
+const IDLE = { steer: 0, throttle: 0, handbrake: true };
 
 /**
  * One complete drive: the physics world and everything in it. Knows nothing about the screen,
  * so the same class runs in the browser and in the headless checks (npm run verify).
  */
 export class Round {
-  constructor({ seed, direction = 'up', total, legs, bridges, obstacles, weather, startS } = {}) {
+  constructor({ seed, direction = 'up', total, legs, bridges, obstacles, weather, startS, nun } = {}) {
     this.seed = seed >>> 0;
     this.direction = direction;
     this.dir = direction === 'up' ? 1 : -1;
@@ -59,7 +62,6 @@ export class Round {
     this.truck = new Truck({ world, road: this.road, bus: this.bus, materials: mat, env: this.weather });
     this.group.add(this.truck.mesh.root);
     this.bridges = new Bridges({ world, road: this.road, material: mat.bridge, group: this.group, bus: this.bus });
-    this.obstacles = new Obstacles({ world, road: this.road, dir: this.dir, truck: this.truck, materials: mat, group: this.group, bus: this.bus, seed: this.seed, only: obstacles });
 
     const n = this.road.n;
     this.startS = startS ?? (this.dir > 0 ? 24 : n - 1 - 24);
@@ -68,7 +70,8 @@ export class Round {
     this._placeTruck(this.startS);
 
     const P = CONFIG.passengers;
-    this.passengers = new Passengers({ world, road: this.road, truck: this.truck, materials: mat, group: this.group, bus: this.bus, rng: this.rng, total });
+    this.passengers = new Passengers({ world, road: this.road, truck: this.truck, materials: mat, group: this.group, bus: this.bus, rng: this.rng, total, nun });
+    this.obstacles = new Obstacles({ world, road: this.road, dir: this.dir, truck: this.truck, materials: mat, group: this.group, bus: this.bus, seed: this.seed, only: obstacles, nunAboard: this.passengers.list.some((p) => p.type === 'nun') });
     this.total = this.passengers.total;
     this.target = clamp(this.rng.int(P.TARGET_MIN, P.TARGET_MAX), 1, Math.max(1, this.total - 2));
 
@@ -89,7 +92,7 @@ export class Round {
     this.emptyT = 0;
     this.saved = 0;
     this.bus.on('back', () => this.saved++);
-    this.banter = new Banter(this);
+    this.talk = new Talk(this);
     this.bus.on('land', ({ air }) => (this.maxAir = Math.max(this.maxAir, air)));
   }
 
@@ -129,6 +132,7 @@ export class Round {
         p.body = new CANNON.Body({ mass: 0, material: this.materials.boulder });
         if (p.h) p.body.addShape(new CANNON.Box(new CANNON.Vec3(p.r, p.h / 2, p.r)), new CANNON.Vec3(0, p.h / 2, 0));
         else p.body.addShape(new CANNON.Sphere(p.r));
+        p.body.matter = p.r > 1 ? 'house' : p.h ? 'tree' : 'stone';
         p.body.position.set(p.x, p.y, p.z);
         setFilter(p.body, GROUP.PROP, GROUP.TRUCK | GROUP.RAGDOLL);
       }
@@ -152,11 +156,11 @@ export class Round {
     const { road } = this;
     // animals and carts live at a road position; their bodies are parked elsewhere until the truck is near
     const at = (o) => {
-      const b = o.wreck || (o.kind === 'boulder' || (o.kind === 'log' && !o.still) ? o.body : null);
+      const b = o.wreck || o.loose || (o.kind === 'boulder' || (o.kind === 'log' && !o.still) ? o.body : null);
       if (b) return b.position;
       return o.kind === 'log' ? o : road.pointAt(clamp(o.s, 0, road.n - 1), o.lat);
     };
-    const solid = this.obstacles.items.filter((o) => !['pedestrian', 'rockfall'].includes(o.kind) && !(o.kind === 'moto' && o.mode !== 'crashed'));
+    const solid = this.obstacles.items.filter((o) => !['pedestrian', 'rockfall', 'nun', 'cowman', 'hen', 'rooster', 'iguana'].includes(o.kind) && !(o.kind === 'moto' && o.mode !== 'crashed'));
     for (let k = 0; k < 30; k++) {
       const q = clamp(s - this.dir * k * 2, 12, road.n - 13);
       const p = road.pointAt(q, 0);
@@ -193,9 +197,19 @@ export class Round {
     return clamp((this.s - this.startS) / (this.finishS - this.startS), 0, 1);
   }
 
+  /** Hold the truck while the last few people climb on. */
+  board() {
+    this.boarding = new Boarding(this);
+  }
+
   step(dt, input) {
     const { truck, road } = this;
-    if (!this.started && (Math.abs(input.throttle) > 0.05 || input.handbrake)) this.started = true;
+    if (this.boarding?.active) {
+      if (Math.abs(input.throttle) > 0.05 || input.handbrake) this.boarding.hurry();
+      this.boarding.step(dt);
+      input = IDLE;
+    }
+    if (!this.started && input !== IDLE && (Math.abs(input.throttle) > 0.05 || input.handbrake)) this.started = true;
     if (this.started && !this.finished) this.time += dt;
     this.weather.step(dt);
     this.propT -= dt;
@@ -214,7 +228,7 @@ export class Round {
     this.obstacles.preStep(dt, this.s);
     this.world.step(dt);
     this.passengers.postStep(dt);
-    this.banter.step(dt);
+    this.talk.step(dt);
 
     const b = truck.body;
     const p = road.project(b.position.x, b.position.z);
@@ -248,7 +262,7 @@ export class Round {
       this.needHelp = need;
       this.bus.emit('help', { need });
     }
-    if (this.flipT > 2.6 || this.offT > 4) this.recover();
+    if (this.flipT > 2.6 || this.offT > 2.8) this.recover();
 
     if ((this.s - this.finishS) * this.dir >= 0 && onRoad) this._finish(true);
     else {

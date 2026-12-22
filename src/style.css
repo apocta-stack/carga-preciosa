@@ -11,6 +11,7 @@
   --title: 'Shrikhand', Georgia, serif;
   --body: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --pad: max(18px, env(safe-area-inset-left));
+  --top: max(16px, env(safe-area-inset-top));
 }
 * {
   box-sizing: border-box;
@@ -70,7 +71,7 @@ input:focus-visible {
 }
 .hud-top {
   position: absolute;
-  top: max(16px, env(safe-area-inset-top));
+  top: var(--top);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -128,7 +129,7 @@ input:focus-visible {
 }
 .count {
   position: absolute;
-  top: max(16px, env(safe-area-inset-top));
+  top: var(--top);
   left: var(--pad);
   background: var(--cal);
   color: var(--ink);
@@ -298,7 +299,7 @@ input:focus-visible {
 .tumble {
   position: absolute;
   right: var(--pad);
-  top: max(16px, env(safe-area-inset-top));
+  top: var(--top);
   border: 4px solid var(--cal);
   border-radius: 10px;
   display: flex;
@@ -351,15 +352,35 @@ input:focus-visible {
   padding: 3px 12px 5px;
   font-size: 23px;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+  width: max-content;
+  max-width: min(86vw, 430px);
   will-change: transform;
 }
 .bubble small {
   display: block;
-  font-size: 0.68em;
+  margin-top: 2px;
+  font-size: 0.76em;
   font-weight: 600;
-  line-height: 1.1;
-  color: #6b5f86;
+  line-height: 1.12;
+  color: #5a4f75;
+}
+.bubble.lost::after {
+  display: none;
+}
+.bubble.driver {
+  background: #cdeefb;
+}
+.bubble.driver::after {
+  border-top-color: #cdeefb;
+}
+.bubble.beast {
+  background: #f3dfc0;
+}
+.bubble.beast::after {
+  border-top-color: #f3dfc0;
 }
 .bubble::after {
   content: '';
@@ -711,7 +732,7 @@ kbd {
 }
 .touching .dash {
   bottom: auto;
-  top: 88px;
+  top: calc(var(--top) + 72px);
   width: 132px;
   height: 132px;
 }
@@ -731,7 +752,7 @@ kbd {
   bottom: -68px;
 }
 .touching .tumble {
-  top: 192px;
+  top: calc(var(--top) + 176px);
   right: auto;
   left: var(--pad);
 }
@@ -854,6 +875,17 @@ body:has(#pause:not([hidden])) #toast {
     bottom: -60px;
   }
 }
+@media (min-width: 521px) and (max-width: 760px) and (orientation: portrait) {
+  #touch {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  #touch .t-mid {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+}
 @media (max-width: 520px) and (orientation: portrait) {
   #touch {
     flex-wrap: wrap;
@@ -910,5 +942,68 @@ body:has(#pause:not([hidden])) #toast {
   .bump,
   .pips i.wob {
     animation: none;
+  }
+}
+
+/* phones get touch hints, keyboards get keys */
+.keys.taps,
+.touching .keys:not(.taps) {
+  display: none;
+}
+.touching .keys.taps {
+  display: flex;
+}
+
+/* small tablets and unfolded phones: both hands on the edges, so bigger pedals within reach of the thumbs */
+@media (min-width: 600px) and (min-height: 480px) {
+  .touching .choices {
+    flex: none;
+    width: 400px;
+  }
+  .touching #touch {
+    bottom: max(26px, calc(env(safe-area-inset-bottom) + 10px));
+  }
+  .touching #touch button {
+    min-width: 92px;
+    height: 96px;
+    border-radius: 20px;
+    font-size: 21px;
+  }
+  .touching #touch .t-mid button {
+    min-width: 78px;
+    height: 54px;
+    border-radius: 16px;
+    font-size: 19px;
+  }
+  .touching .help {
+    bottom: 160px;
+  }
+  .touching #toast {
+    top: max(23%, calc(var(--top) + 116px));
+  }
+}
+@media (min-width: 600px) and (min-height: 480px) and (max-width: 1000px) and (orientation: landscape) {
+  .touching h1 {
+    font-size: 84px;
+  }
+  /* beside the title, clear of the truck */
+  .touching .choices {
+    align-self: flex-start;
+    width: 380px;
+    margin-top: 6px;
+  }
+  .touching .title p {
+    font-size: 22px;
+  }
+}
+@media (min-width: 600px) and (max-width: 760px) and (orientation: portrait) {
+  .touching .choices {
+    width: 100%;
+  }
+  .touching .go-main {
+    font-size: 38px;
+  }
+  .touching .help {
+    bottom: 232px;
   }
 }

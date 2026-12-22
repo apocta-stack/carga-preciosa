@@ -103,9 +103,12 @@ export class Effects {
       const wood = surface === GROUP.BRIDGE;
       this.burst({ x: pos.x, y: floorAt(pos.x, pos.z) + 0.1, z: pos.z }, clamp(Math.round(v * 1.6), 3, 14), wood ? '#b98650' : ['#d9a066', '#c68b52', '#e6b980'], { speed: 1.6, up: 1.2, size: 0.26, life: 0.7, g: -0.4, grow: 0.7 });
     });
-    bus.on('impact', ({ v, pos, group }) => {
+    bus.on('impact', ({ v, at: pos, group, body }) => {
       if (v < 2) return;
-      this.burst(pos, clamp(Math.round(v * 2), 4, 18), group === GROUP.PROP ? ['#a39a8b', '#7d756a'] : ['#c98a4b', '#9c5a35'], { speed: 3, up: 2.5, size: 0.14, life: 0.9, floor: floorAt(pos.x, pos.z), spread: 1.6 });
+      const m = body?.matter;
+      if (m === 'tree') this.burst({ x: pos.x, y: pos.y + 2.6, z: pos.z }, clamp(Math.round(v * 3), 8, 34), ['#3f7d43', '#6fa84a', '#8fbf4f'], { speed: 1.6, up: 0.6, size: 0.2, life: 2, g: 2.2, floor: floorAt(pos.x, pos.z), spread: 2.4, flat: 0.3 });
+      const chips = { tree: ['#8a5a31', '#a8743f'], wood: ['#8a5a31', '#c08a4d'], animal: ['#d9a066', '#e6b980'], moto: ['#ffd75e', '#ff9d3a'] }[m];
+      this.burst(pos, clamp(Math.round(v * 2), 4, 18), chips || (group === GROUP.PROP ? ['#a39a8b', '#7d756a'] : ['#c98a4b', '#9c5a35']), { speed: 3, up: 2.5, size: 0.14, life: 0.9, floor: floorAt(pos.x, pos.z), spread: 1.6 });
       if (v > 3.5) this.feathers(7);
     });
     bus.on('land', ({ air }) => {
@@ -116,12 +119,26 @@ export class Effects {
     bus.on('fall', () => this.feathers(3));
     bus.on('rockfall', ({ pos }) => this.burst(pos, 22, ['#c9a27a', '#b08963'], { speed: 3.5, up: 2, size: 0.55, life: 1.4, g: -0.2, grow: 1.4, spread: 5 }));
     bus.on('motocrash', ({ pos }) => this.burst(pos, 16, ['#d9a066', '#888', '#d6362b'], { speed: 3, up: 3, size: 0.2, life: 1 }));
+    const dust = ({ pos, v = 4 }) => this.burst({ x: pos.x, y: floorAt(pos.x, pos.z) + 0.15, z: pos.z }, clamp(Math.round(v * 2.4), 6, 20), ['#d9a066', '#c68b52', '#e6b980'], { speed: 2, up: 1.3, size: 0.34, life: 0.9, g: -0.4, grow: 0.9 });
+    bus.on('flop', dust);
+    bus.on('bowled', dust);
+    bus.on('clank', ({ v, pos }) => {
+      dust({ pos, v: v * 0.6 });
+      this.burst(pos, 5, ['#ffe08a', '#ff9d3a'], { speed: 4, up: 2, size: 0.08, life: 0.35, g: 6 });
+    });
+    bus.on('spill', ({ pos }) => this.burst({ x: pos.x, y: pos.y + 1.6, z: pos.z }, 12, ['#ffd43a', '#7d8a2c'], { speed: 3, up: 3, size: 0.16, life: 1 }));
+    bus.on('animal', ({ kind, how, pos }) => {
+      if (kind === 'hen' && how === 'hit') this.plumes(pos, 12, ['#c65b2e', '#fbf3e2', '#e0a85c']);
+    });
     bus.on('finish', (r) => {
       if (r.win) this.party = 3.2;
     });
     this.party = 0;
   }
 
+  plumes(p, n, colors) {
+    for (let i = 0; i < n; i++) this.spawn(p.x, p.y + 0.4, p.z, (Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.4, (Math.random() - 0.5) * 3, 0.13, 0, 1.9, colors[(Math.random() * colors.length) | 0], { g: 1.3, drag: 1.8, flat: 0.25 });
+  }
   feathers(n) {
     const b = this.round.truck.body;
     const u = this.round.truck.up;

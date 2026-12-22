@@ -1,16 +1,18 @@
 /**
- * The songs are three original norteño tunes: scores in music/songs.mjs, played by the modelled band
- * in music/band.mjs and saved to public/music by `npm run music`. This file also holds the trumpet for
- * the arrival fanfare and the voice behind every yelp.
+ * Four sung rancheras with original words, made for this game with Suno (lyrics and styles in
+ * music/suno-songs.md). Each direction opens with its own song, then plays through the rest. This file
+ * also holds the trumpet for the arrival fanfare and the voice behind every yelp.
  */
-const ORDER = { up: ['up', 'back', 'down'], down: ['down', 'back', 'up'] };
+const ORDER = { up: ['chela', 'troca', 'llegaron', 'frenos'], down: ['frenos', 'llegaron', 'troca', 'chela'] };
+/** The song a drive opens with. */
+export const firstSong = (direction) => (ORDER[direction] || ORDER.up)[0];
 /** What to play after `song` on a drive going `direction`. */
 export const nextSong = (direction, song) => {
   const l = ORDER[direction] || ORDER.up;
   return l[(l.indexOf(song) + 1) % l.length];
 };
 export async function loadSong(ctx, id) {
-  const r = await fetch(`${import.meta.env.BASE_URL}music/${id}.m4a`);
+  const r = await fetch(window.SONGS?.[id] || `${import.meta.env.BASE_URL}music/${id}.mp3`);
   if (!r.ok) throw new Error(`song ${id}: ${r.status}`);
   return ctx.decodeAudioData(await r.arrayBuffer());
 }

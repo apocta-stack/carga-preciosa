@@ -113,6 +113,32 @@ export function installScenes(game, params) {
       begin({ weather: 0, obstacles: {}, startS: r.finishS - r.dir * 22 });
       drive(1.2);
     },
+    meet: () => {
+      // ?scene=meet&what=cows : drive up to one of the things that can turn up on the road
+      const what = params.get('what') ?? 'donkey';
+      begin({ weather: 0, obstacles: { [what]: 1 }, nun: what === 'nun' ? false : undefined });
+      const it = game.round.obstacles.items[0];
+      const s = Math.max(20, it.s - +(params.get('from') ?? 20) * game.round.dir);
+      begin({ weather: 0, obstacles: { [what]: 1 }, startS: s, nun: what === 'nun' ? false : undefined });
+      if (params.has('ram')) {
+        // a driver who sees nothing: aims straight at it
+        const it = game.round.obstacles.items[0];
+        if ('lat' in it) it.lat = +params.get('ram');
+        const blind = Object.create(game.round, { obstacles: { value: { items: [] } }, passengers: { value: { running: [] } } });
+        game.bot = new Autopilot(blind, 0.7);
+        if (what === 'moto') Object.defineProperty(it, 'pick', { get: () => 0.0001, set() {} });
+        api.fast(+(params.get('t') ?? 0.5));
+        game.rig.snap = true;
+      } else drive(+(params.get('t') ?? 2), +(params.get('skill') ?? 0.4));
+    },
+    boarding: () => {
+      begin({ weather: 0, nun: params.has('nun') || undefined });
+      game.round.board();
+      game.board = 1;
+      const n = +(params.get('t') ?? 4) / dt;
+      for (let i = 0; i < n; i++) game.round.step(dt, { steer: 0, throttle: 0, handbrake: false });
+      game.rig.snap = true;
+    },
     cast: () => {
       begin({ weather: 0, obstacles: {}, total: 10 });
     },

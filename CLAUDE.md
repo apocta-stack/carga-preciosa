@@ -7,13 +7,16 @@ Feel brief and the two goals: `docs/DESIGN.md`. Check new work against them.
 - Marcala is always the bottom, Cabañas always the top.
 - The joke is the ride and the driver, never the passengers. Nobody gets hurt.
 - Truckful is a style reference only: never copy its assets, characters, names or levels.
-- Three.js, cannon-es, Vite, Web Audio. No other runtime libraries. All art and sound made in code.
-- No paid tools, no real voices, no imitation of a real artist or song.
+- Three.js, cannon-es, Vite, Web Audio. No other runtime libraries. All art made in code. Songs come from Suno, speech and some effects from ElevenLabs (`docs/ASSETS.md`).
+- No new paid generation without Andrew's yes. No real person's voice, no imitation of a real artist or song.
+- Never "too much" at once: a few surprises per drive, one voice at a time.
+- Never animate with `time * speed` when `speed` changes: add up `dt * speed` instead (the v1.4.2 trembling bug; `scripts/calm.mjs` guards it).
+- This repository is public: no private paths, names of clients, emails or keys in it.
 - Every tunable number lives in `src/config.js`.
 - Check `docs/SCOPE.md` before adding a feature.
 
 ## Commands
-`npm run dev` | `npm run verify` | `npm run verify -- --full` | `npm run balance` | `npm run playtest` | `npm run music`
+`npm run dev` | `npm run verify` | `npm run verify -- --full` | `npm run balance` | `npm run playtest` | `npm run single` (offline file) | `npm run music` (old instrumentals)
 
 ## Working here
 - Never call a change done without the `verification` skill (`.claude/skills/verification`).

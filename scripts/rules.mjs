@@ -16,6 +16,11 @@ const open = async (q = '') => {
   await page.waitForFunction(() => window.__GAME__?.game.mainInfo, null, { timeout: 40000 });
   return page;
 };
+/** Everybody climbs on first; run that part at once so the pedals can be tested. */
+const seated = (p) => p.evaluate(() => {
+  const { round } = window.__GAME__.game;
+  for (let i = 0; i < 3000 && round.boarding?.active; i++) round.step(1 / 120, { steer: 0, throttle: 0, handbrake: false });
+});
 const state = (p) => p.evaluate(() => window.__GAME__.game.state);
 const go = async (p, id) => { await p.click(id); await p.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 40000 }); };
 const finish = (p, n, climbing = 0) => p.evaluate(([n, climbing]) => {
@@ -33,6 +38,7 @@ await page.keyboard.press('Enter');
 await page.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 40000 });
 check('starting with Enter turns sound on', (await page.evaluate(() => window.__GAME__.game.audio.ctx?.state)) === 'running');
 check('the behind-the-menu drive leaves the first tip unused', !(await page.evaluate(() => window.__GAME__.game.ui.taught)));
+await seated(page);
 
 await page.keyboard.down('KeyW');
 await page.waitForTimeout(2200);
@@ -60,6 +66,7 @@ await page.waitForTimeout(700);
 await page.keyboard.press('Space');
 await page.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 40000 }).catch(() => {});
 check('Space then plays again', (await state(page)) === 'driving');
+await seated(page);
 
 const climb = await finish(page, 4, 1);
 check('climbing in at the gate counts', climb.win && climb.aboard === 5, `${climb.aboard} aboard`);
@@ -87,6 +94,8 @@ const twins = await page.evaluate(async () => {
 check('nobody shares a name in 25 truckloads', twins === 0, `${twins} repeats`);
 const other = await open('?seed=8');
 await page.evaluate(() => { const { game } = window.__GAME__; game.save.up = 9; game.persist(); });
+// browsers hand saved data from tab to tab with a short delay
+await other.waitForFunction(() => JSON.parse(localStorage['carga-preciosa.v1']).up === 9, null, { timeout: 5000 }).catch(() => {});
 await other.evaluate(() => window.__GAME__.game.persist());
 check('a second tab cannot erase a best', (await other.evaluate(() => JSON.parse(localStorage['carga-preciosa.v1']).up)) === 9);
 await other.evaluate(() => { const g = window.__GAME__.game; g.frames.length = 0; g.last = performance.now() - 5000; });
