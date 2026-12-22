@@ -23,12 +23,33 @@ const PLACES = [
   'is already at the pulpería.',
 ];
 
+const dialAngle = (kmh) => ((clamp(kmh, 0, 74) / 70) * 270 - 135) * (Math.PI / 180);
+
 export class UI {
   constructor() {
     this.bubbles = [];
     this.root = $('bubbles');
     this.toastT = 0;
     this.last = {};
+    // the speedometer face: 0 to 70 over three quarters of a turn
+    const NS = 'http://www.w3.org/2000/svg';
+    for (let v = 0; v <= 70; v += 5) {
+      const a = dialAngle(v);
+      const big = v % 10 === 0;
+      const at = (r) => [100 + Math.sin(a) * r, 100 - Math.cos(a) * r];
+      const l = document.createElementNS(NS, 'path');
+      l.setAttribute('d', `M${at(88)} L${at(big ? 72 : 80)}`);
+      l.setAttribute('stroke', v >= 55 ? '#ff7a5c' : '#fffbe9');
+      l.setAttribute('stroke-width', big ? 5 : 3);
+      $('ticks').append(l);
+      if (v % 20 || !v) continue;
+      const t = document.createElementNS(NS, 'text');
+      const [x, y] = at(57);
+      t.setAttribute('x', x);
+      t.setAttribute('y', y + 7);
+      t.textContent = v;
+      $('ticks').append(t);
+    }
   }
 
   show(name) {
@@ -155,6 +176,14 @@ export class UI {
       if (p) e.style.setProperty('--c', p.rig.def.color);
     });
     this.set('speed', String(Math.round(r.truck.absSpeed * 3.6)));
+    // an old needle: it swings, it overshoots, it trembles with the engine
+    const goal = dialAngle(r.truck.absSpeed * 3.6);
+    this.nv = (this.nv || 0) + ((goal - (this.na ?? goal)) * 130 - (this.nv || 0) * 13) * Math.min(dt, 0.03);
+    this.na = (this.na ?? goal) + this.nv * Math.min(dt, 0.03);
+    $('needle').setAttribute('transform', `rotate(${((this.na + Math.sin(performance.now() * 0.05) * 0.008 * r.truck.rpm) * 57.296).toFixed(2)} 100 100)`);
+    const e = 0.62 * (1 - clamp(r.truck.rpm, 0.02, 1) * 2);
+    const q = (a) => `${(100 + Math.sin(Math.PI + a) * 80).toFixed(1)} ${(100 - Math.cos(Math.PI + a) * 80).toFixed(1)}`;
+    $('revs').setAttribute('d', `M${q(0.62)} A80 80 0 0 0 ${q(e)}`.replace('A80 80 0 0 0', 'A80 80 0 0 1'));
     const s = r.truck.surface;
     if (this.last.surf !== s) {
       this.last.surf = s;

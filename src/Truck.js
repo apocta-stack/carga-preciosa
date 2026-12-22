@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { CONFIG, SURF, SURFACE_NAMES, GROUP } from './config.js';
 import { clamp, damp, lerp, Model, paint } from './util.js';
+import { toon, glsl } from './toon.js';
 
 /**
  * The pickup. Forward is -Z, right is +X, origin is the centre of mass.
@@ -368,51 +369,72 @@ export class Truck {
 const qb = new THREE.Quaternion();
 
 /* ---------- the model: a tired old pickup, built from code ---------- */
-const BLUE = '#86adc2';
-const BLUE_D = '#6d95ab';
-const WHITE = '#e9e3d2';
-const RUST = '#9c5a35';
-const DARK = '#2b2b2e';
-const CHROME = '#c9ccc9';
-const WOOD = '#a87443';
-const WOOD_D = '#8a5a31';
+const BLUE = '#5dbbd8';
+const BLUE_D = '#479fc6';
+const WHITE = '#fbf3dc';
+const DARK = '#2d2742';
+const CHROME = '#b9cdf0';
+const WOOD = '#d79a5e';
+const WOOD_D = '#a9683f';
+const LAMP = '#fff7c4';
+
+// Forty years of paint: rust eats up from the sills, and the bottom never quite gets washed.
+const truckPaint = toon({
+  vertexColors: true,
+  noise: true,
+  albedo: /* glsl */ `
+    float isPaint = step(0.14, diffuseColor.b) * step(0.2, diffuseColor.g);
+    float n = vn(vec2(vO.z * 5.0 + vO.x * 2.0, vO.y * 9.0)) * 0.62 + vn(vec2(vO.z * 15.0, vO.y * 17.0 + vO.x * 9.0)) * 0.38;
+    float at = 0.6 + vO.y * 0.34;
+    vec3 rust = n > at + 0.09 ? ${glsl('#a5452c')} : ${glsl('#d8713c')};
+    diffuseColor.rgb = mix(diffuseColor.rgb, rust, isPaint * step(at, n));
+    float dirt = step(vO.y + (n - 0.5) * 0.5, -0.02);
+    diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl('#c08a5c')}, dirt * 0.55);
+  `,
+});
 
 export function buildTruckMesh() {
   const root = new THREE.Group();
   const m = new Model();
+  const S = 4; // smoothness of the rounded panels
   // frame
-  m.box(DARK, 1.1, 0.16, 4.6, 0, -0.06, 0);
-  m.box('#3a3a3c', 1.5, 0.14, 0.14, 0, -0.2, -1.58);
-  m.box('#3a3a3c', 1.5, 0.14, 0.14, 0, -0.2, 1.4);
-  // hood and nose
-  m.rbox(BLUE, 1.78, 0.52, 1.2, 0.12, 0, 0.2, -1.93);
-  m.rbox(BLUE_D, 1.2, 0.1, 1.02, 0.05, 0, 0.47, -1.9);
-  m.rbox(WHITE, 1.62, 0.3, 0.1, 0.04, 0, 0.2, -2.53); // grille panel
-  for (let i = -3; i <= 3; i++) m.box(DARK, 0.09, 0.2, 0.05, i * 0.13, 0.2, -2.58);
-  m.cyl('#fff3c4', 0.13, 0.13, 0.08, -0.65, 0.2, -2.57, Math.PI / 2);
-  m.cyl('#fff3c4', 0.13, 0.13, 0.08, 0.65, 0.2, -2.57, Math.PI / 2);
-  m.cyl(CHROME, 0.16, 0.16, 0.05, -0.65, 0.2, -2.55, Math.PI / 2);
-  m.cyl(CHROME, 0.16, 0.16, 0.05, 0.65, 0.2, -2.55, Math.PI / 2);
-  // bumper, slightly bent
-  m.rbox(CHROME, 1.94, 0.17, 0.14, 0.05, 0, -0.1, -2.62, 0, 0, 0.025);
-  // front fenders
+  m.box(DARK, 1.1, 0.16, 4.5, 0, -0.06, 0);
+  m.box(DARK, 1.5, 0.14, 0.14, 0, -0.2, -1.58);
+  m.box(DARK, 1.5, 0.14, 0.14, 0, -0.2, 1.4);
+  // long round nose between two fat fenders
+  m.rbox(BLUE, 1.2, 0.62, 1.42, 0.26, 0, 0.27, -1.9, 0.03, 0, 0, S);
+  m.sphere(BLUE, 1, 0, 0.4, -1.85, [0.5, 0.24, 0.72], 20);
+  m.rbox(BLUE_D, 0.07, 0.05, 1.3, 0.02, 0, 0.635, -1.85, 0.03);
   for (const s of [-1, 1]) {
-    m.rbox(s < 0 ? BLUE : WHITE, 0.24, 0.2, 1.1, 0.08, s * 0.86, 0.36, -1.62);
-    m.box(RUST, 0.02, 0.1, 0.34, s * 0.985, 0.31, -1.9);
+    for (let i = 0; i < 4; i++) m.box(DARK, 0.02, 0.035, 0.24, s * 0.605, 0.44 - i * 0.07, -1.62 + i * 0.02, 0.1); // louvres
+    const f = s < 0 ? BLUE : WHITE; // one fender came off a different truck
+    m.sphere(f, 1, s * 0.76, 0.12, -1.66, [0.25, 0.37, 0.74], 22);
+    m.sphere(f, 1, s * 0.74, 0.2, -2.08, [0.22, 0.24, 0.4], 18);
+    m.cyl(CHROME, 0.175, 0.15, 0.1, s * 0.73, 0.27, -2.43, Math.PI / 2, 0, 0, 20);
+    m.sphere(LAMP, 0.15, s * 0.73, 0.27, -2.45, [1, 1, 0.55], 16);
+    m.rbox(BLUE_D, 0.3, 0.07, 1.35, 0.03, s * 0.86, -0.18, -0.55); // running board
   }
-  // cab
-  m.rbox(BLUE, 1.8, 0.62, 1.2, 0.1, 0, 0.27, -0.87);
-  m.rbox(WHITE, 1.66, 0.12, 1.12, 0.06, 0, 1.14, -0.83); // roof
+  // grille: five bars, one missing
+  m.rbox(DARK, 1.0, 0.44, 0.1, 0.05, 0, 0.12, -2.56);
+  for (const y of [-0.05, 0.05, 0.25]) m.rbox(CHROME, 0.98, 0.055, 0.1, 0.02, 0, y, -2.6);
+  m.rbox(CHROME, 0.5, 0.055, 0.1, 0.02, -0.24, 0.15, -2.6);
+  m.rbox(CHROME, 1.9, 0.2, 0.16, 0.07, 0, -0.17, -2.66, 0, 0, 0.03, S);
+  // cab with a round roof
+  m.rbox(BLUE, 1.74, 0.66, 1.24, 0.17, 0, 0.27, -0.87, 0, 0, 0, S);
+  m.rbox(WHITE, 1.62, 0.24, 1.18, 0.11, 0, 1.12, -0.83, 0, 0, 0, S);
+  m.rbox(BLUE, 1.6, 0.16, 1.14, 0.07, 0, 1.02, -0.83, 0, 0, 0, S);
   for (const s of [-1, 1]) {
-    m.box(BLUE, 0.07, 0.58, 0.08, s * 0.76, 0.84, -1.34, 0.22);
-    m.box(BLUE, 0.07, 0.54, 0.1, s * 0.77, 0.84, -0.34);
-    // mismatched passenger door
-    m.rbox(s > 0 ? '#c7b27c' : BLUE_D, 0.05, 0.54, 0.84, 0.02, s * 0.9, 0.28, -0.84);
-    m.box(CHROME, 0.05, 0.04, 0.16, s * 0.94, 0.4, -0.56);
-    m.box(DARK, 0.18, 0.16, 0.06, s * 1.04, 0.68, -1.3); // mirrors
-    m.box(DARK, 0.2, 0.03, 0.03, s * 0.94, 0.6, -1.3);
+    m.rbox(BLUE, 0.1, 0.62, 0.1, 0.03, s * 0.75, 0.8, -1.36, 0.22);
+    m.rbox(BLUE, 0.1, 0.56, 0.16, 0.04, s * 0.76, 0.8, -0.34);
+    m.rbox(s > 0 ? '#ffce5c' : BLUE_D, 0.05, 0.5, 0.82, 0.02, s * 0.868, 0.3, -0.86); // the yellow door is a replacement
+    for (const z of [-1.28, -0.44]) m.box(DARK, 0.02, 0.5, 0.018, s * 0.886, 0.3, z);
+    m.box(DARK, 0.02, 0.018, 0.84, s * 0.886, 0.06, -0.86);
+    m.rbox(CHROME, 0.05, 0.04, 0.17, 0.01, s * 0.91, 0.42, -0.58);
+    m.rbox(CHROME, 0.05, 0.2, 0.15, 0.02, s * 1.06, 0.72, -1.3);
+    m.box(DARK, 0.22, 0.03, 0.03, s * 0.95, 0.62, -1.3);
   }
-  m.box(BLUE, 1.52, 0.06, 0.08, 0, 0.6, -1.44);
+  m.box(BLUE, 0.05, 0.56, 0.06, 0, 0.84, -1.37, 0.22); // split windscreen
+  m.box(BLUE, 1.52, 0.07, 0.1, 0, 0.6, -1.44);
   // seat, driver silhouette is a separate mesh
   m.box('#7a4b38', 1.4, 0.5, 0.16, 0, 0.62, -0.42);
   // bed
@@ -420,12 +442,10 @@ export function buildTruckMesh() {
   for (let i = -4; i <= 4; i++) m.box(i % 2 ? WOOD : WOOD_D, 0.17, 0.03, 2.5, i * 0.185, BED.floor + 0.005, 1.01);
   for (const s of [-1, 1]) {
     m.rbox(BLUE, 0.1, 0.34, 2.62, 0.03, s * 0.92, BED.floor + 0.13, 1.01);
-    m.box(RUST, 0.02, 0.09, 0.5, s * 0.975, BED.floor + 0.02, 0.3);
-    m.box(RUST, 0.02, 0.06, 0.3, s * 0.975, BED.floor + 0.06, 1.9);
     for (const z of [-0.18, 0.6, 1.4, 2.2]) m.box(WOOD_D, 0.07, 0.5, 0.08, s * 0.92, BED.floor + 0.27, z);
     m.box(WOOD, 0.045, 0.12, 2.56, s * 0.93, BED.floor + 0.44, 1.01, 0.008 * s);
     // rear wheel arch
-    m.rbox(BLUE, 0.14, 0.12, 1.0, 0.05, s * 0.95, 0.24, 1.4);
+    m.sphere(BLUE, 1, s * 0.93, 0.02, 1.4, [0.17, 0.42, 0.66], 22);
     m.box(DARK, 0.3, 0.32, 0.03, s * 0.82, -0.16, 1.98); // mud flaps
   }
   m.box(BLUE, 1.86, 0.36, 0.08, 0, BED.floor + 0.13, 2.32); // tailgate
@@ -434,11 +454,11 @@ export function buildTruckMesh() {
   m.box('#b3261e', 0.14, 0.14, 0.04, 0.84, 0.12, 2.37);
   m.rbox(CHROME, 1.8, 0.12, 0.1, 0.04, 0, -0.1, 2.42, 0, 0, -0.03);
   m.cyl('#555', 0.045, 0.045, 0.5, 0.6, -0.22, 2.3, Math.PI / 2);
-  const body = m.mesh();
+  const body = m.mesh(truckPaint);
   root.add(body);
 
   // glass
-  const glass = new THREE.MeshStandardMaterial({ color: '#bfe0e6', roughness: 0.15, transparent: true, opacity: 0.5 });
+  const glass = toon({ color: '#5fe3e6', transparent: true, opacity: 0.55, side: THREE.DoubleSide, bands: [-0.9, 0.2] });
   glass.userData.own = true;
   const wind = new THREE.Mesh(new THREE.PlaneGeometry(1.46, 0.52), glass);
   wind.position.set(0, 0.85, -1.36);
@@ -481,16 +501,16 @@ export function buildTruckMesh() {
   // wheels
   const wheels = [];
   const wm = new Model();
-  wm.cyl('#26262a', WHEEL_R, WHEEL_R, 0.27, 0, 0, 0, 0, 0, Math.PI / 2, 22);
+  wm.cyl('#352e4a', WHEEL_R, WHEEL_R, 0.27, 0, 0, 0, 0, 0, Math.PI / 2, 22);
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * Math.PI * 2;
-    wm.box('#1c1c1f', 0.28, 0.05, 0.09, 0, Math.sin(a) * WHEEL_R, Math.cos(a) * WHEEL_R, -a);
+    wm.box('#262038', 0.28, 0.05, 0.09, 0, Math.sin(a) * WHEEL_R, Math.cos(a) * WHEEL_R, -a);
   }
   wm.cyl(CHROME, 0.21, 0.21, 0.285, 0, 0, 0, 0, 0, Math.PI / 2, 16);
-  wm.cyl('#b3472e', 0.09, 0.09, 0.3, 0, 0, 0, 0, 0, Math.PI / 2, 10);
+  wm.cyl('#e8f0ff', 0.09, 0.09, 0.3, 0, 0, 0, 0, 0, Math.PI / 2, 10);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
-    wm.box('#5b5b5e', 0.29, 0.05, 0.05, 0, Math.sin(a) * 0.15, Math.cos(a) * 0.15);
+    wm.box('#7f93c4', 0.29, 0.05, 0.05, 0, Math.sin(a) * 0.15, Math.cos(a) * 0.15);
   }
   const geo = wm.geometry();
   for (let i = 0; i < 4; i++) {
@@ -503,7 +523,7 @@ export function buildTruckMesh() {
   }
 
   if (typeof document !== 'undefined') {
-    root.add(signPlane('CARGA PRECIOSA', 1.6, 0.27, '#a8281f', null, 0, BED.floor + 0.14, 2.365, 0, 'Shrikhand'));
+    root.add(signPlane('CARGA PRECIOSA', 1.6, 0.27, '#a8281f', null, 0, BED.floor + 0.14, 2.372, 0, 'Shrikhand'));
     const top = signPlane('Dios es mi copiloto', 1.4, 0.13, '#f7e9b8', null, 0, 1.055, -1.405, Math.PI, 'Shrikhand');
     root.add(top);
   }
@@ -534,7 +554,7 @@ export function signPlane(text, w, h, color, bg, x, y, z, ry = 0, font = 'Barlow
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  const mat = new THREE.MeshStandardMaterial({ map: t, transparent: !bg, roughness: 0.8 });
+  const mat = toon({ map: t, transparent: !bg, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   mat.userData.own = true;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   m.position.set(x, y, z);

@@ -9,7 +9,12 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true, args:
 for (const j of jobs) {
   const [q, out, wait = '900', w = '1280', h = '720'] = j.split('|');
   const page = await browser.newPage({ viewport: { width: +w, height: +h } });
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(q, m.type(), m.text().slice(0, 300)));
+  const seen = new Set();
+  page.on('console', (m) => {
+    const t = m.text().slice(0, 500);
+    if (['error', 'warning'].includes(m.type()) && !seen.has(t)) console.log(q, m.type(), t);
+    seen.add(t);
+  });
   page.on('pageerror', (e) => console.log(q, 'PAGEERROR', e.stack.slice(0, 600)));
   await page.goto(base + q);
   try {

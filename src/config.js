@@ -51,14 +51,14 @@ export const CONFIG = {
   // grip = friction coefficient, drag = N per (m/s) per wheel, bump = metres of small-scale roughness
   surfaces: {
 // Rule: no road is ever paved. Every surface is earth, mud, natural stone or planks, so no grey bases.
-    dirt: { label: 'Dry dirt', grip: 0.74, drag: 14, bump: 0.018, color: '#c99665' },
-    mud: { label: 'Deep mud', grip: 0.36, drag: 165, bump: 0.02, color: '#78533a' },
-    rock: { label: 'Loose rock', grip: 0.6, drag: 28, bump: 0.05, color: '#bd946b' },
-    wetrock: { label: 'Wet rock', grip: 0.45, drag: 16, bump: 0.035, color: '#8a6247' },
-    plank: { label: 'Planks (?)', grip: 0.66, drag: 10, bump: 0.012, color: '#a98158' },
-    grass: { label: 'Off the road!', grip: 0.52, drag: 60, bump: 0.05, color: '#95a765' },
-    packed: { label: 'Packed dirt', grip: 0.8, drag: 8, bump: 0.012, color: '#d3ab7a' },
-    mudhole: { label: 'MUD HOLE', grip: 0.32, drag: 330, bump: 0.03, color: '#573a28' },
+    dirt: { label: 'Dry dirt', grip: 0.74, drag: 14, bump: 0.018, color: '#eab171' },
+    mud: { label: 'Deep mud', grip: 0.36, drag: 165, bump: 0.02, color: '#99603a' },
+    rock: { label: 'Loose rock', grip: 0.6, drag: 28, bump: 0.05, color: '#e3b27a' },
+    wetrock: { label: 'Wet rock', grip: 0.45, drag: 16, bump: 0.035, color: '#c07f50' },
+    plank: { label: 'Planks (?)', grip: 0.66, drag: 10, bump: 0.012, color: '#c98f58' },
+    grass: { label: 'Off the road!', grip: 0.52, drag: 60, bump: 0.05, color: '#79ca52' },
+    packed: { label: 'Packed dirt', grip: 0.8, drag: 8, bump: 0.012, color: '#f3c485' },
+    mudhole: { label: 'MUD HOLE', grip: 0.32, drag: 330, bump: 0.03, color: '#5a301d' },
   },
 
   weather: {
@@ -67,7 +67,7 @@ export const CONFIG = {
     FIRST_RAIN_MIN: 14,
     FIRST_RAIN_MAX: 40,
     SPIKE_CHANCE: 0.55,
-    FOG_CLEAR: 0.0034,
+    FOG_CLEAR: 0.0019,
     FOG_STORM: 0.0105,
   },
 

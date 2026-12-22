@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SURF, GROUP } from './config.js';
 import { Vec3 } from 'cannon-es';
 import { clamp, lerp } from './util.js';
+import { toon } from './toon.js';
 
 /** Dust, mud, chips, feathers and rain. Everything is pooled: nothing is allocated while driving. */
 const MAX = 520;
@@ -15,7 +17,7 @@ const AX = new THREE.Vector3(0.6, 0.6, 0.53).normalize();
 export class Effects {
   constructor(scene) {
     const geo = new THREE.IcosahedronGeometry(0.5, 1);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true });
+    const mat = toon({ flatShading: true });
     this.puffs = new THREE.InstancedMesh(geo, mat, MAX);
     this.puffs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.puffs.frustumCulled = false;
@@ -25,11 +27,10 @@ export class Effects {
     this.next = 0;
     scene.add(this.puffs);
     // dust and smoke: same pool, drawn soft and see-through so they never hide the bed
-    this.soft = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 2), new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.5, depthWrite: false }), MAX);
-    this.soft.material.onBeforeCompile = (sh) => {
-      // fade towards the rim so a cloud reads as a cloud, not as balls
-      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= pow(clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.2);\n#include <opaque_fragment>');
-    };
+    // dust: solid little paper clouds that pop up and shrink away
+    const lump = [];
+    for (const [x, y, z, r] of [[0, 0, 0, 0.36], [0.3, 0.06, 0.1, 0.25], [-0.26, 0.02, 0.18, 0.27], [0.02, 0.22, -0.16, 0.26], [-0.08, -0.04, -0.3, 0.22]]) lump.push(new THREE.IcosahedronGeometry(r, 1).translate(x, y, z));
+    this.soft = new THREE.InstancedMesh(mergeGeometries(lump), toon({ bands: [-0.35, 0.15] }), MAX);
     this.soft.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.soft.frustumCulled = false;
     this.soft.setColorAt(0, C.set('#fff'));
@@ -148,7 +149,7 @@ export class Effects {
             const back = 1 + w.slip * 4;
             this.spawn(c.x, c.y + 0.12, c.z, bv.x * 0.25 - t.fwd.x * back + (Math.random() - 0.5) * 2.2, 1.6 + Math.random() * 2 + w.slip * 2.4, bv.z * 0.25 - t.fwd.z * back + (Math.random() - 0.5) * 2.2, 0.1 + Math.random() * 0.13, 0, 0.8, Math.random() < 0.5 ? '#4b2c17' : '#6d4527', { g: 9.8, drag: 0.3, floor: c.y });
           } else if (!muddy && s !== SURF.plank && s !== SURF.wetrock && sp > 2.5 && Math.random() < (0.045 * sp * 0.5 + w.slip * 0.5) * (1 - wet)) {
-            this.spawn(c.x, c.y + 0.1, c.z, bv.x * 0.12 + (Math.random() - 0.5), 0.5 + Math.random() * 0.6, bv.z * 0.12 + (Math.random() - 0.5), 0.3 + Math.random() * 0.3, 1.7, 0.95, s === SURF.grass ? '#b9b070' : s === SURF.rock ? '#d9bd94' : '#dcab74', { g: -0.4, drag: 2 });
+            this.spawn(c.x, c.y + 0.1, c.z, bv.x * 0.12 + (Math.random() - 0.5), 0.5 + Math.random() * 0.6, bv.z * 0.12 + (Math.random() - 0.5), 0.16 + Math.random() * 0.2, 0.75, 0.8, s === SURF.grass ? '#d8e08a' : s === SURF.rock ? '#ffe2b4' : '#ffd79c', { g: -0.4, drag: 2 });
           } else if (wet > 0.4 && sp > 3 && Math.random() < 0.12) {
             this.spawn(c.x, c.y + 0.1, c.z, (Math.random() - 0.5) * 2, 1.4 + Math.random(), (Math.random() - 0.5) * 2, 0.08, 0, 0.45, '#c4dbe2', { g: 9.8, floor: c.y });
           }
@@ -156,7 +157,7 @@ export class Effects {
         // tired exhaust
         if (Math.random() < 0.12 + Math.max(0, t.throttle) * 0.25) {
           const q = t.body.pointToWorldFrame(EX, EO);
-          this.spawn(q.x, q.y, q.z, bv.x * 0.6 - t.fwd.x * 1.2, 0.5 + Math.random() * 0.4, bv.z * 0.6 - t.fwd.z * 1.2, 0.12, 0.8, 0.7, '#5c5753', { g: -0.6, drag: 1.4 });
+          this.spawn(q.x, q.y, q.z, bv.x * 0.6 - t.fwd.x * 1.2, 0.5 + Math.random() * 0.4, bv.z * 0.6 - t.fwd.z * 1.2, 0.08, 0.36, 0.6, '#b7a9c4', { g: -0.6, drag: 1.4 });
         }
         if (this.party > 0) {
           this.party -= 1 / 60;

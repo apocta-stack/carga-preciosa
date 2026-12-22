@@ -5,7 +5,7 @@ import { Rng, fbm, clamp } from './util.js';
 export function scatter(road) {
   const rng = new Rng(road.seed + 555);
   const { x0, x1, z0, z1 } = road.bounds;
-  const out = { pine: [], broad: [], banana: [], coffee: [], bush: [], agave: [], tuft: [], rock: [], flower: [], fence: [], houses: [], solids: [] };
+  const out = { pine: [], broad: [], banana: [], coffee: [], bush: [], agave: [], tuft: [], straw: [], pole: [], rock: [], flower: [], fence: [], houses: [], solids: [] };
   const n = road.n;
   const townA = { x: road.px[24], z: road.pz[24] };
   const townB = { x: road.px[n - 25], z: road.pz[n - 25] };
@@ -50,19 +50,19 @@ export function scatter(road) {
         out.rock.push(it);
         if (q.d > 2) out.solids.push({ x, y: y + 0.1, z, r: 0.5 * it.s });
       } else if (roll < 0.52) out.flower.push(it);
-      else out.tuft.push(it);
+      else (fbm(x * 0.026, z * 0.026, road.seed + 3, 2) > 0.08 ? out.straw : out.tuft).push(it);
     }
   }
 
   // long grass in clumps, thickest along the verges the truck actually passes
-  for (let k = 0; k < 3400; k++) {
+  for (let k = 0; k < 6500; k++) {
     const i = rng.int(2, n - 3);
-    const lat = rng.sign() * (road.hw[i] + 0.5 + rng.next() ** 1.8 * 20);
+    const lat = rng.sign() * (road.hw[i] + 0.5 + rng.next() ** 2.2 * 17);
     const p = road.pointAt(i + rng.next(), lat);
     if (p.x < x0 + 1 || p.x > x1 - 1 || p.z < z0 + 1 || p.z > z1 - 1) continue;
     const q = road.project(p.x, p.z);
     if (Math.abs(q.lat) < road.hw[clamp(Math.round(q.s), 0, n - 1)] + 0.45) continue;
-    out.tuft.push({ x: p.x, y: road.heightAt(p.x, p.z), z: p.z, r: rng.range(0, 6.3), s: rng.range(0.8, 1.7) });
+    (fbm(p.x * 0.026, p.z * 0.026, road.seed + 3, 2) > 0.08 ? out.straw : out.tuft).push({ x: p.x, y: road.heightAt(p.x, p.z), z: p.z, r: rng.range(0, 6.3), s: rng.range(0.8, 1.7) });
   }
 
   // coffee rows on a couple of slopes: this is coffee country
@@ -83,7 +83,7 @@ export function scatter(road) {
   }
 
   // stick-and-wire fences on the outside of some stretches
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < 11; k++) {
     const from = rng.int(CONFIG.road.TOWN_RUN + 12, n - CONFIG.road.TOWN_RUN - 40);
     const side = rng.sign();
     let last = null;
@@ -102,6 +102,26 @@ export function scatter(road) {
       out.fence.push(post);
       last = post;
     }
+  }
+
+  // telephone poles: one line, mostly on the outside of the road, giving up at each bridge
+  let last = null;
+  let side = rng.sign();
+  for (let s = CONFIG.road.TOWN_RUN + 4; s < n - CONFIG.road.TOWN_RUN - 4; s += 25) {
+    let q = null;
+    for (const sd of [side, -side]) {
+      const p = road.pointAt(s, sd * (road.hw[s] + 2.4));
+      if (!ravine(p.x, p.z) && info(p.x, p.z).d > 2 && p.x > x0 + 2 && p.x < x1 - 2) {
+        q = { x: p.x, y: road.heightAt(p.x, p.z), z: p.z, yaw: p.heading, tx: rng.range(-0.05, 0.05), tz: rng.range(-0.06, 0.06) };
+        side = sd;
+        break;
+      }
+    }
+    if (!q) continue;
+    q.prev = last && Math.hypot(last.x - q.x, last.z - q.z) < 40 ? last : null;
+    out.pole.push(q);
+    out.solids.push({ x: q.x, y: q.y - 0.3, z: q.z, r: 0.14, h: 6 });
+    last = q;
   }
 
   // towns: two rows of houses facing the street, a church at the closed end

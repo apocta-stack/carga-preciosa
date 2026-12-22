@@ -14,7 +14,7 @@
 
     <div id="hud" hidden>
       <div class="hud-top">
-        <div class="dest" id="dest"><span id="destArrow">→</span> <span id="destName">Cabañas</span></div>
+        <div class="dest" id="dest"><span><span id="destArrow">→</span> <span id="destName">Cabañas</span></span></div>
         <div class="route" aria-hidden="true">
           <span id="routeA"></span>
           <div class="bar"><i id="routeFill"></i><b id="routeTruck"></b></div>
@@ -27,6 +27,18 @@
         <div class="pips" id="pips"></div>
       </div>
       <div class="dash">
+        <svg class="dial" viewBox="0 0 200 200" aria-hidden="true">
+          <defs>
+            <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.25" fill="#17324a" opacity=".55" /></pattern>
+          </defs>
+          <circle cx="100" cy="100" r="93" fill="#24475c" opacity=".62" />
+          <circle cx="100" cy="100" r="93" fill="url(#dots)" />
+          <circle cx="100" cy="100" r="93" fill="none" stroke="#fffbe9" stroke-width="5" />
+          <g id="ticks"></g>
+          <path id="revs" fill="none" stroke="#ffd657" stroke-width="5" stroke-linecap="round" d="" />
+          <g id="needle"><path d="M97 116 L98.6 27 h2.8 L103 116 z" fill="#ff5a3c" /></g>
+          <circle cx="100" cy="100" r="9" fill="#ff5a3c" stroke="#fffbe9" stroke-width="4" />
+        </svg>
         <div class="speed"><b id="speed">0</b><span>km/h</span></div>
         <div class="surface" id="surface"><i></i><span>Dry dirt</span></div>
         <div class="rain" id="rain" hidden>Rain</div>

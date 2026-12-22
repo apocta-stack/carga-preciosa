@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toon, look } from './toon.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -119,12 +120,16 @@ export class Model {
   }
   add(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) {
     let g = geo.index ? geo.toNonIndexed() : geo.clone();
-    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && !(k === 'color' && color === null)) g.deleteAttribute(k);
     g.morphAttributes = {};
     if (Array.isArray(s)) _s.set(s[0], s[1], s[2]);
     else _s.setScalar(s);
     _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s);
     g.applyMatrix4(_m);
+    if (color === null) {
+      this.parts.push(g); // already painted
+      return this;
+    }
     const n = g.attributes.position.count;
     const col = new Float32Array(n * 3);
     _c.set(color);
@@ -140,8 +145,8 @@ export class Model {
   box(color, w, h, d, x, y, z, rx, ry, rz) {
     return this.add(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz);
   }
-  rbox(color, w, h, d, r, x, y, z, rx, ry, rz) {
-    return this.add(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), color, x, y, z, rx, ry, rz);
+  rbox(color, w, h, d, r, x, y, z, rx, ry, rz, seg = 2) {
+    return this.add(new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), color, x, y, z, rx, ry, rz);
   }
   sphere(color, r, x, y, z, s = 1, seg = 14) {
     return this.add(new THREE.SphereGeometry(r, seg, Math.ceil(seg * 0.7)), color, x, y, z, 0, 0, 0, s);
@@ -159,7 +164,7 @@ export class Model {
     return mergeGeometries(this.parts, false);
   }
   /** Low-poly look: flat facets, painted dark and cool at the foot, light and warm at the crown. */
-  faceted(low = 0.62, high = 1.16) {
+  faceted(low = 0.84, high = 1.08) {
     const g = this.geometry();
     g.deleteAttribute('normal');
     g.computeVertexNormals();
@@ -182,35 +187,10 @@ export class Model {
   }
 }
 
-export const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
-
+export const paint = toon({ vertexColors: true });
 // Scenery between the camera and the truck dissolves so the bed is never hidden.
-export const seeThrough = { uTruck: { value: new THREE.Vector3(0, 0, -10) } };
-export const sceneryPaint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
-export function addSeeThrough(mat) {
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTruck = seeThrough.uTruck;
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uTruck;')
-      .replace(
-        '#include <clipping_planes_fragment>',
-        `#include <clipping_planes_fragment>
-        {
-          vec3 vp = -vViewPosition;
-          if (vp.z > uTruck.z + 1.2) {
-            vec2 a = vp.xy / -vp.z;
-            vec2 b = uTruck.xy / -uTruck.z;
-            float d = length(a - b);
-            float keep = smoothstep(0.075, 0.155, d);
-            float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-            if (n >= keep) discard;
-          }
-        }`,
-      );
-  };
-  return mat;
-}
-addSeeThrough(sceneryPaint);
+export const sceneryPaint = toon({ vertexColors: true, see: true });
+export const seeThrough = look;
 
 export function disposeTree(root) {
   root.traverse((o) => {
