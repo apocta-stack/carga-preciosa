@@ -30,6 +30,7 @@ export class GameLoop {
     r.shadowMap.type = THREE.BasicShadowMap;
     r.toneMapping = THREE.NoToneMapping; // colours reach the screen exactly as chosen
     this.print = new Print(r);
+    this.setPrint(this.save.print ?? true);
     r.autoClear = false;
     r.info.autoReset = false;
     this.scene = new THREE.Scene();
@@ -73,6 +74,11 @@ export class GameLoop {
     });
   }
 
+  /** Paper grain and slightly misprinted colours, or a clean picture. */
+  setPrint(on) {
+    this.print.mat.uniforms.amount.value = on ? 1 : 0;
+  }
+
   /* ---------- saved scores and settings ---------- */
   _load() {
     try {
@@ -110,11 +116,8 @@ export class GameLoop {
 
   /* ---------- rounds ---------- */
   _build(opts) {
-    if (this.round) {
-      this.scene.remove(this.round.group, this.world.group);
-      this.world.dispose();
-      disposeTree(this.round.group);
-    }
+    const old = this.round && { round: this.round, world: this.world };
+    if (old) this.scene.remove(old.round.group, old.world.group);
     const t0 = performance.now();
     this.round = new Round(opts);
     const t1 = performance.now();
@@ -145,6 +148,11 @@ export class GameLoop {
     this.round.time = 0;
     this._draw(0);
     this.renderer.compile(this.scene, this.camera);
+    // only now: the new world shares the old one's shaders, so they never have to be rebuilt
+    if (old) {
+      old.world.dispose();
+      disposeTree(old.round.group);
+    }
   }
 
   /** The title screen: a careless bot drives behind the menu. */
@@ -152,6 +160,7 @@ export class GameLoop {
     this.state = 'title';
     this.input.driving = false;
     this._build({ seed: 4242 + this.save.runs * 13, direction: 'up', startS: 62, weather: 0, obstacles: { donkey: 2, pedestrian: 5 }, ...opts });
+    this.round.passengers.faceFront();
     this.bot = new Autopilot(this.round, 0.93);
     this.ui.attach(this.round);
     this.ui.hud(false);
@@ -183,7 +192,7 @@ export class GameLoop {
         this.input.take();
         this.last = performance.now();
         this.state = 'driving';
-        this.ui.toast(direction === 'up' ? 'All the way up to Cabañas' : 'All the way down to Marcala', 2.2);
+        this.ui.toast(`${this.round.total} in the back. Get at least ${this.round.target} to ${direction === 'up' ? 'Cabañas' : 'Marcala'}`, 3.4);
       }),
     );
   }
@@ -256,7 +265,7 @@ export class GameLoop {
     this._draw(this.state === 'paused' ? 0 : dt);
     this.audio.update(this.round, this.camera, this.state === 'driving' || this.state === 'ended');
     this.ui.update(this.state === 'paused' ? 0 : dt, this.camera, this.w, this.h);
-    if (this.state === 'driving') this.ui.help(this.round.needHelp, this.round.truck.up.y < 0.35);
+    if (this.state === 'driving') this.ui.help(this.round.needHelp, this.round.truck.up.y < 0.35, this.input.padActive);
     if (this.state === 'ended') {
       this.endT += dt;
       if (this.endT > (this.round.result.arrived ? 1.7 : 2.6) && !this.endShown) {
@@ -269,6 +278,9 @@ export class GameLoop {
   }
 
   _action(a) {
+    if (a === 'next' || a === 'prev') return this.ui.move(a === 'next' ? 1 : -1);
+    // a button that has the focus wins (gamepad A does what Enter does)
+    if (a === 'confirm' && this.ui.press()) return;
     if (a === 'mute') {
       this.audio.setMuted(!this.audio.muted);
       this.ui.toast(this.audio.muted ? 'Sound off' : 'Sound on', 1.1);
@@ -323,6 +335,12 @@ export class GameLoop {
     this.world.update(this.time, round.weather.wetness, round.s);
     const title = this.state === 'title';
     this.rig.update(dt, this.alpha, title ? { orbit: 2.2 + Math.sin(this.time * 0.13) * 0.4, close: 0.3, low: 1, tall: this.w < this.h } : { close: this.state === 'ended' ? 0.45 : 0, orbit: this.state === 'ended' ? Math.min(0.6, this.endT * 0.12) : 0 });
+    // the title camera sits low in the trees: skip whatever is right against the lens
+    const near = title ? 5 : 0.5;
+    if (camera.near !== near) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
     camera.updateMatrixWorld();
     // a hen has opinions about bumps
     const hen = t.mesh.hen;

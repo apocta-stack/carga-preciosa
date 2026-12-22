@@ -225,10 +225,24 @@ export class UI {
     }
   }
 
-  help(on, flipped) {
+  /** Gamepad: step through the buttons of whatever screen is open. */
+  move(d) {
+    const all = [...document.querySelectorAll('.screen:not([hidden]) button')].filter((b) => b.offsetParent);
+    if (!all.length) return;
+    const i = all.indexOf(document.activeElement);
+    all[i < 0 ? 0 : (i + d + all.length) % all.length].focus({ focusVisible: true });
+  }
+  press() {
+    const b = document.activeElement;
+    if (b?.tagName !== 'BUTTON' || !b.offsetParent || !b.closest('.screen')) return false;
+    b.click();
+    return true;
+  }
+
+  help(on, flipped, pad) {
     const h = $('help');
     h.hidden = !on;
-    if (on) h.innerHTML = matchMedia('(pointer: coarse)').matches ? 'Stuck? Tap <b>Rescue</b>' : `${flipped ? 'Upside down. ' : 'Stuck? '}<kbd>R</kbd> back on the road`;
+    if (on) h.innerHTML = matchMedia('(pointer: coarse)').matches ? 'Stuck? Tap <b>Rescue</b>' : `${flipped ? 'Upside down. ' : 'Stuck? '}<kbd>${pad ? 'Y' : 'R'}</kbd> back on the road`;
   }
 
   end(res, round, isBest) {

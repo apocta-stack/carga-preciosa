@@ -43,6 +43,12 @@ async function boot() {
     game.save.lessShake = e.target.checked;
     game.persist();
   };
+  $('optPrint').checked = game.save.print ?? true;
+  $('optPrint').onchange = (e) => {
+    game.save.print = e.target.checked;
+    game.setPrint(e.target.checked);
+    game.persist();
+  };
   if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1) {
     document.body.classList.add('touching');
     input.bindTouch($('touch'));

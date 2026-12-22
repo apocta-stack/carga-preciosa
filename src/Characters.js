@@ -173,7 +173,7 @@ const strawHat = (tone, band) => (m, r) => {
   m.cyl(band, r * 1.0, r * 1.05, r * 0.16, 0, r * 0.12, 0, 0, 0, 0, 18);
 };
 const cap = (c1, c2) => (m, r) => {
-  m.sphere(c1, r * 1.04, 0, -r * 0.22, 0, [1, 0.95, 1.02], 14);
+  m.sphere(c1, r * 1.05, 0, r * 0.12, 0, [1, 0.62, 1.03], 14); // flat enough to read as a hat once it flies off
   m.rbox(c2, r * 1.2, r * 0.1, r * 0.95, 0.01, 0, -r * 0.12, r * 1.15, 0.12);
   m.sphere(c2, r * 0.12, 0, r * 0.76, 0);
 };
@@ -215,7 +215,7 @@ const LOOKS = {
     pants: '#39506b',
     shoes: '#f1f1ee',
     hair: shortHair('#1d1512'),
-    hat: cap('#22262e', '#e34a3a'),
+    hat: cap('#e8452f', '#fff3d6'),
     torso: (T, s) => T.box('#f6f0e2', 0.24 * s, 0.09 * s, 0.02 * s, 0, 0.08 * s, 0.135 * s),
   }),
   girl: () => ({

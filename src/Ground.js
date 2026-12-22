@@ -81,16 +81,15 @@ vec3 road(vec2 p, float px, float lat, float e, vec4 kind){
   c = mix(c, pebble, stone);
   // mud keeps a few wet glints
   c = mix(c, ${glsl('#d9b48a')}, mud * near * step(s.y, 0.13) * step(abs(fract(p.y * 2.3 + p.x) - 0.5), 0.1) * step(s.w, 0.34));
-  // after rain the low patches hold sky
   // rain gathers in round shallow puddles with a dark wet edge
   vec4 pc = cells(p * vec2(0.62, 0.8) + 5.0);
   float rim = pc.w + (vn(p * 2.2 + 9.0) - 0.5) * 0.24;
-  float some = step(pc.y, uWet * 0.42) * (1.0 - town) * near * step(0.25, uWet);
+  float some = step(pc.y, uWet * 0.3) * (1.0 - town) * near * step(0.25, uWet);
   float full = 0.16 + 0.2 * uWet;
-  c *= mix(vec3(1.0), vec3(0.74, 0.7, 0.72), uWet);
+  c *= mix(vec3(1.0), vec3(1.0, 0.7, 0.5), uWet); // wet earth goes dark and red, never grey
   c = mix(c, c * vec3(0.72, 0.68, 0.74), some * step(rim, full + 0.06));
-  c = mix(c, ${glsl('#86b9bd')}, some * step(rim, full));
-  c = mix(c, ${glsl('#c9ebe2')}, some * step(rim, full) * step(abs(fract(p.y * 1.3 + p.x * 0.5) - 0.5), 0.05));
+  c = mix(c, ${glsl('#d08a45')}, some * step(rim, full));
+  c = mix(c, ${glsl('#f1e6c4')}, some * step(rim, full) * step(abs(fract(p.y * 1.3 + p.x * 0.5) - 0.5), 0.05));
   return c;
 }
 `;

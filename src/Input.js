@@ -62,7 +62,7 @@ export class Input {
         e.preventDefault();
         el.setPointerCapture?.(e.pointerId);
         el.classList.add('on');
-        if (['horn', 'recover'].includes(k)) this.queue.push(k);
+        if (['horn', 'recover', 'pause'].includes(k)) this.queue.push(k);
         else this.touch.add(k);
       };
       const off = () => {
@@ -109,6 +109,13 @@ export class Input {
         }
         this.padPrev[i] = now;
       };
+      // off the road, the same stick and pad move between buttons
+      const nav = this.driving ? 0 : p.buttons[13]?.pressed || p.buttons[15]?.pressed || p.axes[1] > 0.6 || p.axes[0] > 0.6 ? 1 : p.buttons[12]?.pressed || p.buttons[14]?.pressed || p.axes[1] < -0.6 || p.axes[0] < -0.6 ? -1 : 0;
+      if (nav && nav !== this.padNav) {
+        this.queue.push(nav > 0 ? 'next' : 'prev');
+        this.padActive = true;
+      }
+      this.padNav = nav;
       press(0, 'confirm');
       press(1, 'horn');
       press(3, 'recover');

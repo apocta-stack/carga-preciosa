@@ -53,7 +53,7 @@
 
     <div id="touch" hidden>
       <div class="t-left"><button data-key="left" aria-label="Steer left">◀</button><button data-key="right" aria-label="Steer right">▶</button></div>
-      <div class="t-mid"><button data-key="horn" aria-label="Horn">Horn</button><button data-key="recover" aria-label="Back on the road">Rescue</button></div>
+      <div class="t-mid"><button data-key="pause" aria-label="Pause">Pause</button><button data-key="horn" aria-label="Horn">Horn</button><button data-key="recover" aria-label="Back on the road">Rescue</button></div>
       <div class="t-right"><button data-key="brake" aria-label="Handbrake">Hand­brake</button><button data-key="down" aria-label="Brake">Brake</button><button data-key="up" aria-label="Gas">Gas</button></div>
     </div>
 
@@ -65,12 +65,12 @@
       <div class="choices">
         <button class="go up" id="goUp">
           <span class="go-main">Drive to Cabañas</span>
-          <span class="go-sub">Uphill from Marcala</span>
+          <span class="go-sub">Uphill, mostly mud</span>
           <span class="go-best" id="bestUp"></span>
         </button>
         <button class="go down" id="goDown">
           <span class="go-main">Drive to Marcala</span>
-          <span class="go-sub">Downhill from Cabañas. Good luck.</span>
+          <span class="go-sub">Downhill. Good luck.</span>
           <span class="go-best" id="bestDown"></span>
         </button>
         <div class="keys">
@@ -93,6 +93,7 @@
         <label class="opt"><span>Music</span><input type="range" id="volMusic" min="0" max="1" step="0.05" /></label>
         <label class="opt"><span>Sounds</span><input type="range" id="volSfx" min="0" max="1" step="0.05" /></label>
         <label class="opt"><span>Less camera shake</span><input type="checkbox" id="optShake" /></label>
+        <label class="opt"><span>Printed-paper look</span><input type="checkbox" id="optPrint" /></label>
       </div>
     </div>
 

@@ -294,6 +294,14 @@ export class Passengers {
     p.prevV = null;
   }
 
+  /** Turn round for the title screen, where the camera is in front. */
+  faceFront() {
+    for (const p of this.list) {
+      p.face = Math.PI + clamp(p.face, -0.6, 0.6);
+      this._seat(p);
+    }
+  }
+
   /** The truck was picked up and put back on the road. */
   reseat() {
     for (const p of this.list) {
