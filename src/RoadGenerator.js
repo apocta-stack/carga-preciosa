@@ -243,7 +243,7 @@ export class RoadGenerator {
       prev = t;
       i = to;
     }
-    for (let k = 0; k < n; k++) if (this.kind[k] === 't') this.surf[k] = SURF.cobble;
+    for (let k = 0; k < n; k++) if (this.kind[k] === 't') this.surf[k] = SURF.packed;
     // streams keep the rock around bridges wet
     for (const b of this.bridges) {
       for (let k = -14; k <= 14; k++) if (Math.abs(k) > b.len / 2) this.surf[b.s + k] = SURF.wetrock;
@@ -441,8 +441,7 @@ export class RoadGenerator {
     const i = clamp(Math.floor(s), 0, this.n - 2);
     const y = lerp(this.py[i], this.py[i + 1], clamp(s - i, 0, 1));
     const t = this.surf[i];
-    if (t === SURF.cobble) return y;
-    const amp = t === SURF.rock ? 0.14 : t === SURF.mud ? 0.12 : t === SURF.wetrock ? 0.09 : 0.075;
+    const amp = t === SURF.packed ? 0.03 : t === SURF.rock ? 0.14 : t === SURF.mud ? 0.12 : t === SURF.wetrock ? 0.09 : 0.075;
     let quiet = 1;
     for (const b of this.bridges) quiet = Math.min(quiet, smooth(b.len / 2 + 1, b.len / 2 + 7, Math.abs(s - b.s)));
     return y + quiet * amp * noise2(s * 0.27, lat * 0.45 + 40, this.seed + 77) - quiet * 0.012 * lat * lat * 0.4;

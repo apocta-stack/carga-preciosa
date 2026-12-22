@@ -48,13 +48,14 @@ export const CONFIG = {
 
   // grip = friction coefficient, drag = N per (m/s) per wheel, bump = metres of small-scale roughness
   surfaces: {
+// Rule: no road is ever paved. Every surface is earth, mud, natural stone or planks, so no grey bases.
     dirt: { label: 'Dry dirt', grip: 0.92, drag: 14, bump: 0.018, color: '#c98a4b' },
     mud: { label: 'Deep mud', grip: 0.46, drag: 165, bump: 0.02, color: '#6d4527' },
-    rock: { label: 'Loose rock', grip: 0.68, drag: 28, bump: 0.05, color: '#a89a86' },
-    wetrock: { label: 'Wet rock', grip: 0.52, drag: 16, bump: 0.035, color: '#7d8a92' },
+    rock: { label: 'Loose rock', grip: 0.68, drag: 28, bump: 0.05, color: '#b98552' },
+    wetrock: { label: 'Wet rock', grip: 0.52, drag: 16, bump: 0.035, color: '#80512f' },
     plank: { label: 'Planks (?)', grip: 0.78, drag: 10, bump: 0.012, color: '#a7753f' },
     grass: { label: 'Off the road!', grip: 0.62, drag: 60, bump: 0.05, color: '#7da84a' },
-    cobble: { label: 'Town street', grip: 0.95, drag: 8, bump: 0.012, color: '#c9b48f' },
+    packed: { label: 'Packed dirt', grip: 0.95, drag: 8, bump: 0.012, color: '#d3a066' },
     mudhole: { label: 'MUD HOLE', grip: 0.42, drag: 330, bump: 0.03, color: '#4a2d18' },
   },
 
@@ -132,8 +133,8 @@ export const CONFIG = {
   },
 
   camera: {
-    DISTANCE: 12.5,
-    HEIGHT: 10.2,
+    DISTANCE: 13.2,
+    HEIGHT: 9.3,
     LOOK_AHEAD: 3.2,
     FOV: 42,
     YAW_LAG: 2.1,
@@ -141,7 +142,7 @@ export const CONFIG = {
   },
 };
 
-export const SURFACE_NAMES = ['dirt', 'mud', 'rock', 'wetrock', 'plank', 'grass', 'cobble', 'mudhole'];
+export const SURFACE_NAMES = ['dirt', 'mud', 'rock', 'wetrock', 'plank', 'grass', 'packed', 'mudhole'];
 export const SURF = Object.fromEntries(SURFACE_NAMES.map((n, i) => [n, i]));
 
 export const GROUP = { GROUND: 1, TRUCK: 2, RIDER: 4, RAGDOLL: 8, PROP: 16, BRIDGE: 32, DEBRIS: 64 };

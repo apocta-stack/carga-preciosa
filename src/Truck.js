@@ -112,7 +112,7 @@ export class Truck {
     this.up = new CANNON.Vec3(0, 1, 0);
     this.fwd = new CANNON.Vec3(0, 0, -1);
     this.right = new CANNON.Vec3(1, 0, 0);
-    this.surface = SURF.cobble;
+    this.surface = SURF.packed;
     this.rpm = 0;
     this.time = 0;
     this.airTime = 0;

@@ -19,7 +19,7 @@ const GRASS_HIGH = rgb('#5d9a4c');
 const GRASS_DRY = rgb('#c2b455');
 const EARTH = rgb('#b9713f');
 const EARTH_DARK = rgb('#8f5230');
-const ROCKY = rgb('#9c9283');
+const ROCKY = rgb('#a88a68');
 
 export class World {
   constructor(round) {
@@ -187,10 +187,9 @@ export class World {
     strip((i) => -hw(i) - 0.55, (i) => hw(i) + 0.55, (i) => (inRavine(i) ? null : css(mix(smoothCol[i], EARTH_DARK, 0.35), 0.75)), 0.35, 1);
     strip((i) => -hw(i) - 0.05, (i) => hw(i) + 0.05, (i) => (inRavine(i) ? null : css(smoothCol[i])), 0.25, 2);
     // light crown, dark wheel tracks
-    const town = (i) => r.surf[i] === SURF.cobble;
-    strip(() => -0.42, () => 0.42, (i) => (town(i) || inRavine(i) ? null : css(mix(smoothCol[i], [255, 226, 170], 0.3), 0.55)), 0.2, 3);
+    strip(() => -0.42, () => 0.42, (i) => (inRavine(i) ? null : css(mix(smoothCol[i], [255, 226, 170], 0.3), 0.55)), 0.2, 3);
     for (const sd of [-1, 1]) {
-      strip(() => sd * 0.85 - 0.3, () => sd * 0.85 + 0.3, (i) => (town(i) || inRavine(i) ? null : css(mix(smoothCol[i], [52, 28, 14], 0.36), r.surf[i] === SURF.mud ? 0.85 : 0.5)), 0.22, 3);
+      strip(() => sd * 0.85 - 0.3, () => sd * 0.85 + 0.3, (i) => (inRavine(i) ? null : css(mix(smoothCol[i], [52, 28, 14], 0.36), r.surf[i] === SURF.mud ? 0.85 : 0.5)), 0.22, 3);
       strip(() => sd * 0.85 - 0.12, () => sd * 0.85 + 0.12, (i) => (r.surf[i] === SURF.mud && !inRavine(i) ? 'rgba(45,24,12,0.55)' : null), 0.22, 3);
     }
     // a few tufts that survive in the middle
@@ -208,12 +207,13 @@ export class World {
     for (let i = 0; i < n; i++) {
       if (inRavine(i)) continue;
       const t = r.surf[i];
-      const count = t === SURF.cobble ? 0 : t === SURF.rock ? 26 : t === SURF.wetrock ? 20 : t === SURF.mud ? 13 : 11;
+      const stony = t === SURF.rock || t === SURF.wetrock;
+      const count = t === SURF.packed ? 14 : stony ? 12 : t === SURF.mud ? 13 : 11;
       for (let q = 0; q < count; q++) {
         const p = r.pointAt(i + rng.next(), rng.range(-1, 1) * (hw(i) + 0.2));
         const s = rng.range(0.04, t === SURF.mud ? 0.42 : 0.17);
-        if (t === SURF.rock) g.fillStyle = rng.pick(['#c4b8a4', '#8b7f6e', '#d6ccb8', '#6f6558']);
-        else if (t === SURF.wetrock) g.fillStyle = rng.pick(['#9fb0b8', '#5c6870', '#b8c7cd', '#4d585f']);
+        if (t === SURF.rock) g.fillStyle = rng.pick(['#d6a873', '#9a6a40', '#c9965f', '#8a5a36']);
+        else if (t === SURF.wetrock) g.fillStyle = rng.pick(['#5f3a21', '#9a6841', '#6d4427', '#4f2f1b']);
         else if (t === SURF.mud) g.fillStyle = rng.pick(['#4b2c17', '#5d381f', '#7d5230', '#3e2412']);
         else g.fillStyle = rng.pick(['#e2ac6b', '#a86c36', '#b87f47', '#d99c58']);
         g.globalAlpha = rng.range(0.3, 0.85);
@@ -221,15 +221,19 @@ export class World {
         g.ellipse(p.x, p.z, s, s * rng.range(0.5, 0.95), rng.range(0, 3), 0, 6.3);
         g.fill();
       }
-      if (t === SURF.cobble) {
-        g.globalAlpha = 0.8;
-        for (let lat = -hw(i); lat < hw(i); lat += 0.42) {
-          for (const o of [0, 0.5]) {
-            const p = r.pointAt(i + o, lat + (o ? 0.21 : 0) + rng.range(-0.04, 0.04));
-            const v = rng.range(-22, 18);
-            g.fillStyle = css([201 + v, 180 + v, 143 + v]);
+      // natural stones half buried in the earth: separate, angular, never a slab
+      if (stony) {
+        const tones = t === SURF.rock ? ['#cbb394', '#b79a78', '#dcc8a8', '#a08262'] : ['#8f7660', '#a48a70', '#77604c'];
+        for (let q = 0; q < (t === SURF.rock ? 7 : 5); q++) {
+          const p = r.pointAt(i + rng.next(), rng.range(-1, 1) * (hw(i) + 0.3));
+          const s = rng.range(0.07, 0.27);
+          const a0 = rng.range(0, 6.3);
+          const pts = Array.from({ length: 6 }, (_, e) => [a0 + (e / 6) * 6.283, s * rng.range(0.65, 1.1)]);
+          for (const [dx, col, al] of [[0.05, '#4f2f1b', 0.55], [0, rng.pick(tones), 0.95]]) {
+            g.globalAlpha = al;
+            g.fillStyle = col;
             g.beginPath();
-            g.ellipse(p.x, p.z, 0.18, 0.2, 0, 0, 6.3);
+            for (const [an, rr] of pts) g.lineTo(p.x + dx + Math.cos(an) * rr, p.z + dx + Math.sin(an) * rr * 0.8);
             g.fill();
           }
         }
@@ -411,9 +415,9 @@ export class World {
 
   _stones() {
     const g = new Model();
-    g.add(new THREE.IcosahedronGeometry(1, 1), '#b0a492', 0, 0, 0);
+    g.add(new THREE.IcosahedronGeometry(1, 0), '#c4ab8c', 0, 0, 0);
     const wet = new Model();
-    wet.add(new THREE.IcosahedronGeometry(1, 1), '#7d8b93', 0, 0, 0);
+    wet.add(new THREE.IcosahedronGeometry(1, 0), '#86705d', 0, 0, 0);
     const conv = (st) => ({ x: st.x, y: st.y, z: st.z, r: st.rot, s: st.r, sx: st.r, sz: st.r * 0.85, sy: st.h * 1.15 });
     this._instances(g.geometry(), this.road.stones.filter((s) => !s.wet).map(conv), { sink: 0 });
     this._instances(wet.geometry(), this.road.stones.filter((s) => s.wet).map(conv), { sink: 0 });
@@ -421,15 +425,28 @@ export class World {
 
   _streams() {
     const r = this.road;
-    this.water = new THREE.MeshStandardMaterial({ color: '#58a9bd', roughness: 0.18, transparent: true, opacity: 0.86 });
+    this.water = new THREE.MeshStandardMaterial({ color: '#2f7f93', roughness: 0.35, transparent: true, opacity: 0.88 });
     this.water.userData.own = true;
     for (const b of r.bridges) {
       const c = r.pointAt(b.s, 0);
       const geo = new THREE.PlaneGeometry(34, 5.2, 20, 1);
-      geo.rotateX(-Math.PI / 2);
+      // the water follows the gully floor downhill instead of lying flat across it
+      const gp = geo.attributes.position;
+      for (let i = 0; i < gp.count; i++) {
+        const u = gp.getX(i);
+        const v = gp.getY(i);
+        const mx = c.x - c.hz * u;
+        const mz = c.z + c.hx * u;
+        const wide = v * (0.85 + 0.15 * Math.sin(u * 0.9 + c.x));
+        gp.setXYZ(i, mx + c.hx * wide, r.heightAt(mx, mz) + 0.42, mz + c.hz * wide);
+      }
+      geo.computeVertexNormals();
+      if (geo.attributes.normal.getY(0) < 0) {
+        const ix = geo.index.array;
+        for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]];
+        geo.computeVertexNormals();
+      }
       const m = new THREE.Mesh(geo, this.water);
-      m.position.set(c.x, r.heightAt(c.x, c.z) + 0.55, c.z);
-      m.rotation.y = c.heading;
       m.receiveShadow = true;
       this.group.add(m);
       const rocks = [];
@@ -578,7 +595,7 @@ export class World {
     g.color.setRGB(k, k * 0.985, k * 0.97);
     g.roughness = 0.96 - wet * 0.42;
     this.puddle.opacity = 0.55 + wet * 0.35;
-    this.water.color.setHSL(0.53 - wet * 0.42, 0.42, 0.52 - wet * 0.14);
+    this.water.color.setHSL(0.52 - wet * 0.43, 0.5, 0.33 - wet * 0.05);
     for (const c of this.crowd) {
       const near = Math.abs(c.s - truckS) < 75;
       c.rig.root.visible = near;

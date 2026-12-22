@@ -10,7 +10,7 @@ import { Model, paint } from './util.js';
  */
 export const PARTS = ['torso', 'head', 'armUL', 'armLL', 'armUR', 'armLR', 'legUL', 'legLL', 'legUR', 'legLR'];
 
-const SKIN = ['#8d5a3a', '#a06a45', '#b57b52', '#7c4c30'];
+const SKIN = ['#e3b087', '#d59b6c', '#c78a5b', '#b87a4f', '#a4673f'];
 
 // scale = height, head = extra head size, grip = how well they hold on
 export const CAST = {

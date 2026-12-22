@@ -95,7 +95,7 @@ export class UI {
   }
 
   say(text, where, life = 1.4, yell = false) {
-    if (this.bubbles.length > 7) this.bubbles.shift().el.remove();
+    if (this.bubbles.length > 3) this.bubbles.shift().el.remove();
     const el = document.createElement('div');
     el.className = yell ? 'bubble yell' : 'bubble';
     el.textContent = text;
@@ -129,7 +129,7 @@ export class UI {
         continue;
       }
       const x = clamp((V.x * 0.5 + 0.5) * w, b.w / 2 + 8, w - b.w / 2 - 8);
-      let y = clamp((-V.y * 0.5 + 0.5) * h - b.h - 8, 90, h - 120);
+      let y = clamp((-V.y * 0.5 + 0.5) * h - b.h - 8, 90, h - 230);
       for (const o of placed) if (Math.abs(o.x - x) < (o.w + b.w) / 2 && Math.abs(o.y - y) < b.h) y = o.y - b.h - 3;
       placed.push({ x, y, w: b.w });
       const pop = Math.min(1, b.t * 9);

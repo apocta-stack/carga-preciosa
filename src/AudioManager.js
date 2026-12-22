@@ -485,7 +485,7 @@ export class AudioManager {
     const sp = tr.absSpeed;
     const g = tr.grounded ? 1 : 0;
     const s = tr.surface;
-    const rough = { [SURF.rock]: 1, [SURF.wetrock]: 0.65, [SURF.dirt]: 0.55, [SURF.cobble]: 0.5, [SURF.grass]: 0.5, [SURF.plank]: 0.15 }[s] ?? 0.12;
+    const rough = { [SURF.rock]: 1, [SURF.wetrock]: 0.65, [SURF.dirt]: 0.55, [SURF.packed]: 0.5, [SURF.grass]: 0.5, [SURF.plank]: 0.15 }[s] ?? 0.12;
     set(this.gravel.g.gain, g * clamp(sp / 13, 0, 1) * rough * 0.33);
     set(this.gravel.b.frequency, 500 + sp * 55);
     const muddy = s === SURF.mud || s === SURF.mudhole;

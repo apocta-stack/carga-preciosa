@@ -260,6 +260,7 @@ input:focus-visible {
 }
 .help {
   position: absolute;
+  z-index: 3;
   left: 50%;
   bottom: 118px;
   transform: translateX(-50%);
@@ -304,7 +305,7 @@ input:focus-visible {
 }
 .bubble.yell {
   background: var(--maiz);
-  font-size: 31px;
+  font-size: 28px;
 }
 .bubble.yell::after {
   border-top-color: var(--maiz);
