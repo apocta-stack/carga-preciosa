@@ -65,8 +65,17 @@ input:focus-visible {
   box-shadow: 0 0 0 11px var(--maiz);
 }
 .opt:focus-within:has(:focus-visible) {
+  position: relative;
+  z-index: 0;
+}
+.opt:focus-within:has(:focus-visible)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1px -14px;
   background: var(--maiz);
-  box-shadow: 0 0 0 5px var(--maiz), 0 0 0 9px var(--ink);
+  border: 4px solid var(--ink);
+  border-radius: 2px;
 }
 .opt :focus-visible {
   outline: none;
@@ -77,9 +86,8 @@ input:focus-visible {
   outline: none;
   box-shadow: none;
 }
-.touching .opt:focus-within {
-  background: none;
-  box-shadow: none;
+.touching .opt::before {
+  display: none;
 }
 
 /* ---------- HUD ---------- */
@@ -100,7 +108,7 @@ input:focus-visible {
   gap: 22px;
 }
 .dest {
-  --cut: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%);
+  --cut: polygon(0 0, calc(100% - 24px) 0, 100% 50%, calc(100% - 24px) 100%, 0 100%);
   position: relative;
   padding: 4px;
   font-family: var(--title);
@@ -174,14 +182,28 @@ input:focus-visible {
   position: absolute;
   top: var(--top);
   left: var(--pad);
-  background: var(--cal);
+  --paper: var(--cal);
   color: var(--ink);
   padding: 10px 24px 14px;
   min-width: 212px;
   transform: rotate(-1.2deg);
+}
+/* the punched paper and, under it, its shadow */
+.count::before,
+.count::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--paper);
   mask:
     radial-gradient(circle at 0 7px, #0000 4.5px, #000 5px) 0 0 / 51% 14px repeat-y,
     radial-gradient(circle at 100% 7px, #0000 4.5px, #000 5px) 100% 0 / 51% 14px repeat-y;
+}
+.count::after {
+  z-index: -2;
+  background: var(--lila);
+  transform: translate(4px, 5px);
 }
 .count-num {
   display: flex;
@@ -203,7 +225,7 @@ input:focus-visible {
   color: #17734a;
 }
 .count.short {
-  background: var(--bad);
+  --paper: var(--bad);
   color: var(--cal);
 }
 /* the scheduled service, also on its way */
@@ -289,6 +311,9 @@ input:focus-visible {
   fill: var(--cal);
   font: 700 22px var(--body);
   text-anchor: middle;
+  paint-order: stroke; /* readable with the needle behind them */
+  stroke: #24475c;
+  stroke-width: 4px;
 }
 .speed {
   position: absolute;
@@ -396,6 +421,7 @@ input:focus-visible {
   top: 0;
   --paper: #fffdf6;
   background: var(--paper);
+  box-shadow: 3px 4px 0 var(--lila);
   color: var(--ink);
   border-radius: 14px;
   padding: 3px 12px 5px;
@@ -697,6 +723,7 @@ kbd {
 .side {
   align-items: center;
   justify-content: flex-end;
+  filter: drop-shadow(6px 7px 0 var(--lila));
   padding: max(16px, env(safe-area-inset-top)) max(clamp(16px, 5vw, 80px), env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   pointer-events: none;
 }
@@ -745,6 +772,22 @@ kbd {
 }
 .btn:hover {
   filter: brightness(1.06);
+}
+/* room for the ring around the chosen one */
+.on-pad .row {
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+.on-pad .btn {
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+.on-pad .btn.quiet {
+  padding-inline: 4px;
+}
+.on-pad .stamp {
+  top: 10px;
+  right: 20px;
 }
 .on-pad .btn:focus-visible {
   transform: scale(1.05);
@@ -814,17 +857,20 @@ kbd {
 }
 .opt input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%, #ffb08f 0 4px, #0000 4.6px), radial-gradient(circle at 47% 45%, var(--teja) 0 12.6px, var(--teja-dark) 13.2px);
+  box-sizing: border-box;
+  width: 20px;
+  height: 34px;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: linear-gradient(#c8402f 0 58%, var(--teja-dark) 58%);
 }
 .opt input[type='range']::-moz-range-thumb {
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%, #ffb08f 0 4px, #0000 4.6px), radial-gradient(circle at 47% 45%, var(--teja) 0 12.6px, var(--teja-dark) 13.2px);
+  box-sizing: border-box;
+  width: 20px;
+  height: 34px;
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  background: linear-gradient(#c8402f 0 58%, var(--teja-dark) 58%);
 }
 /* and the choices are ticked by hand, not always inside the box */
 .opt input[type='checkbox'] {
@@ -878,6 +924,11 @@ kbd {
 }
 .ticket-top {
   color: var(--tierra);
+}
+.card .ticket-en {
+  margin-top: 0;
+  color: var(--tierra);
+  font-size: 18px;
 }
 .stars {
   display: grid;
@@ -1094,7 +1145,7 @@ kbd {
   transform: scale(0.88);
 }
 .way {
-  filter: drop-shadow(3px 4px 0 #5a4690);
+  filter: drop-shadow(4px 5px 0 var(--lila));
 }
 .wheel.left .l,
 .wheel.right .r {
@@ -1403,8 +1454,9 @@ body:has(#pause:not([hidden])) #toast {
     padding-inline: 0;
   }
   .stamp {
-    top: 14px;
-    font-size: 16px;
+    top: 8px;
+    font-size: 15px;
+    transform: rotate(-6deg);
   }
   #pause .card {
     display: grid;
@@ -1494,10 +1546,12 @@ body:has(#pause:not([hidden])) #toast {
   .ticket {
     padding: 16px 26px 0;
   }
+  /* leaning the other way, it stays clear of the end of the headline */
   .stamp {
-    top: 13px;
+    top: 9px;
     right: 18px;
-    font-size: 16px;
+    font-size: 15px;
+    transform: rotate(-6deg);
   }
   .side h2 {
     font-size: 32px;
@@ -1579,6 +1633,9 @@ body:has(#pause:not([hidden])) #toast {
   }
 }
 @media (min-width: 600px) and (min-height: 480px) and (max-width: 1000px) and (orientation: landscape) {
+  .small {
+    padding-right: 26px;
+  }
   .touching h1 {
     font-size: 84px;
   }

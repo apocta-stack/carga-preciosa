@@ -32,9 +32,9 @@
           <circle cx="100" cy="102" r="98" fill="#8a7da6" />
           <circle cx="100" cy="99" r="97" fill="#b9aecb" />
           <circle cx="100" cy="100" r="90" fill="#24475c" />
+          <g id="needle"><path d="M97 116 L98.6 27 h2.8 L103 116 z" fill="#ff5a3c" /></g>
           <g id="ticks"></g>
           <path id="revs" fill="none" stroke="#ffd657" stroke-width="5" stroke-linecap="round" d="" />
-          <g id="needle"><path d="M97 116 L98.6 27 h2.8 L103 116 z" fill="#ff5a3c" /></g>
           <circle cx="100" cy="100" r="9" fill="#ff5a3c" stroke="#fffbe9" stroke-width="4" />
         </svg>
         <div class="speed"><b id="speed">0</b><span>km/h</span></div>
@@ -63,7 +63,7 @@
           <g class="hub">
             <circle r="38" fill="#a8322c" />
             <circle r="36" cx="-1" cy="-3" fill="#ee5b3a" />
-            <path d="M-19 -4 h13 q11 0 20 -11 v24 q-9 -11 -20 -11 h-13z M-15 -4 v11 h8 v-9z" fill="#fffbe9" />
+            <path d="M-20 -5 h14 q11 -1 20 -11 v26 q-9 -10 -20 -11 h-14z M-15 -1 h9 v10 h-9z" fill="#fffbe9" />
             <path d="M19 -10 l6 -4 M20 -3 h7 M19 4 l6 4" stroke="#ffd657" stroke-width="3" stroke-linecap="round" />
           </g>
           <g class="way l"><path d="M-46 -112 A121 121 0 0 0 -110 -50" /><path d="M-122 -66 L-112 -44 L-94 -58z" /></g>
@@ -113,13 +113,13 @@
       </div>
       <div class="choices">
         <button class="go up" id="goUp">
-          <svg viewBox="0 0 400 88" preserveAspectRatio="none" aria-hidden="true"><path class="shade" d="M13 17 L369 11 L404 50 L371 92 L10 88z" /><path class="ring" d="M6 9 L362 3 L396 42 L364 84 L3 80z" /><path d="M6 9 L362 3 L396 42 L364 84 L3 80z" fill="#c8402f" /><path d="M4 50 L390 48 L364 84 L3 80z" fill="#a8322c" /><path d="M30 21 h46 M96 18 h12 M210 74 h60 M286 73 h10" class="worn" /><path d="M6 9 L362 3 L396 42 L364 84 L3 80z" class="edge" /><path d="M20 20 h0 M19 69 h0 M352 14 h0 M354 74 h0" class="nails" /></svg>
+          <svg viewBox="0 0 400 88" preserveAspectRatio="none" aria-hidden="true"><path class="shade" d="M13 17 L369 11 L404 50 L371 92 L10 88z" /><path class="ring" d="M6 9 L362 3 L396 42 L364 84 L3 80z" /><path d="M6 9 L362 3 L396 42 L364 84 L3 80z" fill="#c8402f" /><path d="M4 50 L390 48 L364 84 L3 80z" fill="#a8322c" /><path d="M210 74 h60 M286 73 h10" class="worn" /><path d="M6 9 L362 3 L396 42 L364 84 L3 80z" class="edge" /><path d="M20 20 h0 M19 69 h0 M352 14 h0 M354 74 h0" class="nails" /></svg>
           <span class="go-main">Drive to Cabañas</span>
           <span class="go-sub">Uphill, mostly mud</span>
           <span class="go-best" id="bestUp"></span>
         </button>
         <button class="go down" id="goDown">
-          <svg viewBox="0 0 400 88" preserveAspectRatio="none" aria-hidden="true"><path class="shade" d="M45 12 L402 17 L404 90 L42 93 L11 52z" /><path class="ring" d="M38 4 L395 9 L397 82 L35 85 L4 44z" /><path d="M38 4 L395 9 L397 82 L35 85 L4 44z" fill="#17748f" /><path d="M9 51 L396 49 L397 82 L35 85z" fill="#125b72" /><path d="M120 17 h52 M190 18 h10 M60 74 h44 M320 72 h40" class="worn" /><path d="M38 4 L395 9 L397 82 L35 85 L4 44z" class="edge" /><path d="M384 20 h0 M385 72 h0 M49 15 h0 M47 74 h0" class="nails" /></svg>
+          <svg viewBox="0 0 400 88" preserveAspectRatio="none" aria-hidden="true"><path class="shade" d="M45 12 L402 17 L404 90 L42 93 L11 52z" /><path class="ring" d="M38 4 L395 9 L397 82 L35 85 L4 44z" /><path d="M38 4 L395 9 L397 82 L35 85 L4 44z" fill="#17748f" /><path d="M9 51 L396 49 L397 82 L35 85z" fill="#125b72" /><path d="M60 74 h44 M320 72 h40" class="worn" /><path d="M38 4 L395 9 L397 82 L35 85 L4 44z" class="edge" /><path d="M384 20 h0 M385 72 h0 M49 15 h0 M47 74 h0" class="nails" /></svg>
           <span class="go-main">Drive to Marcala</span>
           <span class="go-sub">Downhill, the hard way</span>
           <span class="go-best" id="bestDown"></span>
@@ -167,6 +167,7 @@
         <b class="stamp" id="endStamp"></b>
         <p class="ticket-top" id="endRoute"></p>
         <h2 id="endTitle"></h2>
+        <p class="ticket-en" id="endEnglish"></p>
         <div class="score"><b id="endScore">0</b><span id="endOf"></span></div>
         <ul class="stars" id="endStars"></ul>
         <p id="endLine"></p>

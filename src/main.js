@@ -81,7 +81,9 @@ async function boot() {
     }
     // with a controller something is always selected, so the bottom button never does a surprise
     if (input.padActive && !document.activeElement?.closest('.screen:not([hidden])')) ui.move(0);
-    $('touch').hidden = game.state !== 'driving' || input.device !== 'touch';
+    const drawn = game.state === 'driving' && input.device === 'touch';
+    if ($('touch').hidden === drawn) ui.hudT = 0; // speech bubbles look again at what is in the way
+    $('touch').hidden = !drawn;
     stayAwake(game.state === 'driving');
   }, 200);
   if (touching) input.use('touch');

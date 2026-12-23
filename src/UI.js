@@ -7,8 +7,8 @@ const $ = (id) => document.getElementById(id);
 const V = new THREE.Vector3();
 const NAMES = { up: ['Marcala', 'Cabañas'], down: ['Cabañas', 'Marcala'] };
 
-const WIN_TITLES = ['¡Llegamos!', '¡Servidos!', '¡Qué chofer!'];
-const LOSE_TITLES = ['Casi, casi', 'Llegó medio pueblo', 'Hubo derrames'];
+const WIN_TITLES = [['¡Llegamos!', 'We made it!'], ['¡Servidos!', 'Delivered, more or less!'], ['¡Qué chofer!', 'What a driver!']];
+const LOSE_TITLES = [['Casi, casi', 'Almost, almost'], ['Medio pueblo', 'Half the town made it'], ['Hubo derrames', 'There were spills']];
 const WINS = [
   'Enough people arrived to call it a bus service.',
   'The hen gives it two out of five.',
@@ -17,7 +17,7 @@ const WINS = [
   'Legally, this was a drive.',
   'Everyone who arrived has arrived.',
 ];
-const ALL_GONE = ['Se vació la paila', 'Carga perdida'];
+const ALL_GONE = [['Se vació la paila', 'The back is empty'], ['Carga perdida', 'Cargo lost']];
 const PLACES = [
   'is walking. Says it is faster.',
   'got a ride on the donkey.',
@@ -238,7 +238,7 @@ export class UI {
     // bubbles keep clear of the message box and the replay picture
     if (!(this.hudT > 0)) {
       this.hudT = 1; // these hardly ever move
-      this.fixed = [...document.querySelectorAll('#hud .count, #hud .hud-top, #hud .dash, #hud .surface, #hud .rain, #touch .wheel, #touch .pedals, #touch [data-key=pause], #end .card')].map((e) => e.getBoundingClientRect()).filter((q) => q.width).map((q) => ({ x: q.left + q.width / 2, y: q.top, w: q.width, h: q.height }));
+      this.fixed = [...document.querySelectorAll('#hud .count, #hud .hud-top, #hud .dash, #hud .surface, #hud .rain, #touch .wheel, #touch .pedals, #touch [data-key=pause], #end .card')].map((e) => e.getBoundingClientRect()).filter((q) => q.width).map((q) => ({ x: q.left + q.width / 2, y: q.top - 8, w: q.width + 16, h: q.height + 16 }));
       const q = $('touch').querySelector('.small').getBoundingClientRect(); // the drawn controls, when they are there
       this.floor = q.height ? q.top - 10 : h - 14;
     }
@@ -445,7 +445,9 @@ export class UI {
     const pick = (l) => l[(round.seed + res.aboard) % l.length];
     $('endRoute').textContent = `${a} to ${b}`;
     const alone = res.arrived && !res.aboard;
-    $('endTitle').textContent = !res.arrived || alone ? pick(ALL_GONE) : res.win ? (res.aboard === res.total ? '¡Llegaron todos!' : pick(WIN_TITLES)) : pick(LOSE_TITLES);
+    const [title, english] = !res.arrived || alone ? pick(ALL_GONE) : res.win ? (res.aboard === res.total ? ['¡Llegaron todos!', 'Everybody made it!'] : pick(WIN_TITLES)) : pick(LOSE_TITLES);
+    $('endTitle').textContent = title;
+    $('endEnglish').textContent = english;
     $('endScore').textContent = res.delivered;
     $('endOf').textContent = `of ${res.total} delivered. Needed ${res.target}.`;
     $('endLine').textContent = !res.arrived
