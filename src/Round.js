@@ -19,7 +19,7 @@ const IDLE = { steer: 0, throttle: 0, handbrake: true };
  * so the same class runs in the browser and in the headless checks (npm run verify).
  */
 export class Round {
-  constructor({ seed, direction = 'up', total, legs, bridges, obstacles, weather, startS, nun } = {}) {
+  constructor({ seed, direction = 'up', total, legs, bridges, obstacles, weather, startS, nun, level } = {}) {
     this.seed = seed >>> 0;
     this.direction = direction;
     this.dir = direction === 'up' ? 1 : -1;
@@ -73,7 +73,9 @@ export class Round {
     this.passengers = new Passengers({ world, road: this.road, truck: this.truck, materials: mat, group: this.group, bus: this.bus, rng: this.rng, total, nun });
     this.obstacles = new Obstacles({ world, road: this.road, dir: this.dir, truck: this.truck, materials: mat, group: this.group, bus: this.bus, seed: this.seed, only: obstacles, nunAboard: this.passengers.list.some((p) => p.type === 'nun') });
     this.total = this.passengers.total;
-    this.target = clamp(this.rng.int(P.TARGET_MIN, P.TARGET_MAX), 1, Math.max(1, this.total - 2));
+    // still a throw of the dice, but within reach: the better you know this road, the more people it asks for
+    const dice = this.rng.int(P.TARGET_MIN, P.TARGET_MAX);
+    this.target = clamp(level === undefined ? dice : P.TARGET_MIN + Math.min(level, P.TARGET_LEVELS) + (dice % 2), 1, Math.max(1, this.total - 2));
 
     this.time = 0; // driving time, starts with the first touch of the throttle
     this.started = false;

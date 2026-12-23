@@ -101,6 +101,49 @@ check('a second tab cannot erase a best', (await other.evaluate(() => JSON.parse
 await other.evaluate(() => { const g = window.__GAME__.game; g.frames.length = 0; g.last = performance.now() - 5000; });
 await other.waitForTimeout(300);
 check('one long pause does not lower the picture quality', await other.evaluate(() => Math.max(...window.__GAME__.game.frames) < 250));
+// what the road asks for, and who gets filmed
+const fair = await page.evaluate(async () => {
+  const { Round } = await import('/src/Round.js');
+  const ask = (level) => Array.from({ length: 20 }, (_, i) => { const r = new Round({ seed: 900 + i, direction: 'up', level }); return r.target <= r.total - 2 ? r.target : 99; });
+  const span = (l) => [Math.min(...l), Math.max(...l)];
+  const calls = new Set();
+  const first = new Set();
+  for (let s = 1; s <= 16; s++) {
+    const r = new Round({ seed: s, direction: 'up' });
+    r.board();
+    calls.add(r.boarding.cues[0].line[0]);
+    first.add(r.boarding.people[0].type);
+  }
+  return { easy: span(ask(0)), hard: span(ask(3)), calls: calls.size, first: first.size };
+});
+check('a first drive asks for 4 or 5, never more', fair.easy[0] === 4 && fair.easy[1] === 5, fair.easy.join(' to '));
+check('a road you keep winning asks for more, and always leaves room for two', fair.hard[0] >= 6 && fair.hard[1] <= 8, fair.hard.join(' to '));
+check('boarding is different every time', fair.calls === 3 && fair.first >= 4, `${fair.calls} calls, ${fair.first} first climbers`);
+const lv = await open('?seed=11');
+await lv.evaluate(() => { const { game } = window.__GAME__; game.save.level = { up: 1, down: 0 }; game.persist(); });
+await go(lv, '#goUp');
+await seated(lv);
+const film = await lv.evaluate(() => {
+  const { game } = window.__GAME__;
+  const [a, b] = game.round.passengers.list;
+  game.tumble.p = null;
+  game.round.bus.emit('fall', { p: a, local: a.body.position });
+  game.tumble.t = 0.4;
+  game.round.bus.emit('fall', { p: b, local: b.body.position });
+  const held = game.tumble.p === a && game.tumble.next === b;
+  game.tumble.t = 1.6;
+  game._drawTumble(0.016);
+  return { held, then: game.tumble.p === b };
+});
+check('a second fall lets the first picture finish', film.held && film.then);
+await finish(lv, 6);
+check('a win asks for one more next time', (await lv.evaluate(() => JSON.parse(localStorage['carga-preciosa.v1']).level.up)) === 2);
+await lv.waitForFunction(() => window.__GAME__.game.endT > 1.85, null, { timeout: 15000, polling: 16 });
+const early = await lv.evaluate(() => window.__GAME__.game.endShown);
+await lv.mouse.click(640, 300);
+await lv.waitForFunction(() => window.__GAME__.game.endShown, null, { timeout: 1500, polling: 16 }).catch(() => {});
+const tap = await lv.evaluate(() => ({ shown: window.__GAME__.game.endShown, t: window.__GAME__.game.endT }));
+check('a tap brings the results at once', !early && tap.shown, `${tap.t.toFixed(1)} s`);
 check('no errors', !errs.length, errs.slice(0, 2).join(' | '));
 await browser.close();
 await server.close();

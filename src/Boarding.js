@@ -21,11 +21,9 @@ export class Boarding {
     const P = round.passengers;
     const B = CONFIG.boarding;
     const rng = round.rng;
-    // the doña always complains first and the mother always warns; the rest vary
-    const by = (type) => P.list.find((p) => p.type === type);
-    const stars = [by('dona'), by('mother')].filter(Boolean);
-    const extra = rng.shuffle(P.list.filter((p) => !stars.includes(p))).sort((a, b) => (b.type === 'nun') - (a.type === 'nun'));
-    this.people = [...stars, ...extra.slice(0, Math.max(0, B.CLIMBERS - stars.length))];
+    // one of each kind who has something to say, the nun first; a different few every time
+    const talkers = rng.shuffle(P.list.filter((p, i, l) => BOARDING[p.type] && l.findIndex((o) => o.type === p.type) === i));
+    this.people = talkers.sort((a, b) => (b.type === 'nun') - (a.type === 'nun')).slice(0, B.CLIMBERS);
     this.people.forEach((p, i) => {
       round.world.removeBody(p.body);
       p.state = STATE.BOARDING;
@@ -36,7 +34,7 @@ export class Boarding {
     const say = (l, t, pos) => ({ who: l[0], line: l.slice(1), t, pos });
     const cab = round.talk.cab;
     const head = (p) => () => (p.state === STATE.RIDING ? p.body.position : p.rig.parts.head.position);
-    this.cues = [say(BOARDING.call, 0.35, cab)];
+    this.cues = [say(rng.pick([BOARDING.call, ...BOARDING.hurry]), 0.35, cab)];
     this.people.forEach((p, i) => {
       const l = BOARDING[p.type];
       if (l && (i < 2 || p.type === 'nun')) this.cues.push(say(l, p.run.start + 0.9, head(p)));
@@ -63,7 +61,8 @@ export class Boarding {
   hurry() {
     if (this.hurried) return;
     this.hurried = true;
-    this.cues = this.cues.filter((c) => c.done || c.who === 'driver' || c.who === 'mother');
+    const first = this.cues.find((c) => c.who !== 'driver');
+    this.cues = this.cues.filter((c) => c.done || c.who === 'driver' || c === first);
   }
   _climb(p) {
     const r = p.run;

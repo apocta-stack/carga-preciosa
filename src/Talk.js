@@ -62,7 +62,7 @@ export class Talk {
     b.on('land', ({ air }) => air > 0.45 && this.start('air', 0.4, 0.6));
     b.on('recover', () => this.start('recover', 0.8, 1));
     b.on('bus', () => this.start('bus', 1.4, 1));
-    b.on('empty', () => this.start('empty', 1.5, 1, true));
+    b.on('empty', () => this.start('empty', 0.5, 1, true));
     b.on('meet', ({ kind, delay = 0.2, chance = 0.75 }) => this.start(kind, delay, chance));
     b.on('impact', ({ dv }) => dv > 2.6 && this.start('crash', 0.5, 0.6));
     b.on('animal', ({ kind, how }) => kind === 'donkey' && (how === 'hit' || how === 'bump') && this.start('donkeyhit', 1.6, 0.7));

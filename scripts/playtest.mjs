@@ -3,7 +3,7 @@
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 
-const seed = +(process.argv[2] ?? 100);
+const seed = +(process.argv[2] ?? '100').replace('seed=', '');
 const server = await createServer({ server: { port: 5198, strictPort: false }, logLevel: 'error' });
 await server.listen();
 const base = server.resolvedUrls.local[0];

@@ -6,6 +6,16 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-23 The full check always drove road 0 instead of road 100.
+- 2026-12-23 The picture of a fall was filmed through the truck, or cut away before the landing when two people fell (v1.5).
+- 2026-12-23 The results card covered the last line anyone said (v1.5).
+- 2026-12-23 "Slow down and let them climb back in" was shown when nobody was coming back (v1.5).
+- 2026-12-23 The road was called "Dry dirt" in the middle of a downpour (v1.5).
+- 2026-12-23 The road could ask for 8 people on the very first drive, and the bus could not be beaten (v1.5).
+- 2026-12-23 Everybody fell at once and only once could come back, so many drives were lost long before they ended (v1.5).
+- 2026-12-23 Speech bubbles covered riders' faces, and messages covered each other on small screens (v1.5).
+- 2026-12-23 A second finger on the wheel, a palm on a pedal, or two keys for gas left the truck driving by itself (v1.5).
+- 2026-12-23 The phone's screen went dark in the middle of a drive (v1.5).
 - 2026-12-22 Interrupting somebody before their voice clip had loaded threw an error (v1.4.3).
 - 2026-12-22 People in the back shook without stopping, worse on a fast screen and the longer the page was open (v1.4.2).
 - 2026-12-22 The truck pushed a donkey or a motorcycle along like furniture instead of knocking it over (v1.4).

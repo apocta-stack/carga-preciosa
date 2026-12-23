@@ -15,12 +15,12 @@ References: *Truckful* (look, long-lens camera, cosy trucks), the eggs-in-a-bask
 Pick a direction, drive one mountain (about 1.5 to 2 minutes), count who is left, play again. Every road is new.
 
 ## Win and lose
-- **Win:** reach the other town with at least the target number aboard (4 to 8).
+- **Win:** reach the other town with at least the target number aboard: 4 or 5 the first time, one more after each win, one fewer after each loss.
 - **Lose:** arrive with fewer, or empty the truck and drive off without anybody.
 - **Stars:** enough arrived / everybody arrived / beat the bus.
 
 ## The decision that makes it a game
-Speed beats the bus and climbs the mud; smoothness keeps people in. Stopping for somebody who fell costs time, and each person forgives you once.
+Speed beats the bus and climbs the mud; smoothness keeps people in. Stopping for somebody who fell costs time, and each person forgives you twice.
 
 ## Fixed facts
 Marcala is always the bottom and Cabañas always the top. The road is never paved.

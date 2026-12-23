@@ -239,7 +239,7 @@ export class RoadGenerator {
         } while (t === prev);
       }
       first = false;
-      const to = Math.min(end, i + len);
+      const to = Math.min(end, i + (t === SURF.mud ? Math.round(len * CONFIG.road.MUD_LENGTH) : len));
       this.surf.fill(t, i, to);
       this.runs.push({ from: i, to, type: t });
       prev = t;

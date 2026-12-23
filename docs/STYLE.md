@@ -10,7 +10,7 @@ Inspired by *Truckful*: style only, never its assets, characters, names or level
 - **Truck:** rounded 1950s pickup, faded blue with a cream roof, rust, round headlights.
 - **People:** big heads, big eyes, one clear hat or colour each. All built in code; none is based on a real person.
 - **Camera:** high three-quarter view through a long lens. The whole bed is always visible, and the camera never swings on its own.
-- **Interface:** paper ticket, green road sign, round speedometer. Spanish for the characters, with English underneath.
+- **Interface:** things from the road, not app buttons: a punched paper ticket with a rubber stamp, a green road sign on posts, painted boards with a lilac edge, a round speedometer, instant photos for the falls, and the truck's own wheel, pedals and lever as touch controls. No glassy circles, no soft grey shadows. Spanish for the characters, with English underneath.
 - **Print:** slight colour fringe and grain, with a switch to turn it off.
 
 ## Music

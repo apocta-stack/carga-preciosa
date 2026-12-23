@@ -11,6 +11,7 @@ export const CONFIG = {
   },
 
   road: {
+    MUD_LENGTH: 0.6, // stretches of mud are this much shorter than the others: a struggle, not a wait
     LEGS_MIN: 4, // traverses across the mountain face (each ends in a switchback)
     LEGS_MAX: 5,
     LEG_X_MIN: 34, // how far left/right a traverse swings
@@ -53,13 +54,13 @@ export const CONFIG = {
   // grip = friction coefficient, drag = N per (m/s) per wheel, bump = metres of small-scale roughness
   surfaces: {
 // Rule: no road is ever paved. Every surface is earth, mud, natural stone or planks, so no grey bases.
-    dirt: { label: 'Dry dirt', grip: 0.74, drag: 14, bump: 0.018, color: '#eab171' },
+    dirt: { label: 'Dry dirt', wet: 'Wet dirt', grip: 0.74, drag: 14, bump: 0.018, color: '#eab171' },
     mud: { label: 'Deep mud', grip: 0.36, drag: 165, bump: 0.02, color: '#99603a' },
     rock: { label: 'Loose rock', grip: 0.6, drag: 28, bump: 0.05, color: '#e3b27a' },
     wetrock: { label: 'Wet rock', grip: 0.45, drag: 16, bump: 0.035, color: '#c07f50' },
     plank: { label: 'Planks (?)', grip: 0.66, drag: 10, bump: 0.012, color: '#c98f58' },
     grass: { label: 'Off the road!', grip: 0.52, drag: 60, bump: 0.05, color: '#79ca52' },
-    packed: { label: 'Packed dirt', grip: 0.8, drag: 8, bump: 0.012, color: '#f3c485' },
+    packed: { label: 'Packed dirt', wet: 'Wet dirt', grip: 0.8, drag: 8, bump: 0.012, color: '#f3c485' },
     mudhole: { label: 'Mud hole!', grip: 0.32, drag: 330, bump: 0.03, color: '#5a301d' },
   },
 
@@ -79,6 +80,7 @@ export const CONFIG = {
     NUN_CHANCE: 0.45, // some days Sor Caridad needs a lift
     TARGET_MIN: 4,
     TARGET_MAX: 8,
+    TARGET_LEVELS: 3, // each win on a road asks for one person more next time, up to this many; each loss for one less
     GRIP_STRENGTH: 0.95, // sideways force (in g) a calm passenger can hold
     GRIP_K: 190, // spring that keeps feet where they were planted
     GRIP_C: 20,
@@ -86,14 +88,14 @@ export const CONFIG = {
     BALANCE_K: 460, // how firmly they stay upright
     BALANCE_C: 30,
     TILT_THRESHOLD: 0.44, // sideways g before they start to lose stability
-    TILT_DRAIN: 1.7, // stability lost per second per g above the threshold
+    TILT_DRAIN: 1.28, // stability lost per second per g above the threshold
     JOLT_THRESHOLD: 1.15, // vertical g (away from 1 g) that starts to hurt
     JOLT_DRAIN: 1.5,
     AIR_DRAIN: 0.7, // per second while the bed drops away under their feet
     RECOVERY: 0.22, // stability regained per second when calm
     MAX_DRAIN: 1.1, // most stability anyone can lose per second, however wild the ride
     HIT_DRAIN: 0.055, // stability lost per m/s of speed the truck suddenly loses (above 1.2 m/s)
-    STAGGER: 0.42, // seconds between one person losing their grip and the next
+    STAGGER: 0.8, // seconds between one person losing their grip and the next
     HUDDLE: 0.12, // stability everyone else gains by grabbing each other when someone goes
     SLIP_POP_UP: 2.7, // hop when grip breaks (m/s)
     SLIP_POP_OUT: 2.1,
@@ -119,7 +121,7 @@ export const CONFIG = {
   // whoever falls off runs after the truck; drive slowly and they climb back in
   chase: {
     SPEED: { dona: 6.6, farmer: 5, boy: 6, girl: 5.8, man: 5.6, woman: 5.4, mother: 5.4, kid: 5.8, kid2: 5.6, nun: 6.2 }, // m/s. Nobody outruns Doña Tencha.
-    SECOND_CHANCES: 1, // how many times each rider will climb back in before they have had enough
+    SECOND_CHANCES: 2, // how many times each rider will climb back in before they have had enough
     COMPLAIN_TIME: 1.2, // shake a fist first
     STAMINA_MIN: 17, // seconds of running before they give up
     STAMINA_MAX: 25,
@@ -131,8 +133,11 @@ export const CONFIG = {
     EMPTY_TIME: 16, // seconds an empty truck may wait before the run is over
   },
 
+  // after the finish line: the last words are said before the results card covers them (seconds)
+  ending: { WIN: 3.2, LOSE: 2.6, LONGEST: 6, SKIP: 1.8 },
+
   score: {
-    BUS_SPEED: 6.1, // m/s: average speed of the bus you are racing (sets the third star)
+    BUS_SPEED: 5.4, // m/s: average speed of the bus you are racing (sets the third star)
   },
 
   bridge: {
@@ -199,6 +204,7 @@ export const CONFIG = {
     STICK_DEAD: 0.14, // a controller stick closer to the middle than this counts as let go
     STICK_CURVE: 1.4,
     CRAMPED: 600, // sideways phones lower than this show the replay and the message box one after the other
+    REPLAY_HOLD: 1.5, // seconds each picture of a fall stays before the next one may take its place
     BUBBLES: [1, 2, 3], // most speech bubbles at once: low screens, other touch screens, computers
     REPLAY: { WIDTH: 0.23, MIN: 150, MAX: 340 }, // the picture of whoever fell: share of the screen width, then limits in pixels
     RESCUE_AFTER: 1.5, // seconds standing still before the Rescue sign appears

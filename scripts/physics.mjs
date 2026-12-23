@@ -141,15 +141,18 @@ for (const n of ['dirt', 'mud']) {
   let before = 8;
   let after = 0;
   let k = 0;
+  const v = []; // the hill and the mud slow it down too: that part is not the donkey's
   for (let i = 0; i < 400 && k < 12; i++) {
-    if (!hit) before = r.truck.absSpeed;
+    if (!hit) v.push((before = r.truck.absSpeed));
     r.step(dt, IDLE);
     if (hit) k++;
     after = r.truck.absSpeed;
   }
   const m = CONFIG.mass.DONKEY;
   check('truck reaches the donkey', hit ? 1 : 0, 1, 1);
-  check('speed lost hitting a donkey', before - after, 0.1, ((before * m) / (m + T.MASS)) * 1.7, ' m/s');
+  const hill = v[Math.max(0, v.length - 13)] - before;
+  console.log(`      (${before.toFixed(2)} m/s at the donkey, the road alone takes ${hill.toFixed(2)} m/s in the same time)`);
+  check('speed lost hitting a donkey', before - after - hill, 0.1, ((before * m) / (m + T.MASS)) * 1.7, ' m/s');
   for (const it of new Round({ seed: 9, direction: 'down' }).obstacles.items) if (it.body && ['donkey', 'cart', 'moto'].includes(it.kind) && !(it.body.mass > 0)) check(`${it.kind} has real weight`, 0, 1, 1);
 }
 // 7. rescue always puts the truck down level, on clear road, with nobody thrown out by it

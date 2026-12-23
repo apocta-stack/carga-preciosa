@@ -251,6 +251,11 @@ export const TALKS = {
   arrive: [
     [['driver', '¡Llegamos, hermana!', 'We made it, Sister!', 'shouting, proud'], ['nun', 'Gracias a Dios. A usted, no.', 'Thanks be to God. Not to you.', 'dry']],
     [['driver', '¡Servidos! ¡Propinas, por favor!', 'Here we are! Tips, please!', 'shouting, proud'], ['dona', '¿Propina? ¡Rece que no lo denuncie!', "A tip? Pray I don't report you!", 'shouting, furious']],
+    [['driver', '¿Todos bien allá atrás?', 'Everybody all right back there?', ''], ['man', 'Defina bien.', 'Define all right.', '']],
+    [['driver', '¡Estaba calculado!', 'That was calculated!', ''], ['girl|man', '¿En qué?', 'By what?', '']],
+    [['driver', '¿Alguien vio eso?', 'Did anybody see that?', ''], ['girl', 'Todos.', 'Everybody.', '']],
+    [['driver', '¡Este carro es casi nuevo!', 'This truck is almost new!', ''], ['farmer', 'Lo compró mi abuelo.', 'My grandfather bought it.', '']],
+    [['driver', '¡Aquí no pasó nada!', 'Nothing happened here!', '']],
   ],
 };
 

@@ -16,21 +16,28 @@ Open the address it prints (normally http://localhost:5188).
 
 ## Controls
 
-| | Keyboard | Gamepad | Phone |
+| | Keyboard | Controller (Xbox / PlayStation) | Phone or tablet |
 |---|---|---|---|
-| Drive, brake, reverse | W / S or up / down | triggers | Gas / Brake |
-| Steer | A / D or left / right | left stick | left / right |
-| Handbrake | Space | A | |
-| Horn (clears people and donkeys) | H | B | Horn |
-| Back on the road (when stuck or stopped; costs balance) | R | Y | Rescue |
-| Mute | M | | |
-| Pause | Esc or P | Start | Pause |
+| Drive | W or up | right trigger | gas pedal |
+| Brake, then reverse | S or down | left trigger | brake pedal |
+| Steer | A / D or left / right | left stick | turn the wheel |
+| Handbrake | Space | A / Cross | pull the lever |
+| Horn (clears people and donkeys) | H | B / Circle | middle of the wheel |
+| Get rescued (when stuck or stopped; costs balance) | R | Y / Triangle | yellow Rescue board |
+| Pause | Esc or P | Start / Options | Pause |
+| Mute | M | sliders in Pause | sliders in Pause |
+
+**With a controller:** pair it with the computer over Bluetooth (or plug it in), open the game and press any button. The drawn wheel and pedals step aside, the hints change to the controller's buttons, and the truck shakes in your hands. If the controller falls asleep, the game pauses.
+
+**On a TV:** run the game on a computer, connect the TV by HDMI (AirPlay works, with more delay) and pair the controller with the computer. The text grows on a big screen. Browsers built into TVs are not tested.
 
 ## How a run works
 
 - First everybody climbs on while the driver shouts. Touch the gas to hurry them up.
 - Everyone has balance. Hard turns, sudden stops, big bumps and air time drain it; smooth driving restores it. At zero they slide, then fall.
-- Whoever falls dusts themselves off and runs after the truck. Slow below about 16 km/h and they climb back in, **once each**.
+- Whoever falls dusts themselves off and runs after the truck. Slow below about 16 km/h and they climb back in, up to **twice each**.
+- The first drive on a road asks for 4 or 5 people. Each win asks for one more next time (up to 8); each loss for one fewer.
+- Uphill is the way to learn. Downhill is the hard way.
 - Three stars: enough arrived, everybody arrived, beat the bus (the small bus on the route bar).
 - Best "passengers delivered" is saved in the browser, per direction.
 - Each drive picks a few surprises, never all of them: a donkey, hens, an iguana, a farmer with cows, a cart, a praying nun, a banana truck. The nun is sometimes a passenger instead.
@@ -42,9 +49,9 @@ Change a number, save, and the page reloads. Then run `npm run balance`.
 | To make it... | Change | Now |
 |---|---|---|
 | easier to keep people in | `passengers.GRIP_STRENGTH` up | 0.95 |
-| more forgiving in corners | `passengers.TILT_THRESHOLD` up, `TILT_DRAIN` down | 0.44 / 1.7 |
+| more forgiving in corners | `passengers.TILT_THRESHOLD` up, `TILT_DRAIN` down | 0.44 / 1.28 |
 | more forgiving over bumps | `passengers.JOLT_THRESHOLD` up, `JOLT_DRAIN` down | 1.15 / 1.5 |
-| lose people one by one, not all at once | `passengers.STAGGER` up | 0.42 s |
+| lose people one by one, not all at once | `passengers.STAGGER` up | 0.8 s |
 | **ragdoll sooner or later** | `passengers.MAX_DRAIN` (most balance lost per second), `SLIP_SAVE_TIME` | 1.1 / 1.25 s |
 | fly further | `ragdoll.LAUNCH_BOOST`, `SPIN`, `BOUNCE` | 1.3 / 5.5 / 0.42 |
 | **slipperier mud** | `surfaces.mud.grip` down | 0.36 |
@@ -52,8 +59,11 @@ Change a number, save, and the page reloads. Then run `npm run balance`.
 | **bouncier bridges** | `bridge.BOUNCE_K` down, `BOUNCE_DAMPING` down | 52000 / 0.1 |
 | tippier truck | `truck.ROLL_INFLUENCE` towards 1 | 0.85 |
 | calmer steering | `truck.STEER_RATE`, `STEER_AT_SPEED` down | 3.2 / 0.17 |
-| more second chances | `chase.SECOND_CHANCES` | 1 |
-| a faster bus (harder third star) | `score.BUS_SPEED` | 6.1 m/s |
+| more second chances | `chase.SECOND_CHANCES` | 2 |
+| a faster bus (harder third star) | `score.BUS_SPEED` | 5.4 m/s |
+| ask for more or fewer people | `passengers.TARGET_MIN`, `TARGET_LEVELS` | 4 / 3 |
+| shorter struggles in mud | `road.MUD_LENGTH` down | 0.6 |
+| a longer look at each fall | `controls.REPLAY_HOLD` | 1.5 s |
 | more traffic, rocks, mud holes | `events` | |
 | more or fewer surprises per drive | `events.SPECIALS`, `SPECIAL_GAP` (metres between two) | 2 to 4 / 85 |
 | one surprise more often than another | `events.WEIGHTS` | |
@@ -87,6 +97,8 @@ Everybody speaks Spanish with English underneath. The voices are synthetic (Elev
 |---|---|---|
 | `npm run verify` | physics, calm riders, build, 15 scenes (errors, frame timing, earth-coloured road), memory, loudness, gamepad, phone | ~4 min |
 | `npm run verify -- --full` | the above, plus difficulty and a whole game played with real key presses | ~10 min |
+| `node scripts/layout.mjs` | no message covers another, or the controls, on 14 screen sizes | ~1 min |
+| `node scripts/devices.mjs pad` | the controller, simulated (also: landscape, portrait, unfolded, unfolded-tall) | ~1 min |
 | `node scripts/calm.mjs` | people in the back sway, never tremble | ~20 s |
 | `npm run balance` | how often a careful, average and reckless driver wins | |
 | `npm run playtest` | start, drive, win, save, lose, restart, with real keys | ~3 min |

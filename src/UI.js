@@ -108,17 +108,17 @@ export class UI {
       const left = round.passengers.aboard;
       const why = EXITS[(round.seed + p.id + (p.falls || 0) * 3) % EXITS.length];
       // two people, plural verb
-      $('tumbleWhy').textContent = p.type === 'mother' ? why.replace(/^gets/, 'get').replace(/^is /, 'are ').replace(/^has /, 'have ') : why;
-      if (left === round.target - 1) this.tip(`Below ${round.target}. Slow down and let them climb back in`, 3, true, () => round.passengers.aboard < round.target);
+      p.exit = p.type === 'mother' ? why.replace(/^gets/, 'get').replace(/^is /, 'are ').replace(/^has /, 'have ') : why;
+      if (left === round.target - 1 && round.passengers.reachable >= round.target) this.tip(`Below ${round.target}. Slow down and let them climb back in`, 3, true, () => round.passengers.aboard < round.target && round.passengers.reachable >= round.target);
     });
     bus.on('say', ({ who, es, en, pos, life, yell }) => this.say(es, pos, life, yell, en, who === 'driver' ? 'driver' : ''));
     bus.on('chase', () => {
-      if (!this.taught) this.tip('Slow down! They each get one second chance', 3, true, () => round.passengers.running.length > 0);
+      if (!this.taught) this.tip('Slow down! They will run after you, but not all day', 3, true, () => round.passengers.running.length > 0);
       if (!this.demo) this.taught = true;
     });
     bus.on('back', () => this.set('need', ''));
     bus.on('bus', () => this.tip('The bus just passed you. It has seats.', 2.6));
-    bus.on('empty', () => this.tip('Everybody is out. Wait for them!', 3, true, () => !round.passengers.aboard));
+    bus.on('empty', () => round.passengers.hopeful && this.tip('Everybody is out. Wait for them!', 3, true, () => !round.passengers.aboard));
     bus.on('caught', ({ p }) => this.say('¡Uf!', () => (p.state === STATE.RIDING ? p.body.position : null), 0.9));
     bus.on('animal', ({ pos, text }) => text && this.say(text, () => pos, 1.9, false, '', 'beast'));
     bus.on('downpour', () => this.tip('¡Aguacero! The road just got slippery', 2.4));
@@ -318,7 +318,7 @@ export class UI {
     if (chasing) {
       const near = Math.min(...chasers.map((p) => (p.state === STATE.CLIMBING ? 0 : p.run.d)));
       const slow = r.truck.absSpeed < CONFIG.chase.BOARD_SPEED;
-      this.set('chase', !slow ? `${chasing} running behind you. Slow down!` : near < 4 ? 'Climbing back in…' : `${chasing} running, ${Math.round(near / 5) * 5 || 5} m back. Wait!`);
+      this.set('chase', !slow ? `${chasing} running behind you${this.hopeless ? '' : '. Slow down!'}` : near < 4 ? 'Climbing back in…' : `${chasing} running, ${Math.round(near / 5) * 5 || 5} m back. Wait!`);
     }
     if (label !== this.last.chase + $('chase').hidden) this._clear();
     // no pretending: once too many have gone home, say so, and let the player enjoy the rest
@@ -338,10 +338,12 @@ export class UI {
     const q = (a) => `${(100 + Math.sin(Math.PI + a) * 80).toFixed(1)} ${(100 - Math.cos(Math.PI + a) * 80).toFixed(1)}`;
     $('revs').setAttribute('d', `M${q(0.62)} A80 80 0 0 0 ${q(e)}`);
     const s = r.truck.surface;
-    if (this.last.surf !== s) {
+    const wet = r.weather.rain > 0.12;
+    if (this.last.surf !== s || this.last.wet !== wet) {
       this.last.surf = s;
+      this.last.wet = wet;
       const S = CONFIG.surfaces[SURFACE_NAMES[s]];
-      $('surface').querySelector('span').textContent = S.label;
+      $('surface').querySelector('span').textContent = (wet && S.wet) || S.label;
       $('surface').querySelector('i').style.background = S.color;
       $('surface').classList.toggle('warn', [SURF.mud, SURF.mudhole, SURF.wetrock, SURF.plank, SURF.grass].includes(s));
     }
@@ -396,11 +398,14 @@ export class UI {
     const [a, b] = NAMES[round.direction];
     const pick = (l) => l[(round.seed + res.aboard) % l.length];
     $('endRoute').textContent = `${a} to ${b}`;
-    $('endTitle').textContent = !res.arrived ? pick(ALL_GONE) : res.win ? (res.aboard === res.total ? '¡Llegaron todos!' : pick(WIN_TITLES)) : pick(LOSE_TITLES);
+    const alone = res.arrived && !res.aboard;
+    $('endTitle').textContent = !res.arrived || alone ? pick(ALL_GONE) : res.win ? (res.aboard === res.total ? '¡Llegaron todos!' : pick(WIN_TITLES)) : pick(LOSE_TITLES);
     $('endScore').textContent = res.delivered;
     $('endOf').textContent = `of ${res.total} delivered. Needed ${res.target}.`;
     $('endLine').textContent = !res.arrived
       ? 'The truck is empty. Technically it handles much better now.'
+      : alone
+        ? 'The truck arrived. Nobody else did.'
       : isBest
         ? 'New best delivery on this road!'
         : res.aboard === res.total && !res.saved

@@ -78,7 +78,10 @@ export class GameLoop {
     addEventListener('blur', () => this.pause());
     // browsers only allow sound that starts inside a real key press or click
     this.input.onGesture = () => this.state !== 'paused' && this.audio.start();
-    addEventListener('pointerdown', () => this.input.onGesture());
+    addEventListener('pointerdown', () => {
+      this.input.onGesture();
+      if (this.state === 'ended' && this.endT > CONFIG.ending.SKIP) this.hasty = true; // a tap brings the results at once
+    });
   }
 
   /** Paper grain and slightly misprinted colours, or a clean picture. */
@@ -147,14 +150,15 @@ export class GameLoop {
     this.acc = 0;
     this.slow = 1;
     this.scale = 1;
-    this.tumble.p = null;
+    this.tumble.p = this.tumble.next = null;
     this.pip.hidden = true;
     this.cheer = 0;
     this.endT = 0;
     this.bot = null;
     this.round.bus.on('fall', ({ p }) => {
-      this.tumble.p = p;
-      this.tumble.t = 0;
+      // long enough to see what happened, then the latest one
+      if (this.tumble.p && this.tumble.t < CONFIG.controls.REPLAY_HOLD) this.tumble.next = p;
+      else this._film(p);
       this._rumble(0.7, 160);
     });
     this.round.bus.on('impact', ({ v }) => this._rumble(clamp(v / 9, 0.1, 1), 90));
@@ -171,6 +175,10 @@ export class GameLoop {
       old.world.dispose();
       disposeTree(old.round.group);
     }
+  }
+
+  _film(p) {
+    Object.assign(this.tumble, { p, t: 0, next: null });
   }
 
   /** The bot behind the menu shakes nobody's hands. */
@@ -205,7 +213,7 @@ export class GameLoop {
     requestAnimationFrame(() =>
       requestAnimationFrame(async () => {
         const seed = opts.seed ?? this.fixedSeed ?? Math.floor(Math.random() * 1e9);
-        this._build({ seed, direction, ...opts });
+        this._build({ seed, direction, level: this.save.level?.[direction] || 0, ...opts });
         // the opening shout is worth a short wait on a slow connection
         await Promise.race([this.audio.clips?.ready, new Promise((f) => setTimeout(f, 3500))]);
         const boarding = !opts.startS;
@@ -260,6 +268,9 @@ export class GameLoop {
   _finish(res) {
     if (this.state === 'title') return;
     this.state = 'ended';
+    this.hasty = false;
+    const L = (this.save.level = { up: 0, down: 0, ...this.save.level });
+    L[this.round.direction] = clamp(L[this.round.direction] + (res.win ? 1 : -1), 0, CONFIG.passengers.TARGET_LEVELS);
     this.input.driving = false;
     this.input.clear();
     this.endT = 0;
@@ -316,7 +327,10 @@ export class GameLoop {
     }
     if (this.state === 'ended') {
       this.endT += dt;
-      if (this.endT > (this.round.result.win ? 3.2 : 2.6) && !this.endShown) {
+      const E = CONFIG.ending;
+      const talking = this.round.talk.queue.length > 0 || this.round.talk.busy > 0;
+      const due = this.endT > (this.round.result.win ? E.WIN : E.LOSE) && (!talking || this.endT > E.LONGEST);
+      if ((due || (this.hasty && this.endT > E.SKIP)) && !this.endShown) {
         this.endShown = true;
         this.input.guard = performance.now() + 700;
         this.pip.hidden = true;
@@ -355,7 +369,8 @@ export class GameLoop {
     } else if (this.state === 'paused') {
       if (a === 'pause' || a === 'confirm') this.resume();
     } else if (this.state === 'ended') {
-      if (a === 'confirm' && this.endShown) this.start(this.round.direction);
+      if (a === 'confirm' && !this.endShown) this.hasty = this.endT > CONFIG.ending.SKIP;
+      else if (a === 'confirm') this.start(this.round.direction);
     } else if (this.state === 'title' && a === 'confirm') this.start('up');
   }
 
@@ -454,6 +469,7 @@ export class GameLoop {
   /** Picture-in-picture replaying the latest person to leave, live. */
   _drawTumble(dt) {
     const T = this.tumble;
+    if (T.next && T.t >= CONFIG.controls.REPLAY_HOLD) this._film(T.next);
     const p = T.p;
     const show = p && T.t < 5.2 && (this.state === 'driving' || (this.state === 'ended' && !this.endShown));
     if (this.pip.hidden === !!show) this.pip.hidden = !show;
@@ -463,9 +479,13 @@ export class GameLoop {
     if (T.t <= dt * 1.5 || T.p !== T.prev) {
       T.prev = p;
       document.getElementById('tumbleName').textContent = p.name;
+      document.getElementById('tumbleWhy').textContent = p.exit || '';
       const v = this.round.truck.body.velocity;
       const l = Math.hypot(v.x, v.z) || 1;
       T.side = new THREE.Vector3(-v.z / l, 0, v.x / l).multiplyScalar(4.6);
+      // from the side they left by, not through the truck
+      const at = this.round.truck.body.position;
+      if ((g.x - at.x) * T.side.x + (g.z - at.z) * T.side.z < 0) T.side.negate();
       T.look.copy(g);
       T.pos.copy(g).add(T.side);
       T.pos.y += 2;

@@ -12,5 +12,7 @@
 - A pickup full of bananas, a man on top, a loudspeaker, one word.
 - The cows are never in a hurry, and the farmer takes their side.
 - The surface tag loses confidence on bridges: "Planks (?)".
+- The touch controls are parts of the truck: a cracked wheel that turns, worn pedals, a lever that stays up, a hand-painted Rescue board.
+- Arrive with nobody at all and the driver still says "¡Aquí no pasó nada!"
 
 **Ideas, not built:** a rider's phone call that keeps cutting out; a chicken crate that bursts open; somebody boarding halfway up.
