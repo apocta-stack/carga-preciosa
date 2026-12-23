@@ -60,7 +60,7 @@ export const CONFIG = {
     plank: { label: 'Planks (?)', grip: 0.66, drag: 10, bump: 0.012, color: '#c98f58' },
     grass: { label: 'Off the road!', grip: 0.52, drag: 60, bump: 0.05, color: '#79ca52' },
     packed: { label: 'Packed dirt', grip: 0.8, drag: 8, bump: 0.012, color: '#f3c485' },
-    mudhole: { label: 'MUD HOLE', grip: 0.32, drag: 330, bump: 0.03, color: '#5a301d' },
+    mudhole: { label: 'Mud hole!', grip: 0.32, drag: 330, bump: 0.03, color: '#5a301d' },
   },
 
   weather: {
@@ -199,6 +199,8 @@ export const CONFIG = {
     STICK_DEAD: 0.14, // a controller stick closer to the middle than this counts as let go
     STICK_CURVE: 1.4,
     CRAMPED: 600, // sideways phones lower than this show the replay and the message box one after the other
+    BUBBLES: [1, 2, 3], // most speech bubbles at once: low screens, other touch screens, computers
+    REPLAY: { WIDTH: 0.23, MIN: 150, MAX: 340 }, // the picture of whoever fell: share of the screen width, then limits in pixels
     RESCUE_AFTER: 1.5, // seconds standing still before the Rescue sign appears
   },
 
@@ -210,6 +212,7 @@ export const CONFIG = {
     ANGLE: 0.4, // three-quarter view: how far round to the side the camera sits (radians)
     YAW_LAG: 2.1,
     SHAKE: 0.55,
+    SLIDE: { TITLE: 0.15, WIDE: 0.2, TALL: 0.2 }, // how far the picture moves out from under the menu and the results card (share of the screen)
   },
 };
 

@@ -121,10 +121,15 @@ export class GameLoop {
     // tall phones: widen the lens so the road ahead still fits
     this.camera.fov = CONFIG.camera.FOV * (w < h ? 1.35 : 1);
     this.camera.updateProjectionMatrix();
-    const pw = Math.round(clamp(w * 0.23, 150, 340));
+    const R = CONFIG.controls.REPLAY;
+    const pw = Math.round(clamp(w * R.WIDTH, R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.MIN, h * 0.42) : h < 700 ? h * 0.3 : R.MAX));
+    const font = clamp(pw * 0.07, 15, 22);
+    this.pipCap = Math.round(font * 2.3 + 5); // the white strip under the picture, two lines
+    this.pip.style.setProperty('--cap', this.pipCap + 'px');
+    this.pip.style.fontSize = font + 'px';
     this.pipSize = { w: pw, h: Math.round(pw / 1.35) };
     this.pip.style.width = pw + 8 + 'px';
-    this.pip.style.height = this.pipSize.h + 8 + 'px';
+    this.pip.style.height = this.pipSize.h + 8 + this.pipCap + 'px';
   }
 
   /* ---------- rounds ---------- */
@@ -307,7 +312,7 @@ export class GameLoop {
       }
       // Rescue works when stuck or standing still, so that is when it shows
       this.stoodT = this.round.truck.absSpeed < 1.5 && this.round.started && !this.round.boarding?.active ? (this.stoodT || 0) + dt : 0;
-      this.ui.rescue(this.round.needHelp || this.stoodT > CONFIG.controls.RESCUE_AFTER);
+      this.ui.rescue(this.round.needHelp || this.stoodT > CONFIG.controls.RESCUE_AFTER, this.round.needHelp);
     }
     if (this.state === 'ended') {
       this.endT += dt;
@@ -400,9 +405,13 @@ export class GameLoop {
       camera.near = near;
       camera.updateProjectionMatrix();
     }
-    // the results card sits on the right: slide the plaza and its cheering crowd out from under it
-    this.aside = this.state === 'ended' && this.w > this.h ? damp(this.aside || 0, this.endShown ? 1 : 0, 3, dt) : 0;
-    if (this.aside > 0.01) camera.setViewOffset(this.w, this.h, this.w * 0.2 * this.aside, 0, this.w, this.h);
+    // the results card sits on the right, or below on an upright screen: slide the plaza and its cheering crowd clear of it
+    const wide = this.w > this.h;
+    const S = CONFIG.camera.SLIDE;
+    this.aside = this.state === 'ended' ? damp(this.aside || 0, this.endShown ? 1 : 0, 3, dt) : 0;
+    const dx = title && wide && this.h < 520 ? S.TITLE : wide ? S.WIDE * this.aside : 0;
+    const dy = wide ? 0 : S.TALL * this.aside;
+    if (dx > 0.002 || dy > 0.002) camera.setViewOffset(this.w, this.h, this.w * dx, this.h * dy, this.w, this.h);
     else if (camera.view?.enabled) camera.clearViewOffset();
     camera.updateMatrixWorld();
     // a hen has opinions about bumps
@@ -478,7 +487,7 @@ export class GameLoop {
     const r = this.renderer;
     const box = this.pip.getBoundingClientRect();
     const x = box.left + 4;
-    const y = this.h - box.bottom + 4;
+    const y = this.h - box.bottom + 4 + this.pipCap;
     const T2 = this.print.target;
     const pr = r.getPixelRatio();
     T2.viewport.set(x * pr, y * pr, this.pipSize.w * pr, this.pipSize.h * pr);

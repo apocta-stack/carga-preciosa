@@ -10,7 +10,9 @@
   --bad: #d8342c;
   --title: 'Shrikhand', Georgia, serif;
   --body: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --lila: rgba(83, 62, 140, 0.42); /* every shadow */
   --pad: max(18px, env(safe-area-inset-left));
+  --pad-r: max(18px, env(safe-area-inset-right));
   --top: max(16px, env(safe-area-inset-top));
 }
 * {
@@ -61,6 +63,10 @@ input:focus-visible {
   outline: 4px solid var(--maiz);
   outline-offset: 3px;
 }
+/* fingers need no focus ring */
+.touching :focus-visible {
+  outline: none;
+}
 
 /* ---------- HUD ---------- */
 #hud {
@@ -77,7 +83,7 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 22px;
 }
 .dest {
   --cut: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%);
@@ -94,7 +100,7 @@ input:focus-visible {
   display: block;
   background: var(--monte);
   clip-path: var(--cut);
-  padding: 1px 40px 5px 18px;
+  padding: 1px 42px 5px 20px;
 }
 .route {
   display: flex;
@@ -106,26 +112,26 @@ input:focus-visible {
 .route .bar {
   position: relative;
   width: min(30vw, 260px);
-  height: 8px;
-  border-radius: 4px;
-  background: rgba(42, 36, 64, 0.55);
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(42, 36, 64, 0.8);
+  box-shadow: 0 0 0 2px var(--cal);
+  margin-bottom: 14px;
 }
 .route i {
   position: absolute;
   inset: 0 auto 0 0;
   width: 0;
-  border-radius: 4px;
+  border-radius: 5px;
   background: var(--maiz);
 }
-.route b {
+.route .me {
   position: absolute;
-  top: -5px;
-  width: 18px;
+  top: 7px;
+  width: 32px;
   height: 18px;
-  margin-left: -9px;
-  border-radius: 50%;
-  background: var(--cal);
-  border: 4px solid var(--teja);
+  margin-left: -16px;
+  overflow: visible;
 }
 .count {
   position: absolute;
@@ -157,7 +163,7 @@ input:focus-visible {
   margin: 1px 0 7px;
 }
 .count.ok .count-need {
-  color: var(--monte);
+  color: #17734a;
 }
 .count.short {
   background: var(--bad);
@@ -166,10 +172,10 @@ input:focus-visible {
 /* the scheduled service, also on its way */
 .bus {
   position: absolute;
-  top: 50%;
+  bottom: 9px;
   width: 30px;
   height: 20px;
-  margin: -17px 0 0 -15px;
+  margin-left: -15px;
   overflow: visible;
 }
 .chase {
@@ -177,7 +183,8 @@ input:focus-visible {
   left: calc(var(--pad) + 4px);
   top: 158px;
   padding: 3px 14px 5px;
-  border-radius: 6px;
+  border-radius: 2px;
+  box-shadow: 4px 5px 0 var(--lila);
   background: var(--maiz);
   color: var(--ink);
   font-size: 22px;
@@ -231,7 +238,7 @@ input:focus-visible {
 }
 .dash {
   position: absolute;
-  right: var(--pad);
+  right: var(--pad-r);
   bottom: max(16px, env(safe-area-inset-bottom));
   width: 216px;
   height: 216px;
@@ -273,7 +280,9 @@ input:focus-visible {
   gap: 8px;
   padding: 3px 14px 5px 9px;
   background: var(--ink);
-  border-radius: 6px;
+  border-radius: 2px;
+  box-shadow: 4px 5px 0 var(--lila);
+  transform: rotate(1deg);
   font-size: 22px;
   white-space: nowrap;
 }
@@ -298,27 +307,28 @@ input:focus-visible {
 }
 .tumble {
   position: absolute;
-  right: var(--pad);
+  right: var(--pad-r);
   top: var(--top);
   border: 4px solid var(--cal);
-  border-radius: 10px;
-  display: flex;
-  align-items: flex-end;
+  border-bottom-width: 0;
+  border-radius: 2px;
+  box-shadow: 5px 6px 0 var(--lila);
 }
-.tumble span {
+.tumble p {
+  position: absolute;
+  inset: auto -4px 0;
+  height: calc(var(--cap) + 4px);
+  padding: 0 6px 3px;
+  align-content: center;
   background: var(--cal);
   color: var(--ink);
-  padding: 2px 10px 4px;
-  font-size: 20px;
-  border-radius: 0 6px 0 0;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+  overflow: hidden;
 }
-.tumble em {
-  color: var(--cal);
-  font-size: 19px;
-  font-weight: 700;
-  font-style: normal;
-  padding: 0 8px 3px;
-  text-shadow: 0 0 3px var(--ink), 0 1px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink);
+.tumble b {
+  font-weight: 800;
 }
 .help {
   position: absolute;
@@ -328,7 +338,8 @@ input:focus-visible {
   transform: translateX(-50%);
   background: var(--maiz);
   color: var(--ink);
-  border-radius: 8px;
+  border-radius: 2px;
+  box-shadow: 4px 5px 0 var(--lila);
   padding: 8px 20px 10px;
   font-size: 24px;
   white-space: nowrap;
@@ -403,10 +414,11 @@ input:focus-visible {
   position: fixed;
   left: 50%;
   top: 23%;
-  transform: translate(-50%, -12px);
+  transform: translate(-50%, -12px) rotate(-0.7deg);
   background: var(--ink);
   color: var(--cal);
-  border-radius: 8px;
+  border-radius: 2px;
+  box-shadow: 5px 6px 0 var(--lila);
   padding: 8px 22px 10px;
   width: max-content;
   max-width: min(92vw, 640px);
@@ -423,7 +435,7 @@ input:focus-visible {
 }
 #toast.on {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translate(-50%, 0) rotate(-0.7deg);
 }
 
 /* ---------- screens ---------- */
@@ -476,7 +488,7 @@ h1 {
   display: grid;
   grid-template-columns: 1fr auto;
   text-align: left;
-  border-radius: 12px;
+  border-radius: 5px;
   padding: 13px 20px 16px;
   color: var(--cal);
   background: var(--teja);
@@ -506,7 +518,6 @@ h1 {
 }
 .go-best {
   font-size: 20px;
-  color: #ffe08a;
 }
 .keys {
   display: flex;
@@ -514,7 +525,7 @@ h1 {
   gap: 7px 15px;
   background: rgba(42, 36, 64, 0.78);
   color: var(--cal);
-  border-radius: 10px;
+  border-radius: 3px;
   padding: 10px 14px 12px;
   font-size: 18px;
 }
@@ -553,13 +564,12 @@ kbd {
 .side {
   align-items: center;
   justify-content: flex-end;
-  padding: 16px clamp(16px, 5vw, 80px);
+  padding: max(16px, env(safe-area-inset-top)) max(clamp(16px, 5vw, 80px), env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   pointer-events: none;
 }
 .card {
   pointer-events: auto;
   background: var(--cal);
-  border-radius: 14px;
   padding: 22px 28px 26px;
   width: min(470px, 100%);
   max-height: 100%;
@@ -584,11 +594,13 @@ kbd {
   margin-top: 18px;
 }
 .btn {
-  border-radius: 9px;
-  padding: 9px 18px 11px;
+  border-radius: 4px;
+  min-height: 46px;
+  padding: 7px 18px 9px;
   font-size: 23px;
   font-weight: 700;
   background: #e9dcbd;
+  box-shadow: 0 4px 0 #c9b589;
 }
 .btn.main {
   background: var(--teja);
@@ -604,53 +616,162 @@ kbd {
 }
 .btn.quiet {
   background: none;
+  box-shadow: none;
   text-decoration: underline;
   text-underline-offset: 4px;
   padding-inline: 8px;
+}
+/* paused: a painted sign on two posts */
+#pause::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  bottom: 0;
+  left: 50%;
+  width: min(320px, 70vw);
+  transform: translateX(-50%);
+  background:
+    linear-gradient(90deg, #b06b45 0 14px, #7a452b 14px 22px, #0000 22px) 0 0 / 100% 100% no-repeat,
+    linear-gradient(270deg, #7a452b 0 8px, #b06b45 8px 22px, #0000 22px) 0 0 / 100% 100% no-repeat;
+}
+.sign {
+  --bolt: radial-gradient(circle, #8a7da6 0 3.5px, #2a2440 4px 5px, #0000 5.5px);
+  position: relative;
+  padding: 26px 36px 22px;
+  border-radius: 8px;
+  background:
+    var(--bolt) 6px 6px / 18px 18px no-repeat,
+    var(--bolt) calc(100% - 6px) 6px / 18px 18px no-repeat,
+    var(--bolt) 6px calc(100% - 6px) / 18px 18px no-repeat,
+    var(--bolt) calc(100% - 6px) calc(100% - 6px) / 18px 18px no-repeat,
+    var(--cal);
+  border: 8px solid var(--teja);
+  box-shadow: 8px 10px 0 rgba(42, 36, 64, 0.5);
 }
 .opt {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-top: 14px;
+  min-height: 46px;
   font-size: 21px;
 }
-.opt input[type='range'] {
-  width: 190px;
-  accent-color: var(--teja);
+.row + .opt {
+  margin-top: 14px;
 }
+.opt input {
+  appearance: none;
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+}
+/* the sliders are little handbrakes */
+.opt input[type='range'] {
+  width: min(200px, 48%);
+  height: 44px;
+  background: linear-gradient(90deg, var(--teja) var(--v, 50%), var(--ink) 0) 50% / 100% 10px no-repeat;
+}
+.opt input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffb08f 0 4px, #0000 4.6px), radial-gradient(circle at 47% 45%, var(--teja) 0 12.6px, var(--teja-dark) 13.2px);
+}
+.opt input[type='range']::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffb08f 0 4px, #0000 4.6px), radial-gradient(circle at 47% 45%, var(--teja) 0 12.6px, var(--teja-dark) 13.2px);
+}
+/* and the switches come off the dashboard */
 .opt input[type='checkbox'] {
-  width: 24px;
-  height: 24px;
-  accent-color: var(--teja);
+  width: 54px;
+  height: 30px;
+  border: 3px solid var(--ink);
+  border-radius: 15px;
+  background: radial-gradient(circle at 12px 50%, var(--cal) 0 8.5px, #0000 9.2px), #8d84a3;
+}
+.opt input[type='checkbox']:checked {
+  background: radial-gradient(circle at 36px 50%, var(--cal) 0 8.5px, #0000 9.2px), var(--monte);
+}
+/* however long the list of names, the buttons stay in sight */
+.side .row {
+  position: sticky;
+  bottom: 0;
+  padding-bottom: 20px;
+  background: var(--cal);
+}
+/* arrived: the ticket, stamped */
+.ticket {
+  position: relative;
+  padding: 22px 34px 0;
+  transform: rotate(-0.8deg);
+  mask:
+    radial-gradient(circle at 0 10px, #0000 6.5px, #000 7px) 0 0 / 51% 20px repeat-y,
+    radial-gradient(circle at 100% 10px, #0000 6.5px, #000 7px) 100% 0 / 51% 20px repeat-y;
+}
+.stamp {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  padding: 1px 9px 2px;
+  border: 3px solid;
+  outline: 1.5px solid;
+  outline-offset: 2px;
+  border-radius: 3px;
+  color: var(--bad);
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  transform: rotate(11deg);
+  opacity: 0.82;
+}
+.won .stamp {
+  color: var(--monte);
 }
 .ticket-top {
   color: var(--tierra);
 }
 .stars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 8px;
   list-style: none;
   padding: 0;
-  margin: 8px 0 4px;
-  font-size: 19px;
+  margin: 10px 0 6px;
+  font-size: 18px;
+  line-height: 1.05;
 }
 .stars li {
-  color: #8d84a3;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #6b6185;
 }
-.stars li::before {
-  content: '☆ ';
-  font-size: 1.25em;
+.stars li span {
+  width: min-content;
+}
+.stars svg {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: #6b6185;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-dasharray: 4 3.4;
 }
 .stars li.got {
   color: var(--ink);
   font-weight: 700;
 }
-.stars li.got::before {
-  content: '★ ';
-  color: #e8920c;
+.stars li.got svg {
+  fill: #ffb21f;
+  stroke: var(--ink);
+  stroke-dasharray: none;
 }
 .score {
   display: flex;
@@ -708,7 +829,7 @@ kbd {
 
 /* ---------- touch: the pickup's own wheel, pedals and handbrake ---------- */
 #touch {
-  --shade: rgba(83, 62, 140, 0.42);
+  --shade: var(--lila);
   --wheel: 172px;
   --pedal: 118px;
   position: fixed;
@@ -738,7 +859,49 @@ kbd {
   font: 700 15px var(--body);
 }
 #touch #rescue text {
-  fill: #4a2030;
+  font-size: 23px;
+  fill: var(--ink);
+}
+#touch #rescue .tag text {
+  font-size: 16px;
+  fill: var(--cal);
+}
+.tag {
+  display: none;
+}
+/* really stuck: the board asks for a thumb */
+.ask .tag {
+  display: block;
+}
+.ask svg {
+  transform-origin: 50% 90%;
+  animation: ask 4.4s infinite;
+}
+@keyframes ask {
+  0%, 41%, 100% {
+    transform: none;
+  }
+  3%, 17%, 31% {
+    transform: rotate(-3.5deg) scale(1.04);
+  }
+  10%, 24%, 38% {
+    transform: rotate(3.5deg) scale(1.04);
+  }
+}
+.lamp {
+  fill: #584b80;
+}
+#touch .lit {
+  font-size: 14px;
+}
+.on .lamp {
+  fill: #ff4a34;
+}
+.on .ribs {
+  stroke: var(--maiz);
+}
+.stop.on .ribs {
+  stroke: #ff8a6b;
 }
 #touch .gas text {
   font-size: 22px;
@@ -788,6 +951,11 @@ kbd {
 .way {
   filter: drop-shadow(3px 4px 0 #5a4690);
 }
+.wheel.left .l,
+.wheel.right .r {
+  transform: scale(1.1);
+  filter: drop-shadow(2px 0 0 var(--cal)) drop-shadow(-2px 0 0 var(--cal)) drop-shadow(0 2px 0 var(--cal)) drop-shadow(0 -2px 0 var(--cal));
+}
 .way path:first-child {
   fill: none;
   stroke: var(--cal);
@@ -798,12 +966,12 @@ kbd {
 }
 .wheel.left .l path,
 .wheel.right .r path {
-  fill: var(--maiz);
+  fill: var(--teja);
 }
 .wheel.left .l path:first-child,
 .wheel.right .r path:first-child {
   fill: none;
-  stroke: var(--maiz);
+  stroke: var(--teja);
 }
 .pedals {
   display: flex;
@@ -819,8 +987,17 @@ kbd {
 }
 /* pressed: the pad goes down and away from the thumb, the lever comes up */
 .pad,
-.stick {
+.stick,
+.pedals .shade {
   transition: transform 0.07s;
+}
+/* the shadow closes up as the pad goes down */
+.stop.on .shade,
+.gas.on .shade {
+  transform: translate(-1px, 0) scale(0.95, 0.94);
+}
+.pedals .shade {
+  transform-origin: 50% 142px;
 }
 .pad {
   transform-origin: 50% 142px;
@@ -829,11 +1006,11 @@ kbd {
   transform: translate(3px, 5px) scale(0.95, 0.93);
 }
 .stick {
-  transform-origin: 35px 106px;
-  transform: rotate(9deg);
+  transform-origin: 56px 97px;
+  transform: rotate(-64deg);
 }
 .on .stick {
-  transform: rotate(-13deg);
+  transform: rotate(-24deg);
 }
 .small {
   display: flex;
@@ -847,7 +1024,7 @@ kbd {
   margin-right: auto;
 }
 .small [data-key='pause'] svg {
-  width: 46px;
+  width: 50px;
 }
 .small [data-key='recover'] svg {
   width: 124px;
@@ -889,7 +1066,7 @@ kbd {
 }
 .touching .dash {
   bottom: auto;
-  top: calc(var(--top) + 72px);
+  top: calc(var(--top) + 96px);
   width: 132px;
   height: 132px;
 }
@@ -920,19 +1097,16 @@ kbd {
 body:has(#pause:not([hidden])) #toast {
   visibility: hidden;
 }
-.touching .help {
-  bottom: 104px;
-}
 
 @media (max-width: 900px), (max-height: 520px) {
   .hud-top {
     left: auto;
-    right: var(--pad);
+    right: var(--pad-r);
     transform: none;
     align-items: flex-end;
   }
   .tumble {
-    top: 104px;
+    top: 124px;
   }
   .dest {
     font-size: 23px;
@@ -957,6 +1131,12 @@ body:has(#pause:not([hidden])) #toast {
   }
   .bubble.yell {
     font-size: 24px;
+  }
+}
+@media (max-width: 760px) {
+  #start {
+    padding-top: max(42px, calc(env(safe-area-inset-top) + 8px));
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
   }
 }
 @media (max-width: 760px), (max-height: 520px) and (max-width: 940px) {
@@ -1023,13 +1203,84 @@ body:has(#pause:not([hidden])) #toast {
     top: 128px;
     font-size: 17px;
   }
-  .touching .surface,
-  .touching .rain {
-    right: 0;
-    bottom: -30px;
+  .touching .keys.taps {
+    padding: 6px 12px 8px;
+    font-size: 17px;
   }
-  .touching .rain {
-    bottom: -60px;
+  .keys .more,
+  .card .stats {
+    display: none;
+  }
+  /* results: everything in one glance, the buttons always in reach */
+  .side .card {
+    width: min(470px, 54vw);
+    padding: 12px 26px 0;
+  }
+  .side h2 {
+    font-size: 28px;
+  }
+  .side .score {
+    margin-top: 0;
+    font-size: 21px;
+  }
+  .side .score b {
+    font-size: 40px;
+  }
+  .side p {
+    margin-top: 2px;
+    font-size: 18px;
+  }
+  .side .stars {
+    margin: 4px 0;
+    font-size: 16px;
+  }
+  .side .stars svg {
+    width: 30px;
+    height: 30px;
+  }
+  #endFallen {
+    margin-top: 6px;
+  }
+  #endFallen li {
+    padding: 1px 0 2px;
+    font-size: 17px;
+  }
+  .side .row {
+    position: sticky;
+    bottom: 0;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 0 14px;
+    background: var(--cal);
+  }
+  .side .btn {
+    padding: 5px 13px 7px;
+    font-size: 20px;
+    white-space: nowrap;
+  }
+  .side .btn.quiet {
+    padding-inline: 4px;
+  }
+  .stamp {
+    top: 14px;
+    font-size: 16px;
+  }
+  #pause .card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 26px;
+    width: min(620px, 100%);
+    padding: 16px 32px 12px;
+  }
+  #pause .card > :is(h2, p, .row) {
+    grid-column: 1 / -1;
+  }
+  #pause .row + .opt {
+    margin-top: 0;
+  }
+  #pause .row {
+    margin-bottom: 8px;
   }
 }
 /* upright: pause and rescue get a row of their own above the wheel and pedals */
@@ -1057,16 +1308,65 @@ body:has(#pause:not([hidden])) #toast {
   .pedals .lever {
     margin-right: 0;
   }
-  .touching .help {
-    bottom: 214px;
-  }
   .touching #toast {
     top: 300px;
   }
 }
+/* upright results: at the bottom, so the arrival stays in the picture above */
+@media (orientation: portrait) {
+  .side {
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .side .card {
+    max-height: 62%;
+  }
+  .side .score b {
+    font-size: 60px;
+  }
+}
+@media (orientation: portrait) and (max-width: 520px) {
+  .card .row {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .card .btn {
+    padding-inline: 11px;
+    font-size: 20px;
+    white-space: nowrap;
+  }
+  .card .btn.quiet {
+    padding-inline: 4px;
+  }
+  .ticket {
+    padding: 16px 26px 0;
+  }
+  .stamp {
+    top: 13px;
+    right: 18px;
+    font-size: 16px;
+  }
+  .side h2 {
+    font-size: 32px;
+  }
+  .side .score {
+    margin-top: 2px;
+    font-size: 22px;
+  }
+  .side .score b {
+    font-size: 50px;
+  }
+  .side .stars {
+    font-size: 16px;
+  }
+  .side .stars svg {
+    width: 31px;
+    height: 31px;
+  }
+}
 @media (max-height: 640px) {
   .card {
-    padding: 14px 20px 18px;
+    padding: 14px 24px 18px;
   }
   .score b {
     font-size: 60px;
@@ -1080,11 +1380,13 @@ body:has(#pause:not([hidden])) #toast {
 }
 @media (prefers-reduced-motion: reduce) {
   .bump,
+  .ask svg,
   .pips i.wob {
     animation: none;
   }
   .pad,
   .stick,
+  .pedals .shade,
   .hub {
     transition: none;
   }
@@ -1114,13 +1416,10 @@ body:has(#pause:not([hidden])) #toast {
     bottom: max(24px, calc(env(safe-area-inset-bottom) + 10px));
   }
   .small [data-key='pause'] svg {
-    width: 52px;
+    width: 54px;
   }
   .small [data-key='recover'] svg {
     width: 144px;
-  }
-  .touching .help {
-    bottom: 160px;
   }
   .touching #toast {
     top: max(23%, calc(var(--top) + 116px));
@@ -1147,9 +1446,6 @@ body:has(#pause:not([hidden])) #toast {
   .touching .go-main {
     font-size: 38px;
   }
-  .touching .help {
-    bottom: 232px;
-  }
 }
 
 /* where the messages go, so that nothing covers anything (scripts/layout.mjs measures it) */
@@ -1166,10 +1462,6 @@ body:has(#pause:not([hidden])) #toast {
   .touching #toast {
     top: calc(var(--top) + 334px);
   }
-  .touching .help {
-    left: 58%;
-    bottom: 232px;
-  }
 }
 @media (orientation: portrait) and (max-width: 520px) {
   .touching .dest {
@@ -1185,23 +1477,17 @@ body:has(#pause:not([hidden])) #toast {
     font-size: 20px;
     padding: 6px 18px 8px;
   }
-  .touching .help {
-    left: 50%;
-    bottom: 218px;
-    font-size: 20px;
-    padding: 5px 16px 7px;
-  }
 }
 /* sideways with little height: the replay goes beside the ticket, the road sign beside the dial */
 @media (orientation: landscape) and (max-height: 600px) {
   .touching .dash {
-    top: calc(var(--top) + 62px);
-    width: 120px;
-    height: 120px;
+    top: calc(var(--top) + 90px);
+    width: 108px;
+    height: 108px;
   }
   .touching .surface,
   .touching .rain {
-    right: 126px;
+    right: 114px;
     bottom: 2px;
     font-size: 17px;
   }
@@ -1223,11 +1509,6 @@ body:has(#pause:not([hidden])) #toast {
     font-size: 19px;
     line-height: 1.15;
     padding: 7px 16px 9px;
-  }
-  .touching .help {
-    bottom: 84px;
-    font-size: 19px;
-    padding: 5px 14px 7px;
   }
 }
 
@@ -1252,10 +1533,6 @@ body:has(#pause:not([hidden])) #toast {
   .on-pad .help {
     font-size: 36px;
   }
-  .on-pad .tumble span,
-  .on-pad .tumble em {
-    font-size: 27px;
-  }
   .on-pad .title p {
     font-size: 36px;
   }
@@ -1264,5 +1541,11 @@ body:has(#pause:not([hidden])) #toast {
 @media (min-width: 1500px) and (min-height: 800px) and (max-height: 1010px) {
   .on-pad .card {
     zoom: 1.15;
+  }
+}
+/* a big screen with a keyboard is read from a desk: a little larger is enough */
+@media (min-width: 1700px) and (min-height: 900px) {
+  body:not(.on-pad) :is(.count, .hud-top, .dash, .chase, .choices, .card) {
+    zoom: 1.2;
   }
 }

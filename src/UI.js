@@ -28,8 +28,11 @@ const EXITS = ['gets off here', 'found the emergency exit', 'is checking the roa
 
 const dialAngle = (kmh) => ((clamp(kmh, 0, 74) / 70) * 270 - 135) * (Math.PI / 180);
 
+const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L25 14.6 L37.6 15.7 L28 24 L31 36.3 L20 29.7 L9 36.3 L12 24 L2.4 15.7 L15 14.6z"/></svg>';
+
 export class UI {
   constructor() {
+    for (const e of document.querySelectorAll('input[type=range]')) e.addEventListener('input', () => this._fill(e));
     this.bubbles = [];
     this.root = $('bubbles');
     this.toastT = 0;
@@ -57,6 +60,11 @@ export class UI {
 
   show(name) {
     for (const s of ['start', 'loading', 'pause', 'end']) $(s).hidden = s !== name;
+    if (name === 'pause') document.querySelectorAll('input[type=range]').forEach(this._fill);
+  }
+  /** The painted part of a slider. */
+  _fill(e) {
+    e.style.setProperty('--v', `${((e.value - e.min) / (e.max - e.min)) * 100}%`);
   }
   hud(on) {
     $('hud').hidden = !on;
@@ -156,7 +164,9 @@ export class UI {
   say(text, where, life = 1.4, yell = false, sub = '', kind = '') {
     if (this.demo) return; // nobody talks behind the menu
     if (this.bubbles.some((b) => b.text === text)) return; // one person saying it is enough
-    if (this.bubbles.length > 2) {
+    const most = CONFIG.controls.BUBBLES[innerHeight < 520 ? 0 : document.body.classList.contains('touching') ? 1 : 2];
+    if (!sub && this.bubbles.length >= most && this.bubbles.every((b) => b.sub)) return; // a grunt never cuts off a sentence
+    while (this.bubbles.length >= most) {
       // make room: a short noise goes before a sentence somebody may still be reading
       const i = Math.max(0, this.bubbles.findIndex((b) => !b.sub));
       this.bubbles.splice(i, 1)[0].el.remove();
@@ -183,7 +193,7 @@ export class UI {
 
   update(dt, camera, w, h) {
     // no room for both: the message waits until the replay is over
-    const wait = h < CONFIG.controls.CRAMPED && w > h && !$('tumble').hidden;
+    const wait = (h < CONFIG.controls.CRAMPED || (w < h && w < 900)) && !$('tumble').hidden;
     $('toast').classList.toggle('wait', wait);
     if (this.toastT > 0 && !wait && (this.toastT -= dt) <= 0) {
       $('toast').classList.remove('on');
@@ -195,26 +205,38 @@ export class UI {
     // bubbles keep clear of the message box and the replay picture
     if (!(this.hudT > 0)) {
       this.hudT = 1; // these hardly ever move
-      this.fixed = [...document.querySelectorAll('#hud .count, #hud .dest')].map((e) => e.getBoundingClientRect()).filter((q) => q.width).map((q) => ({ x: q.left + q.width / 2, y: q.top, w: q.width, h: q.height }));
+      this.fixed = [...document.querySelectorAll('#hud .count, #hud .hud-top, #hud .dash, #touch .wheel, #touch .pedals, #touch [data-key=pause], #end .card')].map((e) => e.getBoundingClientRect()).filter((q) => q.width).map((q) => ({ x: q.left + q.width / 2, y: q.top, w: q.width, h: q.height }));
       const q = $('touch').querySelector('.small').getBoundingClientRect(); // the drawn controls, when they are there
       this.floor = q.height ? q.top - 10 : h - 14;
     }
     this.hudT -= dt;
     placed.push(...this.fixed);
-    for (const id of ['toast', 'tumble']) {
+    for (const id of ['toast', 'tumble', 'chase', 'rescue']) {
       const e = $(id);
-      if (id === 'toast' ? this.toastT > 0 : !e.hidden) {
+      if (id === 'toast' ? this.toastT > 0 && !wait : !e.hidden) {
         const q = e.getBoundingClientRect();
         if (q.width) placed.push({ x: q.left + q.width / 2, y: q.top, w: q.width, h: q.height });
       }
     }
-    // what people on the truck say goes above all their heads, so nobody is covered
-    const tb = this.round?.truck.body.position;
-    let crown = 0;
-    if (tb) {
-      V.set(tb.x, tb.y + 2.5, tb.z).project(camera);
-      crown = (-V.y * 0.5 + 0.5) * h;
+    // nobody's face is ever covered: everyone on the truck together, and each runner, is a place to keep clear
+    const seen = (p, up) => (V.set(p.x, p.y + up, p.z).project(camera), V.z < 1 && { x: (V.x * 0.5 + 0.5) * w, y: (-V.y * 0.5 + 0.5) * h });
+    const crew = [];
+    for (const p of this.round?.passengers.list || []) {
+      const riding = p.state === STATE.RIDING || p.state === STATE.SLIPPING;
+      if (!riding && p.state !== STATE.RUNNING) continue;
+      const head = seen(p.rig.parts.head.position, 0.3);
+      if (!head || head.y < 0 || head.y > h) continue;
+      const feet = seen(p.rig.parts.torso.position, -0.3);
+      if (riding) crew.push(head, feet);
+      else placed.push({ x: head.x, y: head.y - 4, w: 34, h: Math.max(30, feet.y - head.y) });
     }
+    let crown = h;
+    if (crew.length) {
+      const xs = crew.map((q) => q.x);
+      crown = Math.min(...crew.map((q) => q.y)) - 6;
+      placed.push({ x: (Math.min(...xs) + Math.max(...xs)) / 2, y: crown, w: Math.max(...xs) - Math.min(...xs) + 24, h: Math.max(...crew.map((q) => q.y)) - crown });
+    }
+    const tb = this.round?.truck.body.position;
     for (const b of this.bubbles) {
       b.t += dt;
       const p = b.where();
@@ -232,25 +254,44 @@ export class UI {
         continue;
       }
       const low = h - Math.min(230, h * 0.36);
-      const x = clamp(lost ? w * 0.42 : (V.x * 0.5 + 0.5) * w, b.w / 2 + 8, w - b.w / 2 - 8);
+      const side = (at) => clamp(at, b.w / 2 + 8, w - b.w / 2 - 8);
+      let x = side(lost ? w * 0.42 : (V.x * 0.5 + 0.5) * w);
       if (lost !== b.lost) b.el.classList.toggle('lost', (b.lost = lost));
-      let y = lost ? this.floor - b.h : clamp((-V.y * 0.5 + 0.5) * h - b.h - 8, 90, low);
-      if (!lost && b.sub && tb && Math.hypot(b.p.x - tb.x, b.p.z - tb.z) < 3.6) y = clamp(Math.min(y, crown - b.h - 6), 90, low);
-      // the nearest free spot above or below whatever else is in that column
-      const col = placed.filter((o) => Math.abs(o.x - x) < (o.w + b.w) / 2 + 4);
-      const free = (at) => at >= 6 && at + b.h <= h - 6 && col.every((o) => at >= o.y + o.h + 4 || at + b.h <= o.y - 4);
-      if (!free(y)) {
-        const spots = col.flatMap((o) => [o.y - b.h - 8, o.y + o.h + 8]).filter(free);
-        const now = b.sy ?? y; // stay on the side it is already on
-        if (spots.length) y = spots.reduce((m, c) => (Math.abs(c - now) < Math.abs(m - now) ? c : m));
+      let y = lost ? this.floor - b.h : clamp((-V.y * 0.5 + 0.5) * h - b.h - 8, 8, low);
+      if (!lost && tb && Math.hypot(b.p.x - tb.x, b.p.z - tb.z) < 3.6) y = clamp(crown - b.h - 8, 8, low);
+      // the nearest free spot: above or below whatever is in the way, or else beside it
+      const col = (at) => placed.filter((o) => Math.abs(o.x - at) < (o.w + b.w) / 2 + 4);
+      const free = (at, near) => at >= 6 && at + b.h <= h - 6 && near.every((o) => at >= o.y + o.h + 4 || at + b.h <= o.y - 4);
+      if (!free(y, col(x))) {
+        const now = { x: b.tx ?? x, y: b.ty ?? y }; // stay where it already is, if that still works
+        const spots = [];
+        for (const at of new Set([x, now.x, ...col(x).flatMap((o) => [side(o.x - (o.w + b.w) / 2 - 8), side(o.x + (o.w + b.w) / 2 + 8)])])) {
+          const near = col(at);
+          for (const top of [y, now.y, ...near.flatMap((o) => [o.y - b.h - 8, o.y + o.h + 8])]) if (free(top, near)) spots.push({ x: at, y: top, far: Math.hypot((at - now.x) * 0.8, top - now.y) + Math.hypot((at - x) * 0.8, top - y) });
+        }
+        if (!spots.length || (!b.sub && Math.min(...spots.map((q) => q.far)) > 420)) {
+          b.el.style.opacity = 0; // no room for it anywhere
+          continue;
+        }
+        ({ x, y } = spots.reduce((m, c) => (c.far < m.far ? c : m)));
       }
-      // glide instead of jumping about, so the words can be read
-      b.sx = b.sx === undefined ? x : b.sx + (x - b.sx) * Math.min(1, dt * 12);
-      b.sy = b.sy === undefined ? y : b.sy + (y - b.sy) * Math.min(1, dt * 12);
+      b.tx = x;
+      b.ty = y;
+      // small moves glide, big ones fade out and in at the new place, so the words can always be read
+      b.sx ??= x;
+      b.sy ??= y;
+      if (!(b.hop > 0) && Math.hypot(x - b.sx, y - b.sy) > 60) b.hop = 0.24;
+      if (b.hop > 0) {
+        if (b.hop > 0.12 && b.hop - dt <= 0.12) [b.sx, b.sy] = [x, y];
+        b.hop -= dt;
+      } else {
+        b.sx += (x - b.sx) * Math.min(1, dt * 12);
+        b.sy += (y - b.sy) * Math.min(1, dt * 12);
+      }
       placed.push({ x, y, w: b.w, h: b.h });
       const pop = Math.min(1, b.t * 9);
       const s = pop < 1 ? 0.6 + pop * 0.5 : 1;
-      b.el.style.opacity = b.t > b.life - 0.2 ? (b.life - b.t) * 5 : 1;
+      b.el.style.opacity = (b.t > b.life - 0.2 ? (b.life - b.t) * 5 : 1) * (b.hop > 0 ? Math.abs(b.hop - 0.12) / 0.12 : 1);
       b.el.style.transform = `translate(${(b.sx - b.w / 2).toFixed(1)}px,${b.sy.toFixed(1)}px) scale(${s.toFixed(2)})`;
     }
     this.bubbles = this.bubbles.filter((b) => !b.dead);
@@ -295,7 +336,7 @@ export class UI {
     $('needle').setAttribute('transform', `rotate(${((this.na + Math.sin(performance.now() * 0.05) * 0.008 * r.truck.rpm) * 57.296).toFixed(2)} 100 100)`);
     const e = 0.62 * (1 - clamp(r.truck.rpm, 0.02, 1) * 2);
     const q = (a) => `${(100 + Math.sin(Math.PI + a) * 80).toFixed(1)} ${(100 - Math.cos(Math.PI + a) * 80).toFixed(1)}`;
-    $('revs').setAttribute('d', `M${q(0.62)} A80 80 0 0 0 ${q(e)}`.replace('A80 80 0 0 0', 'A80 80 0 0 1'));
+    $('revs').setAttribute('d', `M${q(0.62)} A80 80 0 0 0 ${q(e)}`);
     const s = r.truck.surface;
     if (this.last.surf !== s) {
       this.last.surf = s;
@@ -338,20 +379,23 @@ export class UI {
 
   help(on, flipped, pad) {
     const h = $('help');
-    h.hidden = !on;
-    if (!on) return;
+    // with drawn controls the Rescue board itself is the message
+    const drawn = !pad && document.body.classList.contains('touching');
+    h.hidden = !on || drawn;
+    if (h.hidden) return;
     const key = pad ? '<i class="face f3"></i>' : '<kbd>R</kbd>';
-    const html = !pad && document.body.classList.contains('touching') ? 'Stuck? Tap <b>Rescue</b>' : `${flipped ? 'Upside down. ' : 'Stuck? '}${key} back on the road`;
+    const html = `${flipped ? 'Upside down.' : 'Stuck?'} ${key} to get rescued`;
     if (html !== this.last.help) h.innerHTML = this.last.help = html;
   }
-  rescue(on) {
+  rescue(on, stuck) {
     $('rescue').hidden = !on;
+    $('rescue').classList.toggle('ask', !!stuck);
   }
 
   end(res, round, isBest) {
     const [a, b] = NAMES[round.direction];
     const pick = (l) => l[(round.seed + res.aboard) % l.length];
-    $('endRoute').textContent = `${a} → ${b}, ${Math.round(round.road.climb)} m of ${round.dir > 0 ? 'climbing' : 'falling'}`;
+    $('endRoute').textContent = `${a} to ${b}`;
     $('endTitle').textContent = !res.arrived ? pick(ALL_GONE) : res.win ? (res.aboard === res.total ? '¡Llegaron todos!' : pick(WIN_TITLES)) : pick(LOSE_TITLES);
     $('endScore').textContent = res.delivered;
     $('endOf').textContent = `of ${res.total} delivered. Needed ${res.target}.`;
@@ -363,20 +407,23 @@ export class UI {
           ? 'Not one person fell out. Nobody will believe you.'
           : res.win
             ? 'Enough people arrived to call it a bus service.'
-            : `${res.target - res.aboard} more and it would have counted.`;
+            : `${res.target - res.aboard === 1 ? 'One' : res.target - res.aboard} more and it would have counted.`;
+    $('endStamp').textContent = res.win ? 'ENTREGADO' : 'INCOMPLETO';
+    $('end').classList.toggle('won', !!res.win);
     const st = $('endStars');
     st.textContent = '';
-    ['Enough arrived', 'Everybody arrived', 'Beat the bus'].forEach((t, i) => {
+    ['Enough arrived', 'Everybody arrived', 'Beat the\u00a0bus'].forEach((t, i) => {
       const li = document.createElement('li');
       li.className = res.stars[i] ? 'got' : '';
-      li.textContent = t;
+      li.innerHTML = STAR;
+      li.append(Object.assign(document.createElement('span'), { textContent: t }));
       st.append(li);
     });
     const ul = $('endFallen');
     ul.textContent = '';
     const fallen = res.fallen.slice().sort((x, y) => x.fallTime - y.fallTime);
     const zoom = +getComputedStyle(document.querySelector('#end .card')).zoom || 1; // larger on a television
-    const room = innerHeight / zoom < 820 ? 3 : 5; // the buttons must stay on the screen
+    const room = innerHeight < 520 || (innerWidth < 520 && innerHeight < 900) ? 1 : innerHeight / zoom < 820 || innerWidth < innerHeight ? 3 : 5; // the buttons must stay on the screen
     fallen.slice(0, room).forEach((p, i) => {
       const li = document.createElement('li');
       const n = document.createElement('span');
@@ -394,8 +441,9 @@ export class UI {
     ul.hidden = !fallen.length;
     const m = Math.floor(res.time / 60);
     const s = Math.floor(res.time % 60);
-    $('endStats').textContent = `${m}:${String(s).padStart(2, '0')} on the road, top speed ${Math.round(res.topSpeed * 3.6)} km/h${res.maxAir > 0.3 ? `, ${res.maxAir.toFixed(1)} s in the air` : ''}${res.saved ? `, ${res.saved} climbed back in` : ''}${res.recoveries ? `, pushed out ${res.recoveries}×` : ''}`;
-    $('swap').textContent = `Drive back to ${a}`;
+    $('endStats').textContent = `${Math.round(round.road.climb)} m ${round.dir > 0 ? 'up' : 'down'} in ${m}:${String(s).padStart(2, '0')}, top speed ${Math.round(res.topSpeed * 3.6)} km/h${res.maxAir > 0.3 ? `, ${res.maxAir.toFixed(1)} s in the air` : ''}${res.saved ? `, ${res.saved} climbed back in` : ''}${res.recoveries ? `, pushed out ${res.recoveries}×` : ''}`;
+    $('swap').textContent = 'Drive back';
+    this.hudT = 0; // the card is in the way of the bubbles now
     this.show('end');
     $('again').focus({ preventScroll: true });
   }

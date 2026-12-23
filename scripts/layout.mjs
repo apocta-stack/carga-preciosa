@@ -24,19 +24,20 @@ for (const [name, width, height] of SIZES) {
   const hits = await page.evaluate(() => {
     const $ = (id) => document.getElementById(id);
     window.__GAME__.game.resize?.();
-    for (const id of ['help', 'chase', 'tumble', 'rain', 'rescue']) $(id).hidden = false;
-    $('help').innerHTML = 'Stuck? Tap <b>Rescue</b>';
+    for (const id of ['chase', 'tumble', 'rain', 'rescue']) $(id).hidden = false;
     $('chase').textContent = '3 running behind you. Slow down!';
     $('tumbleName').textContent = 'Karla y el bebé';
-    $('tumbleWhy').textContent = 'is checking the road surface';
+    $('tumbleWhy').textContent = 'are checking the road surface';
     $('rain').textContent = '¡Aguacero!';
     document.querySelector('#surface span').textContent = 'Off the road!';
     $('toast').classList.add('on');
     $('toast').textContent = 'Below 6. Slow down and let them climb back in';
     window.__GAME__.game.ui._clear?.();
-    const all = ['.count', '.dest', '.dial', '#surface', '#rain', '#chase', '#tumble', '#help', '#toast', '#wheel', '.lever', '.stop', '.gas', '#rescue', '[data-key=pause]'].map((s) => [s, document.querySelector(s).getBoundingClientRect()]);
     const hits = [];
-    const cramped = innerHeight < 600 && innerWidth > innerHeight; // there the message waits for the replay
+    const cap = document.querySelector('#tumble p');
+    if (cap.scrollHeight > cap.clientHeight + 1) hits.push('the words under the replay do not fit');
+    const all = ['.count', '.hud-top', '.dial', '#surface', '#rain', '#chase', '#tumble', '#toast', '#wheel', '.lever', '.stop', '.gas', '#rescue', '[data-key=pause]'].map((s) => [s, document.querySelector(s).getBoundingClientRect()]);
+    const cramped = innerHeight < 600 || (innerWidth < innerHeight && innerWidth < 900); // there the message waits for the replay
     all.forEach(([a, p], i) => {
       if (p.left < -1 || p.top < -1 || p.right > innerWidth + 1 || p.bottom > innerHeight + 1) hits.push(`${a} runs off the screen`);
       for (const [b, q] of all.slice(i + 1)) {
