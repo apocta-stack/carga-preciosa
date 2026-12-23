@@ -4,6 +4,7 @@ import { Truck } from '../src/Truck.js';
 import { Bus } from '../src/util.js';
 import { Round } from '../src/Round.js';
 import { CONFIG, SURF, GROUP } from '../src/config.js';
+import * as SCRIPT from '../src/script.js';
 const T = CONFIG.truck;
 const G = CONFIG.world.GRAVITY;
 const dt = CONFIG.world.FIXED_DT;
@@ -178,6 +179,46 @@ for (const n of ['dirt', 'mud']) {
   }
   check(`truck level after ${n} rescues`, worstUp, 0.93, 1);
   check('people lost by being rescued', lost, 0, 0);
+}
+// 8. the jokes about what just went wrong are really told, and a rollover is nobody's fault
+{
+  const ROADS = 12;
+  const after = (what, cause, secs = 9) => {
+    const { TALKS } = SCRIPT;
+    const lines = new Set(TALKS[what].flat().map((l) => l[1]));
+    let told = 0;
+    for (let seed = 1; seed <= ROADS; seed++) {
+      const r = new Round({ seed, direction: 'up', weather: 0, obstacles: { moto: 1, nun: 1 }, nun: false });
+      r.started = true;
+      r.talk.left = true;
+      let hit = false;
+      r.bus.on('say', ({ es }) => (hit ||= lines.has(es)));
+      for (let i = 0; i < 30; i++) r.step(dt, IDLE);
+      cause(r);
+      for (let i = 0; i < secs * 120 && !hit; i++) r.step(dt, IDLE);
+      told += hit;
+    }
+    return told;
+  };
+  check('hitting a motorcycle: jokes told in 12 crashes', after('moto', (r) => {
+    const it = r.obstacles.items.find((o) => o.kind === 'moto');
+    it.hitV = 6;
+    r.obstacles._crashMoto(it);
+  }), 4, ROADS);
+  check('bowling over the nun: jokes told in 12', after('nunhit', (r) => r.obstacles._bowlOver(r.obstacles.items.find((o) => o.kind === 'nun'))), 8, ROADS);
+  check('a hard bump: jokes told in 12', after('air', (r) => r.bus.emit('bottom', {})), 3, ROADS);
+
+  const r = new Round({ seed: 3, direction: 'down', weather: 0, obstacles: {} });
+  r.started = true;
+  let flew = 0;
+  r.bus.on('land', ({ air }) => (flew = Math.max(flew, air)));
+  r.truck.body.position.y += 1.2;
+  r.truck.body.quaternion.setFromEuler(0, 0, 3);
+  for (let i = 0; i < 260; i++) r.step(dt, IDLE);
+  const out = r.passengers.list.filter((p) => p.falls);
+  check('people out after a rollover', out.length, 3, 10);
+  check('of those, held against the driver', out.filter((p) => p.falls > (p.pardon || 0)).length, 0, 1);
+  check('time in the air while lying on the roof', flew, 0, 0.45, ' s');
 }
 console.log(bad ? `\n${bad} physics checks FAILED` : '\nAll physics checks passed');
 process.exit(bad ? 1 : 0);

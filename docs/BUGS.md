@@ -6,6 +6,12 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-23 Nobody ever joked about hitting the motorcycle or the nun: the shout wiped the joke first (v1.5).
+- 2026-12-23 Nobody ever joked about a big bump, and the results counted lying on the roof as "in the air" (v1.5).
+- 2026-12-23 Braking hard made the truck stop steering, often just before a bridge (v1.5).
+- 2026-12-23 When the truck rolled over, everybody lost a second chance at once (v1.5).
+- 2026-12-23 "Slow down!" was shown to a truck that was standing still (v1.5).
+- 2026-12-23 On a second or third drive in a row, many jokes and the same animals came back (v1.5).
 - 2026-12-23 On a phone, "Below 5. Slow down and let them climb back in" stayed hidden behind the picture of the fall and appeared once everybody was back (v1.5).
 - 2026-12-23 On a screen that shows 30 pictures a second the picture got blurrier in three steps and never recovered (v1.5).
 - 2026-12-23 Pressing Enter twice after a drive started a new one before the results could be read (v1.5).

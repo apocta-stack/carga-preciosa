@@ -21,8 +21,8 @@ const V = CANNON.Vec3;
 const STORY = new Set(['donkey', 'cow', 'hen', 'rooster', 'iguana', 'nun', 'cart', 'bananas']);
 
 export class Obstacles {
-  constructor({ world, road, dir, truck, materials, group, bus, seed, only, nunAboard }) {
-    Object.assign(this, { world, road, dir, truck, materials, group, bus });
+  constructor({ world, road, dir, truck, materials, group, bus, seed, only, evening, nunAboard }) {
+    Object.assign(this, { world, road, dir, truck, materials, group, bus, evening });
     this.rng = new Rng(seed + 977);
     this.items = [];
     this.time = 0;
@@ -44,6 +44,7 @@ export class Obstacles {
   /** Draw a few different specials for this drive, by weight. */
   _specials(n, nunAboard) {
     const left = { ...CONFIG.events.WEIGHTS };
+    for (const k in this.evening?.specials) left[k] *= CONFIG.events.AGAIN; // something else than last time
     if (nunAboard) delete left.nun; // one nun is plenty
     const out = {};
     for (let i = 0; i < n; i++) {
@@ -53,6 +54,7 @@ export class Obstacles {
       out[k] = 1;
       delete left[k];
     }
+    if (this.evening) this.evening.specials = out;
     return out;
   }
 
@@ -683,8 +685,8 @@ export class Obstacles {
     this._listen(it.rag);
     it.mode = 'down';
     it.rig.setFace(true);
-    this.bus.emit('bowled', { kind: it.kind, pos: it.pos });
     this._shout(it, it.kind === 'nun' ? 'angry' : 'dodge', { force: true, yell: true });
+    this.bus.emit('bowled', { kind: it.kind, pos: it.pos }); // after the shout, which cuts off every other plan to talk
   }
   /** Same soft thuds as the passengers make. */
   _listen(rag) {
@@ -806,8 +808,8 @@ export class Obstacles {
       mask: GROUP.GROUND | GROUP.PROP | GROUP.BRIDGE,
     });
     this._listen(it.rag);
-    this.bus.emit('motocrash', { pos: nb.position, v: it.hitV });
     this.bus.emit('road', { who: 'biker', kind: 'crash', pos: () => it.rider.parts.head.position, force: true, yell: true });
+    this.bus.emit('motocrash', { pos: nb.position, v: it.hitV });
   }
 
   /* ---------- simulation ---------- */

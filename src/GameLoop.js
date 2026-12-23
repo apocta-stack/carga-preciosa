@@ -63,6 +63,7 @@ export class GameLoop {
     this.slow = 1;
     this.scale = 1;
     this.frames = [];
+    this.evening = { heard: new Map(), specials: {} }; // what this player has already met since opening the page
     this.quality = 1;
     this.tumble = { p: null, t: 0, pos: new THREE.Vector3(), look: new THREE.Vector3() };
     this.flashEl = document.getElementById('flash');
@@ -232,7 +233,7 @@ export class GameLoop {
     requestAnimationFrame(() =>
       requestAnimationFrame(async () => {
         const seed = opts.seed ?? this.fixedSeed ?? Math.floor(Math.random() * 1e9);
-        this._build({ seed, direction, level: this.save.level?.[direction] || 0, ...opts });
+        this._build({ seed, direction, level: this.save.level?.[direction] || 0, evening: this.evening, ...opts });
         // the opening shout is worth a short wait on a slow connection
         await Promise.race([this.audio.clips?.ready, new Promise((f) => setTimeout(f, 3500))]);
         const boarding = !opts.startS;

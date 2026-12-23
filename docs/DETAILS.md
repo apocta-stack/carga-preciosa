@@ -14,5 +14,9 @@
 - The surface tag loses confidence on bridges: "Planks (?)".
 - The touch controls are parts of the truck: a cracked wheel that turns, worn pedals, a lever that stays up, a hand-painted Rescue board.
 - Arrive with nobody at all and the driver still says "¡Aquí no pasó nada!"
+- The start screen is a signpost: one painted board points up the hill, the other down. The best trip is a ticket stub nailed to it.
+- The road on the progress bar gets churned up behind the truck.
+- People do not hold a rollover against the driver. They were all there.
+- Lines nobody has heard tonight are told first.
 
 **Ideas, not built:** a rider's phone call that keeps cutting out; a chicken crate that bursts open; somebody boarding halfway up.

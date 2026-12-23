@@ -9,6 +9,14 @@ const NAMES = { up: ['Marcala', 'Cabañas'], down: ['Cabañas', 'Marcala'] };
 
 const WIN_TITLES = ['¡Llegamos!', '¡Servidos!', '¡Qué chofer!'];
 const LOSE_TITLES = ['Casi, casi', 'Llegó medio pueblo', 'Hubo derrames'];
+const WINS = [
+  'Enough people arrived to call it a bus service.',
+  'The hen gives it two out of five.',
+  'They are already discussing who drives next time.',
+  'The brakes would like to be mentioned.',
+  'Legally, this was a drive.',
+  'Everyone who arrived has arrived.',
+];
 const ALL_GONE = ['Se vació la paila', 'Carga perdida'];
 const PLACES = [
   'is walking. Says it is faster.',
@@ -113,13 +121,12 @@ export class UI {
       p.exit = p.type === 'mother' ? why.replace(/^gets/, 'get').replace(/^is /, 'are ').replace(/^has /, 'have ') : why;
       if (left === round.target - 1 && round.passengers.reachable >= round.target && round.truck.up.y > 0.5) {
         this.tip(`Below ${round.target}. ${verb()} and let them climb back in`, 3, true, () => round.passengers.aboard < round.target && round.passengers.reachable >= round.target);
-        if (!this.demo) this.taught = true; // this says the same as the first lesson below
       }
     });
     bus.on('say', ({ who, p, es, en, pos, life, yell }) => this.say(es, pos, life, yell, en, who === 'driver' ? 'driver' : '', p?.name || SPEAKERS[who]));
-    const verb = () => (round.truck.absSpeed < 1.5 ? 'Wait' : 'Slow down'); // nobody slows down a parked truck
+    const verb = () => (round.truck.absSpeed < CONFIG.chase.BOARD_SPEED ? 'Wait' : 'Slow down'); // nobody slows down a parked truck
     bus.on('chase', () => {
-      if (!this.taught) this.tip(`${verb()}! They will run after you, but not all day`, 3, true, () => round.passengers.running.length > 0);
+      if (!this.taught) this.tip(round.truck.absSpeed < CONFIG.chase.BOARD_SPEED ? 'Wait for them! Everybody forgives you twice' : 'Slow down! They will run after you, but not all day', 3, true, () => round.passengers.running.length > 0);
       if (!this.demo) this.taught = true;
     });
     bus.on('back', () => this.set('need', ''));
@@ -450,7 +457,7 @@ export class UI {
         : res.aboard === res.total && !res.saved
           ? 'Not one person fell out. Nobody will believe you.'
           : res.win
-            ? 'Enough people arrived to call it a bus service.'
+            ? WINS[(this.wins = (this.wins ?? round.seed) + 1) % WINS.length]
             : `${res.target - res.aboard === 1 ? 'One' : res.target - res.aboard} more and it would have counted.`;
     $('endStamp').textContent = res.win ? 'ENTREGADO' : 'INCOMPLETO';
     $('end').classList.toggle('won', !!res.win);

@@ -17,9 +17,13 @@ export const spoken = (who, es) => CLIPS[clipId(who, es)]?.[2] ?? 0.6 + es.lengt
 /** How long a bubble must stay up: slower than most people read both languages, and longer than the voice. */
 export const shown = (es, en, secs) => Math.max(CONFIG.talk.READ_BASE + (es.length + en.length) * CONFIG.talk.READ_PER_LETTER, secs + CONFIG.talk.AFTER_VOICE);
 
+/** What went wrong just now is worth interrupting a silence for: these happen once or twice a drive. */
+const RARE = new Set(['moto', 'nunhit', 'donkeyhit', 'crash', 'air', 'tilt', 'recover', 'fast', 'downhill']);
+
 export class Talk {
   constructor(round) {
     this.r = round;
+    this.heard = round.evening?.heard ?? new Map(); // how often each line was said tonight: the unheard ones go first
     this.rng = round.rng;
     this.queue = []; // the rest of the conversation that is going on
     this.wait = []; // single lines looking for a gap
@@ -60,6 +64,7 @@ export class Talk {
     b.on('chase', () => this.start('chase', 1.2, 0.4));
     b.on('downpour', () => this.start('rain', 1.2, 1));
     b.on('land', ({ air }) => air > 0.45 && this.start('air', 0.4, 0.6));
+    b.on('bottom', () => this.start('air', 0.5, 0.6));
     b.on('recover', () => this.start('recover', 0.8, 1));
     b.on('bus', () => this.start('bus', 1.4, 1));
     b.on('empty', () => this.start('empty', 0.5, 1, true));
@@ -75,8 +80,13 @@ export class Talk {
 
   /* ---------- single lines ---------- */
   pick(key, list) {
-    const l = list.length > 1 ? list.filter((x) => x !== this.lastLine[key]) : list;
+    let l = list.length > 1 ? list.filter((x) => x !== this.lastLine[key]) : list;
+    const least = Math.min(...l.map((x) => this.heard.get(x) || 0));
+    l = l.filter((x) => (this.heard.get(x) || 0) === least);
     return (this.lastLine[key] = this.rng.pick(l));
+  }
+  count(line) {
+    this.heard.set(line, (this.heard.get(line) || 0) + 1);
   }
   /** Something a rider shouts on their own. */
   solo(p, kind, opts = {}) {
@@ -84,7 +94,8 @@ export class Talk {
     if (this.din > 0.62 && !opts.force) return false; // everybody has been shouting: leave a breath
     const lines = SOLO[p.type]?.[kind];
     if (!lines) return false;
-    return this.speak(p.type, this.pick(p.type + kind, lines), { p, pos: () => whereIs(p), ...opts });
+    const line = this.pick(p.type + kind, lines);
+    return this.speak(p.type, line, { p, pos: () => whereIs(p), ...opts });
   }
   /** Someone met on the way. */
   road({ who, kind, pos, ...opts }) {
@@ -92,7 +103,8 @@ export class Talk {
     if (lines) this.speak(who, this.pick(who + kind, lines), { pos, ...opts });
   }
   /** Say one line. `force` cuts in on whoever is talking; `patience` waits that long for a gap. */
-  speak(who, [es, en], { p = null, pos, force = false, yell = false, patience = 0, delay = 0, loud = 1, side = false } = {}) {
+  speak(who, said, { p = null, pos, force = false, yell = false, patience = 0, delay = 0, loud = 1, side = false } = {}) {
+    const [es, en] = said;
     if (side) {
       // a loudspeaker does not wait its turn, and nobody waits for a loudspeaker
       const secs = spoken(who, es);
@@ -102,11 +114,12 @@ export class Talk {
     if (force) {
       this.queue.length = 0;
       this.quiet = Math.max(this.quiet, 0);
-    } else if (this.busy > 0 || delay > 0 || this.queue.length) {
+    } else if (this.busy > 0 || delay > 0 || (this.queue.length && this.gap <= 0)) {
       if (!patience) return false;
-      this.wait.push({ who, line: [es, en], opts: { p, pos, yell, loud }, t: delay, left: patience + delay });
+      this.wait.push({ who, line: said, opts: { p, pos, yell, loud }, t: delay, left: patience + delay });
       return true;
     }
+    this.count(said);
     const secs = spoken(who, es);
     this.busy = secs + CONFIG.talk.BETWEEN;
     this.r.bus.emit('say', { who, p, es, en, secs, life: shown(es, en, secs), pos, yell, loud, cut: force });
@@ -137,18 +150,21 @@ export class Talk {
 
   start(kind, delay = 0, chance = 1, always = false) {
     const { r } = this;
-    if (!always && this.din > 0.62) return;
-    if (!always && (!r.started || r.finished || this.quiet > 0)) return;
+    const rare = RARE.has(kind);
+    if (!always && !rare && this.din > 0.62) return;
+    if (!always && (!r.started || r.finished || (this.quiet > 0 && !rare))) return;
     if (this.queue.length || !this.rng.chance(chance)) return;
     const all = TALKS[kind];
     const fresh = all.filter((t) => !this.used.has(t));
     let pool = this.rng.shuffle(fresh.length ? fresh : kind === 'calm' ? [] : all.slice());
     // when it goes wrong, the nun has first refusal
     if (['crash', 'fast', 'tilt', 'air', 'mudhole', 'arrive'].includes(kind) && this.rng.chance(0.6)) pool.sort((a, b) => +b.some((l) => l[0] === 'nun') - +a.some((l) => l[0] === 'nun'));
+    pool.sort((a, b) => (this.heard.get(a) || 0) - (this.heard.get(b) || 0));
     for (const talk of pool) {
       const lines = this.cast(talk);
       if (!lines) continue;
       this.used.add(talk);
+      this.count(talk);
       this.queue = lines;
       this.gap = delay;
       this.quiet = 99; // set properly when the last line has been said

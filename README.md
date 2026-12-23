@@ -60,13 +60,15 @@ Change a number, save, and the page reloads. Then run `npm run balance`.
 | tippier truck | `truck.ROLL_INFLUENCE` towards 1 | 0.85 |
 | calmer steering | `truck.STEER_RATE`, `STEER_AT_SPEED` down | 3.2 / 0.17 |
 | more second chances | `chase.SECOND_CHANCES` | 2 |
+| brakes that lock (1 or more) or steer (less) | `truck.BRAKE_GRIP` | 0.8 |
 | a faster bus (harder third star) | `score.BUS_SPEED` | 5.4 m/s |
-| ask for more or fewer people | `passengers.TARGET_MIN`, `TARGET_LEVELS` | 4 / 3 |
+| ask for more or fewer people | `passengers.TARGET_MIN`, `TARGET_LEVELS` | 4 / 5 |
 | shorter struggles in mud | `road.MUD_LENGTH` down | 0.6 |
 | a longer look at each fall | `controls.REPLAY_HOLD` | 1.5 s |
 | more traffic, rocks, mud holes | `events` | |
 | more or fewer surprises per drive | `events.SPECIALS`, `SPECIAL_GAP` (metres between two) | 2 to 4 / 85 |
 | one surprise more often than another | `events.WEIGHTS` | |
+| more or less variety from drive to drive | `events.AGAIN` (1 = pure chance) | 0.15 |
 | speech bubbles that stay longer | `talk.READ_BASE`, `READ_PER_LETTER`, `AFTER_VOICE` | 1.3 / 0.052 / 1.3 s |
 | quieter passengers | `talk.QUIET`, `SMALL_TALK_MIN / MAX` up | 5 / 11 to 19 s |
 | a quicker start | `boarding.CLIMBERS`, `EVERY` down | 4 / 1.6 s |

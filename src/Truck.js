@@ -301,6 +301,7 @@ export class Truck {
       let Fx = drive * axle;
       let bf = brake / 4;
       if (input.handbrake && !w.front) bf = T.BRAKE_FORCE * 0.42;
+      if (!input.handbrake) bf = Math.min(bf, mu * N * T.BRAKE_GRIP); // leave the tyres something to steer with
       if (bf > 0) Fx -= clamp(vLong * share * 0.6, -bf, bf);
       const demand = Math.abs(Fx) / Math.max(1, mu * N);
       const drag = S.drag * (1 + CONFIG.weather.RAIN_MUD_DRAG * wet) + 4;
@@ -335,7 +336,7 @@ export class Truck {
     }
 
     this.braking = grounded > 0 && (brake > 0 || input.handbrake);
-    this.airTime = grounded === 0 ? this.airTime + dt : 0;
+    this.airTime = grounded === 0 && up.y > 0.5 ? this.airTime + dt : 0; // lying on its roof is not flying
     if (grounded > 0 && this.grounded === 0 && this.lastAir > 0.18) this.bus.emit('land', { air: this.lastAir });
     if (grounded === 0) this.lastAir = this.airTime;
     this.grounded = grounded;

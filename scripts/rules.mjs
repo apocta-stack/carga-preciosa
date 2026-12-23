@@ -104,7 +104,7 @@ check('one long pause does not lower the picture quality', await other.evaluate(
 // what the road asks for, and who gets filmed
 const fair = await page.evaluate(async () => {
   const { Round } = await import('/src/Round.js');
-  const ask = (level) => Array.from({ length: 20 }, (_, i) => { const r = new Round({ seed: 900 + i, direction: 'up', level }); return r.target <= r.total - 2 ? r.target : 99; });
+  const ask = (level) => Array.from({ length: 20 }, (_, i) => { const r = new Round({ seed: 900 + i, direction: 'up', level }); return r.target <= r.total - (level > 3 ? 1 : 2) ? r.target : 99; });
   const span = (l) => [Math.min(...l), Math.max(...l)];
   const calls = new Set();
   const first = new Set();
@@ -114,10 +114,11 @@ const fair = await page.evaluate(async () => {
     calls.add(r.boarding.cues[0].line[0]);
     first.add(r.boarding.people[0].type);
   }
-  return { easy: span(ask(0)), hard: span(ask(3)), calls: calls.size, first: first.size };
+  return { easy: span(ask(0)), hard: span(ask(3)), top: span(ask(5)), calls: calls.size, first: first.size };
 });
 check('a first drive asks for 4 or 5, never more', fair.easy[0] === 4 && fair.easy[1] === 5, fair.easy.join(' to '));
 check('a road you keep winning asks for more, and always leaves room for two', fair.hard[0] >= 6 && fair.hard[1] <= 8, fair.hard.join(' to '));
+check('at its hardest it still lets you lose one', fair.top[1] <= 9, fair.top.join(' to '));
 check('boarding is different every time', fair.calls === 3 && fair.first >= 4, `${fair.calls} calls, ${fair.first} first climbers`);
 const lv = await open('?seed=11');
 await lv.evaluate(() => { const { game } = window.__GAME__; game.save.level = { up: 1, down: 0 }; game.persist(); });

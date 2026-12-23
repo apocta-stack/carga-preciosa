@@ -71,13 +71,13 @@ const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile:
       s += 1 / 60;
       const on = t.classList.contains('on') && !t.classList.contains('wait');
       const text = on ? t.textContent : '';
-      if (text !== log.at(-1)?.text) log.push({ s: +s.toFixed(1), text, aboard: g.round.passengers.aboard, target: g.round.target });
+      if (text !== log.at(-1)?.text) log.push({ s: +s.toFixed(1), text, aboard: g.round.passengers.aboard, running: g.round.passengers.running.length, target: g.round.target });
     });
     return log;
   });
   const first = seen.find((e) => /wait|climb/i.test(e.text));
   check('advice after a fall shows on a phone while it still helps', first && first.s < 4 && first.aboard < first.target, JSON.stringify(seen));
-  check('no such advice appears once enough people are back', !seen.some((e) => /wait for them|climb/i.test(e.text) && e.aboard >= e.target));
+  check('no such advice appears once enough people are back', !seen.some((e) => (/climb/i.test(e.text) && e.aboard >= e.target) || (/wait for/i.test(e.text) && !e.running)), JSON.stringify(seen));
 
   const pushes = await page.evaluate(() => {
     const g = __GAME__.game;

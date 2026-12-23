@@ -328,7 +328,7 @@ export class Passengers {
   }
   /** One fall is an accident. Two is a pattern. */
   fedUp(p) {
-    return (p.falls || 0) > CONFIG.chase.SECOND_CHANCES;
+    return (p.falls || 0) - (p.pardon || 0) > CONFIG.chase.SECOND_CHANCES;
   }
   get running() {
     return this.list.filter((p) => p.state === STATE.RUNNING || p.state === STATE.CLIMBING);
@@ -543,6 +543,8 @@ export class Passengers {
     this.gaze.p = p;
     this.gaze.t = 2;
     p.falls = (p.falls || 0) + 1;
+    // a truck that rolls over, or that stands still, takes everybody at once: nobody counts that one
+    if (this.truck.up.y < CONFIG.chase.PARDON_TILT || this.truck.absSpeed < CONFIG.chase.PARDON_SPEED) p.pardon = Math.min((p.pardon || 0) + 1, CONFIG.chase.PARDONS);
     p.fallTime = this.truck.time;
     p.fallS = this.road.project(b.position.x, b.position.z).s;
     this._listen(p.rag, p);

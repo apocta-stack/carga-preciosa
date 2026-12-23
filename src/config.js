@@ -38,6 +38,7 @@ export const CONFIG = {
     REVERSE_SPEED: 3.6, // m/s: reversing faster than this feels like falling
     TOP_SPEED: 17.5, // m/s (63 km/h) - old truck
     BRAKE_FORCE: 13500,
+    BRAKE_GRIP: 0.8, // most of the grip the foot brake may use, so the truck still steers while it slows down
     UNSTICK_FORCE: 11000, // N of help when the wheels spin and nothing moves (ramps up over a second)
     HANDBRAKE_REAR_GRIP: 0.45,
     FRONT_DRIVE: 0.35, // share of engine force on the front axle
@@ -80,7 +81,7 @@ export const CONFIG = {
     NUN_CHANCE: 0.45, // some days Sor Caridad needs a lift
     TARGET_MIN: 4,
     TARGET_MAX: 8,
-    TARGET_LEVELS: 3, // each win on a road asks for one person more next time, up to this many; each loss for one less
+    TARGET_LEVELS: 5, // each win on a road asks for one person more next time, up to this many; each loss for one less
     GRIP_STRENGTH: 0.95, // sideways force (in g) a calm passenger can hold
     GRIP_K: 190, // spring that keeps feet where they were planted
     GRIP_C: 20,
@@ -121,6 +122,9 @@ export const CONFIG = {
   // whoever falls off runs after the truck; drive slowly and they climb back in
   chase: {
     SPEED: { dona: 6.6, farmer: 5, boy: 6, girl: 5.8, man: 5.6, woman: 5.4, mother: 5.4, kid: 5.8, kid2: 5.6, nun: 6.2 }, // m/s. Nobody outruns Doña Tencha.
+    PARDONS: 1, // so often everybody lets it go; after that a rollover counts like any other fall
+    PARDON_TILT: 0.42, // falls with the truck leaning further than this (1 = upright, 0 = on its side)...
+    PARDON_SPEED: 2, // ...or slower than this are nobody's fault, and do not use up a second chance
     SECOND_CHANCES: 2, // how many times each rider will climb back in before they have had enough
     COMPLAIN_TIME: 1.2, // shake a fist first
     STAMINA_MIN: 17, // seconds of running before they give up
@@ -171,6 +175,7 @@ export const CONFIG = {
     MUDHOLES: [3, 6],
     SPECIALS: [2, 4], // how many different ones per drive
     SPECIAL_GAP: 85, // metres between one special and the next
+    AGAIN: 0.15, // how likely one is to be back on the very next drive (1 = like any other)
     // chance weights: the higher, the more often it is one of the few
     WEIGHTS: { donkey: 1.3, hens: 1.3, cows: 1, iguana: 0.9, cart: 0.7, nun: 0.9, bananas: 0.9 },
   },
@@ -184,7 +189,7 @@ export const CONFIG = {
     QUIET: 5, // silence after every conversation
     SMALL_TALK_MIN: 11, // seconds before anyone starts chatting again
     SMALL_TALK_MAX: 19,
-    FAST: 12.5, // m/s at which people start to object
+    FAST: 10.5, // m/s at which people start to object
   },
 
   // before leaving: people climb on. Touching the gas hurries them up.
