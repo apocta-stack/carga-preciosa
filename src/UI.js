@@ -182,7 +182,10 @@ export class UI {
   }
 
   update(dt, camera, w, h) {
-    if (this.toastT > 0 && (this.toastT -= dt) <= 0) {
+    // no room for both: the message waits until the replay is over
+    const wait = h < CONFIG.controls.CRAMPED && w > h && !$('tumble').hidden;
+    $('toast').classList.toggle('wait', wait);
+    if (this.toastT > 0 && !wait && (this.toastT -= dt) <= 0) {
       $('toast').classList.remove('on');
       const next = (this.queue || []).findIndex((q) => q[3]()); // skip advice that has gone stale
       if (next >= 0) this.toast(...this.queue.splice(0, next + 1).pop());

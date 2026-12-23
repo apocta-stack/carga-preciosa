@@ -408,11 +408,18 @@ input:focus-visible {
   color: var(--cal);
   border-radius: 8px;
   padding: 8px 22px 10px;
+  width: max-content;
+  max-width: min(92vw, 640px);
   font-size: 26px;
+  line-height: 1.2;
   text-align: center;
+  text-wrap: balance;
   opacity: 0;
   transition: opacity 0.2s, transform 0.2s;
   pointer-events: none;
+}
+#toast.wait {
+  visibility: hidden;
 }
 #toast.on {
   opacity: 1;
@@ -917,7 +924,7 @@ body:has(#pause:not([hidden])) #toast {
   bottom: 104px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 520px) {
   .hud-top {
     left: auto;
     right: var(--pad);
@@ -1057,15 +1064,6 @@ body:has(#pause:not([hidden])) #toast {
     top: 300px;
   }
 }
-@media (max-height: 520px) {
-  .touching .chase {
-    left: 214px;
-    top: 14px;
-  }
-  .touching .tumble {
-    top: 130px;
-  }
-}
 @media (max-height: 640px) {
   .card {
     padding: 14px 20px 18px;
@@ -1151,6 +1149,85 @@ body:has(#pause:not([hidden])) #toast {
   }
   .touching .help {
     bottom: 232px;
+  }
+}
+
+/* where the messages go, so that nothing covers anything (scripts/layout.mjs measures it) */
+@media (orientation: portrait) {
+  .touching .chase {
+    top: calc(var(--top) + 112px);
+    font-size: 17px;
+    line-height: 1.15;
+    max-width: calc(100vw - 132px - 2 * var(--pad) - 14px);
+  }
+  .touching .tumble {
+    top: calc(var(--top) + 178px);
+  }
+  .touching #toast {
+    top: calc(var(--top) + 334px);
+  }
+  .touching .help {
+    left: 58%;
+    bottom: 232px;
+  }
+}
+@media (orientation: portrait) and (max-width: 520px) {
+  .touching .dest {
+    font-size: 19px;
+    padding: 3px;
+  }
+  .touching .dest > span {
+    padding: 1px 28px 4px 10px;
+    --cut: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
+  }
+  .touching #toast {
+    top: calc(var(--top) + 300px);
+    font-size: 20px;
+    padding: 6px 18px 8px;
+  }
+  .touching .help {
+    left: 50%;
+    bottom: 218px;
+    font-size: 20px;
+    padding: 5px 16px 7px;
+  }
+}
+/* sideways with little height: the replay goes beside the ticket, the road sign beside the dial */
+@media (orientation: landscape) and (max-height: 600px) {
+  .touching .dash {
+    top: calc(var(--top) + 62px);
+    width: 120px;
+    height: 120px;
+  }
+  .touching .surface,
+  .touching .rain {
+    right: 126px;
+    bottom: 2px;
+    font-size: 17px;
+  }
+  .touching .rain {
+    bottom: 38px;
+  }
+  .touching .chase {
+    top: calc(var(--top) + 108px);
+    font-size: 16px;
+  }
+  .touching .tumble {
+    top: var(--top);
+    left: calc(var(--pad) + 226px);
+  }
+  .touching #toast {
+    top: var(--top);
+    left: calc(50% - 22px);
+    max-width: calc(100vw - 442px);
+    font-size: 19px;
+    line-height: 1.15;
+    padding: 7px 16px 9px;
+  }
+  .touching .help {
+    bottom: 84px;
+    font-size: 19px;
+    padding: 5px 14px 7px;
   }
 }
 

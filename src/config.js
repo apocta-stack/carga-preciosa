@@ -198,6 +198,7 @@ export const CONFIG = {
     WHEEL_LOOK: 74, // degrees the drawn wheel turns at full lock
     STICK_DEAD: 0.14, // a controller stick closer to the middle than this counts as let go
     STICK_CURVE: 1.4,
+    CRAMPED: 600, // sideways phones lower than this show the replay and the message box one after the other
     RESCUE_AFTER: 1.5, // seconds standing still before the Rescue sign appears
   },
 
