@@ -699,36 +699,186 @@ kbd {
   }
 }
 
-/* ---------- touch ---------- */
+/* ---------- touch: the pickup's own wheel, pedals and handbrake ---------- */
 #touch {
+  --shade: rgba(83, 62, 140, 0.42);
+  --wheel: 172px;
+  --pedal: 118px;
   position: fixed;
-  inset: auto 0 max(14px, env(safe-area-inset-bottom)) 0;
-  padding: 0 var(--pad);
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  inset: auto 0 max(12px, env(safe-area-inset-bottom)) 0;
+  padding: 0 max(18px, env(safe-area-inset-right)) 0 var(--pad);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
   pointer-events: none;
 }
-#touch > div {
-  display: flex;
-  gap: 10px;
-  align-items: flex-end;
-}
 #touch button {
+  position: relative;
+  padding: 0;
   pointer-events: auto;
   touch-action: none;
-  min-width: 74px;
-  height: 74px;
-  border-radius: 16px;
-  background: rgba(251, 243, 224, 0.86);
-  font-size: 19px;
-  font-weight: 700;
 }
-#touch .t-mid button {
-  height: 48px;
+#touch svg {
+  display: block;
+  overflow: visible;
 }
-#touch button.on {
-  background: var(--maiz);
+#touch text {
+  font: 400 25px var(--title);
+  fill: var(--cal);
+  text-anchor: middle;
+}
+#touch text.tiny {
+  font: 700 15px var(--body);
+}
+#touch #rescue text {
+  fill: #4a2030;
+}
+#touch .gas text {
+  font-size: 22px;
+}
+#touch .shade {
+  fill: var(--shade);
+}
+.wheel {
+  position: relative;
+  width: var(--wheel);
+  height: var(--wheel);
+  touch-action: none;
+  pointer-events: auto;
+}
+#touch .wheel .shade {
+  fill: none;
+  stroke: var(--shade);
+}
+.turns {
+  transform: rotate(var(--turn, 0deg));
+}
+#touch .wheel button {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+}
+#touch .wheel [data-key='left'] {
+  left: 0;
+}
+#touch .wheel [data-key='right'] {
+  right: 0;
+}
+#touch .wheel [data-key='horn'] {
+  left: 33%;
+  top: 33%;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+}
+.hub {
+  transition: transform 0.08s;
+}
+.honk .hub {
+  transform: scale(0.88);
+}
+.way {
+  filter: drop-shadow(3px 4px 0 #5a4690);
+}
+.way path:first-child {
+  fill: none;
+  stroke: var(--cal);
+  stroke-width: 9;
+}
+.way path {
+  fill: var(--cal);
+}
+.wheel.left .l path,
+.wheel.right .r path {
+  fill: var(--maiz);
+}
+.wheel.left .l path:first-child,
+.wheel.right .r path:first-child {
+  fill: none;
+  stroke: var(--maiz);
+}
+.pedals {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+.pedals svg {
+  height: var(--pedal);
+  width: auto;
+}
+.pedals .lever {
+  margin-right: 5px;
+}
+/* pressed: the pad goes down and away from the thumb, the lever comes up */
+.pad,
+.stick {
+  transition: transform 0.07s;
+}
+.pad {
+  transform-origin: 50% 142px;
+}
+.on .pad {
+  transform: translate(3px, 5px) scale(0.95, 0.93);
+}
+.stick {
+  transform-origin: 35px 106px;
+  transform: rotate(9deg);
+}
+.on .stick {
+  transform: rotate(-13deg);
+}
+.small {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  padding: 0 14px;
+}
+/* pause keeps its place whether or not Rescue is there */
+.small [data-key='pause'] {
+  margin-right: auto;
+}
+.small [data-key='pause'] svg {
+  width: 46px;
+}
+.small [data-key='recover'] svg {
+  width: 124px;
+}
+.small button.on {
+  transform: translate(2px, 3px);
+}
+/* controller buttons, shown by their place: the one that matters is filled in */
+.face {
+  --off: rgba(255, 251, 233, 0.35);
+  --a: var(--off);
+  --b: var(--off);
+  --y: var(--off);
+  display: inline-block;
+  vertical-align: -0.24em;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 2px;
+  background:
+    radial-gradient(circle at 50% 82%, var(--a) 0 17%, #0000 19%),
+    radial-gradient(circle at 82% 50%, var(--b) 0 17%, #0000 19%),
+    radial-gradient(circle at 18% 50%, var(--off) 0 17%, #0000 19%),
+    radial-gradient(circle at 50% 18%, var(--y) 0 17%, #0000 19%);
+}
+.f0 {
+  --a: var(--maiz);
+}
+.f1 {
+  --b: var(--maiz);
+}
+.f3 {
+  --y: var(--maiz);
+}
+.help .face {
+  --off: rgba(42, 36, 64, 0.3);
+}
+.help .f3 {
+  --y: var(--ink);
 }
 .touching .dash {
   bottom: auto;
@@ -875,41 +1025,33 @@ body:has(#pause:not([hidden])) #toast {
     bottom: -60px;
   }
 }
-@media (min-width: 521px) and (max-width: 760px) and (orientation: portrait) {
+/* upright: pause and rescue get a row of their own above the wheel and pedals */
+@media (orientation: portrait) {
   #touch {
-    flex-wrap: wrap;
-    row-gap: 10px;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    row-gap: 12px;
   }
-  #touch .t-mid {
+  .small {
+    grid-column: 1 / -1;
     order: -1;
-    width: 100%;
-    justify-content: center;
+    padding: 0;
   }
 }
 @media (max-width: 520px) and (orientation: portrait) {
   #touch {
-    flex-wrap: wrap;
-    row-gap: 10px;
+    --wheel: 142px;
+    --pedal: 104px;
+    padding-inline: 14px;
   }
-  #touch .t-mid {
-    order: -1;
-    width: 100%;
-    justify-content: center;
+  .pedals {
+    gap: 6px;
   }
-  #touch > div {
-    gap: 8px;
-  }
-  #touch button {
-    min-width: 60px;
-    height: 72px;
-    padding: 0 6px;
-    font-size: 17px;
-  }
-  #touch .t-mid button {
-    padding: 0 16px;
+  .pedals .lever {
+    margin-right: 0;
   }
   .touching .help {
-    bottom: 172px;
+    bottom: 214px;
   }
   .touching #toast {
     top: 300px;
@@ -943,14 +1085,22 @@ body:has(#pause:not([hidden])) #toast {
   .pips i.wob {
     animation: none;
   }
+  .pad,
+  .stick,
+  .hub {
+    transition: none;
+  }
 }
 
-/* phones get touch hints, keyboards get keys */
+/* phones get touch hints, controllers their buttons, keyboards their keys */
 .keys.taps,
-.touching .keys:not(.taps) {
+.keys.pads,
+.touching .keys.board,
+.on-pad .keys.board {
   display: none;
 }
-.touching .keys.taps {
+.touching .keys.taps,
+.on-pad .keys.pads {
   display: flex;
 }
 
@@ -961,19 +1111,15 @@ body:has(#pause:not([hidden])) #toast {
     width: 400px;
   }
   .touching #touch {
-    bottom: max(26px, calc(env(safe-area-inset-bottom) + 10px));
+    --wheel: 216px;
+    --pedal: 152px;
+    bottom: max(24px, calc(env(safe-area-inset-bottom) + 10px));
   }
-  .touching #touch button {
-    min-width: 92px;
-    height: 96px;
-    border-radius: 20px;
-    font-size: 21px;
+  .small [data-key='pause'] svg {
+    width: 52px;
   }
-  .touching #touch .t-mid button {
-    min-width: 78px;
-    height: 54px;
-    border-radius: 16px;
-    font-size: 19px;
+  .small [data-key='recover'] svg {
+    width: 144px;
   }
   .touching .help {
     bottom: 160px;
@@ -1005,5 +1151,35 @@ body:has(#pause:not([hidden])) #toast {
   }
   .touching .help {
     bottom: 232px;
+  }
+}
+
+/* a controller on a big screen usually means a television and a sofa: everything to read gets bigger */
+@media (min-width: 1500px) and (min-height: 800px) {
+  .on-pad .count,
+  .on-pad .hud-top,
+  .on-pad .dash,
+  .on-pad .chase,
+  .on-pad .choices,
+  .on-pad .card {
+    zoom: 1.4;
+  }
+  .on-pad .bubble {
+    font-size: 31px;
+    max-width: 600px;
+  }
+  .on-pad .bubble.yell {
+    font-size: 38px;
+  }
+  .on-pad #toast,
+  .on-pad .help {
+    font-size: 36px;
+  }
+  .on-pad .tumble span,
+  .on-pad .tumble em {
+    font-size: 27px;
+  }
+  .on-pad .title p {
+    font-size: 36px;
   }
 }

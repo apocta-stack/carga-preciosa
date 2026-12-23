@@ -1,4 +1,5 @@
 // Gamepad and phone checks: node scripts/devices.mjs
+// One part only: node scripts/devices.mjs pad | landscape | portrait | unfolded | unfolded-tall
 // The gamepad is simulated at the browser API; the phone uses real touch events.
 import { chromium, devices } from 'playwright-core';
 import { createServer } from 'vite';
@@ -6,6 +7,7 @@ const server = await createServer({ server: { port: 5206 }, logLevel: 'error' })
 await server.listen();
 const base = server.resolvedUrls.local[0];
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--mute-audio'] });
+const only = process.argv[2];
 let bad = 0;
 const check = (n, ok, d = '') => { if (!ok) bad++; console.log(ok ? 'PASS' : 'FAIL', n, d); };
 const errs = [];
@@ -26,10 +28,10 @@ const seated = (p) => p.evaluate(() => {
 const driving = async (p) => { await p.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 40000 }); await seated(p); };
 
 /* ---- gamepad ---- */
-{
+if (!only || only === 'pad') {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript(() => {
-    const pad = (window.PAD = { connected: true, id: 'test pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
+    const pad = (window.PAD = { connected: true, index: 0, id: 'test pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
     navigator.getGamepads = () => [pad];
   });
   const page = await open(ctx, '?seed=7');
@@ -61,6 +63,39 @@ const driving = async (p) => { await p.waitForFunction(() => window.__GAME__.gam
   await tap(9);
   check('pad: pausing mid-corner keeps "Keep driving" selected', (await page.evaluate(() => document.activeElement.id)) === 'resume');
   await page.evaluate(() => (window.PAD.axes[0] = 0));
+  await page.waitForTimeout(100);
+  await tap(13);
+  await tap(13);
+  const vol = () => page.evaluate(() => [document.activeElement.id, +document.activeElement.value]);
+  const v0 = await vol();
+  await tap(14);
+  const v1 = await vol();
+  check('pad: left turns the music down', v0[0] === 'volMusic' && v1[0] === 'volMusic' && v1[1] < v0[1], `${v0} to ${v1}`);
+  await tap(15);
+  await tap(1);
+  check('pad: B leaves the pause menu', (await snap(page)).state === 'driving');
+  const horn = () => page.evaluate(() => { const g = window.__GAME__.game; if (!g.honks) { g.honks = 0; const h = g.audio.horn; g.audio.horn = function (...a) { g.honks++; return h.apply(this, a); }; } return g.honks; });
+  await horn();
+  await tap(1);
+  check('pad: B is the horn while driving', (await horn()) === 1);
+  // a second controller that is touched takes over from one lying on the table
+  await page.evaluate(() => { const p2 = (window.PAD2 = { ...window.PAD, index: 1, axes: [0, 0], buttons: window.PAD.buttons.map(() => ({ pressed: false, value: 0 })) }); navigator.getGamepads = () => [window.PAD, p2].map((p) => (p.connected ? p : null)); Object.assign(p2.buttons[7], { pressed: true, value: 1 }); });
+  await page.waitForTimeout(300);
+  check('pad: another controller takes over when touched', await page.evaluate(() => window.__GAME__.game.input.padId === 1 && window.__GAME__.game.input.state.throttle > 0.5));
+  await page.evaluate(() => { window.PAD.connected = window.PAD2.connected = false; });
+  await page.waitForTimeout(300);
+  check('pad: a controller that goes to sleep pauses the drive', (await snap(page)).state === 'paused' && (await page.textContent('#pauseWhy')).includes('controller'));
+  await page.evaluate(() => { window.PAD.connected = true; });
+  await tap(0);
+  check('pad: waking it carries on', (await snap(page)).state === 'driving');
+  await page.evaluate(() => { navigator.getGamepads = () => { throw new DOMException('no', 'SecurityError'); }; });
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  check('pad: a page that forbids controllers still runs', await page.evaluate(() => ['paused', 'driving'].includes(window.__GAME__.game.state)));
+  if ((await snap(page)).state === 'driving') await page.keyboard.press('Escape');
+  await page.waitForSelector('#pause:not([hidden])');
   await page.click('#optPrint');
   check('print effect can be switched off', await page.evaluate(() => window.__GAME__.game.print.mat.uniforms.amount.value === 0 && JSON.parse(localStorage['carga-preciosa.v1']).print === false));
   await page.screenshot({ path: 'shots/dev-pause.png' });
@@ -70,6 +105,7 @@ const driving = async (p) => { await p.waitForFunction(() => window.__GAME__.gam
 // the unfolded iPhone Duo's size is worked out from its 2670 x 1878 pixels at 3x
 const duo = (width, height) => ({ ...devices['iPhone 13'], viewport: { width, height }, screen: { width, height } });
 for (const [name, dev] of [['landscape', 'iPhone 13 landscape'], ['portrait', 'iPhone 13'], ['unfolded', duo(890, 626)], ['unfolded-tall', duo(626, 890)]]) {
+  if (only && only !== name) continue;
   const { defaultBrowserType, ...d } = typeof dev === 'string' ? devices[dev] : dev;
   const ctx = await browser.newContext(d);
   const page = await open(ctx, '?seed=7');
@@ -94,10 +130,47 @@ for (const [name, dev] of [['landscape', 'iPhone 13 landscape'], ['portrait', 'i
   check(`${name}: two thumbs at once`, held === 'left,up', held);
   check(`${name}: letting go lets go`, (await page.evaluate(() => window.__GAME__.game.input.touch.size)) === 0);
   const over = await page.evaluate(() => {
+    document.getElementById('rescue').hidden = false; // normally only there when it is needed
     const v = [...document.querySelectorAll('#touch button')].map((b) => b.getBoundingClientRect());
     return v.filter((r) => r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || Math.min(r.width, r.height) < 43).length;
   });
   check(`${name}: every button on screen and at least 43 px`, over === 0, over + ' bad');
+  // the wheel: sliding a little turns a little, the hub is the horn, letting go straightens
+  const wh = await page.locator('#wheel').boundingBox();
+  const slide = async (type, f) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: wh.x + wh.width * f, y: wh.y + wh.height * 0.5, id: 3 }] }); await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))); await page.waitForTimeout(60); }; // moves arrive with the next frame
+  const turn = () => page.evaluate(() => window.__GAME__.game.input.turn);
+  await slide('touchStart', 0.8);
+  const far = await turn();
+  await slide('touchMove', 0.6);
+  const near = await turn();
+  await slide('touchMove', 0.2);
+  const other = await turn();
+  await slide('touchEnd');
+  const straight = await page.waitForFunction(() => window.__GAME__.game.input.turn === 0, null, { timeout: 3000 }).then(() => true, () => false);
+  check(`${name}: sliding on the wheel steers by how far`, far < -0.99 && near < -0.3 && near > -0.75 && other > 0.9 && straight, [far, near, other].map((n) => n.toFixed(2)).join(' ') + (straight ? '' : ' and stayed turned'));
+  await page.evaluate(() => { const g = window.__GAME__.game; g.honks = 0; g.audio.horn = () => g.honks++; });
+  await slide('touchStart', 0.52);
+  const hub = await turn();
+  await slide('touchEnd');
+  await page.waitForTimeout(200);
+  check(`${name}: the middle of the wheel is the horn`, hub === 0 && (await page.evaluate(() => window.__GAME__.game.honks)) === 1);
+  // Rescue is only on the screen when it can be used
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [gas] });
+  await page.waitForTimeout(1200);
+  const moving = (await page.locator('#rescue').isVisible()) ? (await snap(page)).speed : 0;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.evaluate(() => { const g = window.__GAME__.game; g.input.touch.add('brake'); g.round.truck.body.velocity.setZero(); });
+  const shown = await page.waitForFunction(() => { window.__GAME__.game.round.truck.body.velocity.setZero(); return !document.getElementById('rescue').hidden; }, null, { timeout: 15000 }).then(() => true, () => false);
+  await page.screenshot({ path: `shots/dev-${name}-rescue.png` });
+  check(`${name}: Rescue shows only when standing still`, moving < 2 && shown, `shown while driving ${moving.toFixed(1)} m/s, shown standing ${shown}`);
+  await page.evaluate(() => window.__GAME__.game.input.touch.clear());
+  // a controller takes the drawn controls away, a finger brings them back
+  await page.evaluate(() => (window.__GAME__.game.input.padActive = true));
+  await page.waitForTimeout(400);
+  const gone = !(await page.locator('#touch').isVisible());
+  await page.touchscreen.tap(wh.x + wh.width / 2, wh.y - 20);
+  await page.waitForTimeout(400);
+  check(`${name}: a controller hides the drawn controls and a tap brings them back`, gone && (await page.locator('#touch').isVisible()));
   await page.locator('[data-key="pause"]').tap();
   await page.waitForTimeout(150);
   check(`${name}: Pause button works`, (await snap(page)).state === 'paused');

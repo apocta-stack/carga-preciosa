@@ -190,6 +190,17 @@ export const CONFIG = {
     EVERY: 1.6, // seconds between one climber and the next
   },
 
+  controls: {
+    WHEEL_DEAD: 0.03, // thumb this close to the wheel's middle steers straight (share of its width)
+    WHEEL_REACH: 0.27, // and this much further out is full lock
+    WHEEL_MIN: 0.3, // the least a touch on either side turns
+    WHEEL_CURVE: 1, // above 1 is gentler near the middle
+    WHEEL_LOOK: 74, // degrees the drawn wheel turns at full lock
+    STICK_DEAD: 0.14, // a controller stick closer to the middle than this counts as let go
+    STICK_CURVE: 1.4,
+    RESCUE_AFTER: 1.5, // seconds standing still before the Rescue sign appears
+  },
+
   camera: {
     DISTANCE: 24,
     HEIGHT: 17,

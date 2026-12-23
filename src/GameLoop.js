@@ -221,12 +221,13 @@ export class GameLoop {
     );
   }
 
-  pause() {
+  pause(why = 'Everyone is stretching their legs.') {
     if (this.state !== 'driving') return;
     this.state = 'paused';
     this.input.clear();
     this.input.driving = false;
     this.audio.pause(true);
+    this.ui.set('pauseWhy', why);
     this.ui.show('pause');
     document.getElementById('resume').focus();
   }
@@ -289,7 +290,18 @@ export class GameLoop {
     this._draw(this.state === 'paused' ? 0 : dt);
     this.audio.update(this.round, this.camera, this.state === 'driving' || this.state === 'ended');
     this.ui.update(this.state === 'paused' ? 0 : dt, this.camera, this.w, this.h);
-    if (this.state === 'driving') this.ui.help(this.round.needHelp, this.round.truck.up.y < 0.35, this.input.padActive);
+    if (this.state === 'driving') {
+      this.ui.help(this.round.needHelp, this.round.truck.up.y < 0.35, this.input.padActive);
+      // some browsers only start sound from a key, a click or a tap, never from a controller
+      this.muteT = this.input.padActive && this.audio.ctx?.state === 'suspended' ? (this.muteT || 0) + dt : 0;
+      if (this.muteT > 1.5 && !this.askedSound) {
+        this.askedSound = true;
+        this.ui.toast('Click, tap or press a key once for sound', 5);
+      }
+      // Rescue works when stuck or standing still, so that is when it shows
+      this.stoodT = this.round.truck.absSpeed < 1.5 && this.round.started && !this.round.boarding?.active ? (this.stoodT || 0) + dt : 0;
+      this.ui.rescue(this.round.needHelp || this.stoodT > CONFIG.controls.RESCUE_AFTER);
+    }
     if (this.state === 'ended') {
       this.endT += dt;
       if (this.endT > (this.round.result.win ? 3.2 : 2.6) && !this.endShown) {
@@ -305,6 +317,15 @@ export class GameLoop {
 
   _action(a) {
     if (a === 'next' || a === 'prev') return this.ui.move(a === 'next' ? 1 : -1);
+    if (a === 'more' || a === 'less') return this.ui.nudge(a === 'more' ? 1 : -1);
+    if (a === 'unplugged') {
+      if (this.state === 'driving') this.pause('The controller went to sleep. Wake it, or use the keys.');
+      return;
+    }
+    if (a === 'back') {
+      if (this.state === 'paused') this.resume();
+      return;
+    }
     // a button that has the focus wins (gamepad A does what Enter does)
     if (a === 'confirm' && this.ui.press()) return;
     if (a === 'mute') {

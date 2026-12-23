@@ -49,12 +49,15 @@ async function boot() {
     game.setPrint(e.target.checked);
     game.persist();
   };
-  if (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1) {
-    document.body.classList.add('touching');
-    input.bindTouch($('touch'));
-    const sync = () => ($('touch').hidden = game.state !== 'driving');
-    setInterval(sync, 200);
-  }
+  const touching = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;
+  if (touching) input.bindTouch($('touch'));
+  // whatever is in the player's hands decides which controls and hints are on the screen
+  setInterval(() => {
+    document.body.classList.toggle('touching', touching && !input.padActive);
+    document.body.classList.toggle('on-pad', input.padActive);
+    $('touch').hidden = game.state !== 'driving' || !touching || input.padActive;
+  }, 200);
+  document.body.classList.toggle('touching', touching);
 
   const params = new URLSearchParams(location.search);
   if (import.meta.env.DEV || params.has('debug')) {

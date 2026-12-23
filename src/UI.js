@@ -193,6 +193,8 @@ export class UI {
     if (!(this.hudT > 0)) {
       this.hudT = 1; // these hardly ever move
       this.fixed = [...document.querySelectorAll('#hud .count, #hud .dest')].map((e) => e.getBoundingClientRect()).filter((q) => q.width).map((q) => ({ x: q.left + q.width / 2, y: q.top, w: q.width, h: q.height }));
+      const q = $('touch').querySelector('.small').getBoundingClientRect(); // the drawn controls, when they are there
+      this.floor = q.height ? q.top - 10 : h - 14;
     }
     this.hudT -= dt;
     placed.push(...this.fixed);
@@ -229,7 +231,7 @@ export class UI {
       const low = h - Math.min(230, h * 0.36);
       const x = clamp(lost ? w * 0.42 : (V.x * 0.5 + 0.5) * w, b.w / 2 + 8, w - b.w / 2 - 8);
       if (lost !== b.lost) b.el.classList.toggle('lost', (b.lost = lost));
-      let y = lost ? h - b.h - 14 : clamp((-V.y * 0.5 + 0.5) * h - b.h - 8, 90, low);
+      let y = lost ? this.floor - b.h : clamp((-V.y * 0.5 + 0.5) * h - b.h - 8, 90, low);
       if (!lost && b.sub && tb && Math.hypot(b.p.x - tb.x, b.p.z - tb.z) < 3.6) y = clamp(Math.min(y, crown - b.h - 6), 90, low);
       // the nearest free spot above or below whatever else is in that column
       const col = placed.filter((o) => Math.abs(o.x - x) < (o.w + b.w) / 2 + 4);
@@ -312,14 +314,21 @@ export class UI {
 
   /** Gamepad: step through the buttons of whatever screen is open. */
   move(d) {
-    const all = [...document.querySelectorAll('.screen:not([hidden]) button')].filter((b) => b.offsetParent);
+    const all = [...document.querySelectorAll('.screen:not([hidden]) :is(button, input)')].filter((b) => b.offsetParent);
     if (!all.length) return;
     const i = all.indexOf(document.activeElement);
     all[i < 0 ? 0 : (i + d + all.length) % all.length].focus({ focusVisible: true });
   }
+  /** Left and right turn a volume; anywhere else they move along like up and down. */
+  nudge(d) {
+    const el = document.activeElement;
+    if (el?.type !== 'range' || !el.offsetParent) return this.move(d);
+    d > 0 ? el.stepUp(2) : el.stepDown(2);
+    el.dispatchEvent(new Event('input'));
+  }
   press() {
     const b = document.activeElement;
-    if (b?.tagName !== 'BUTTON' || !b.offsetParent || !b.closest('.screen')) return false;
+    if (!(b?.tagName === 'BUTTON' || b?.type === 'checkbox') || !b.offsetParent || !b.closest('.screen')) return false;
     b.click();
     return true;
   }
@@ -327,7 +336,13 @@ export class UI {
   help(on, flipped, pad) {
     const h = $('help');
     h.hidden = !on;
-    if (on) h.innerHTML = matchMedia('(pointer: coarse)').matches ? 'Stuck? Tap <b>Rescue</b>' : `${flipped ? 'Upside down. ' : 'Stuck? '}<kbd>${pad ? 'Y' : 'R'}</kbd> back on the road`;
+    if (!on) return;
+    const key = pad ? '<i class="face f3"></i>' : '<kbd>R</kbd>';
+    const html = !pad && document.body.classList.contains('touching') ? 'Stuck? Tap <b>Rescue</b>' : `${flipped ? 'Upside down. ' : 'Stuck? '}${key} back on the road`;
+    if (html !== this.last.help) h.innerHTML = this.last.help = html;
+  }
+  rescue(on) {
+    $('rescue').hidden = !on;
   }
 
   end(res, round, isBest) {

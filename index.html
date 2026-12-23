@@ -53,9 +53,60 @@
     <div id="toast" role="status"></div>
 
     <div id="touch" hidden>
-      <div class="t-left"><button data-key="left" aria-label="Steer left">◀</button><button data-key="right" aria-label="Steer right">▶</button></div>
-      <div class="t-mid"><button data-key="pause" aria-label="Pause">Pause</button><button data-key="horn" aria-label="Horn">Horn</button><button data-key="recover" aria-label="Back on the road">Rescue</button></div>
-      <div class="t-right"><button data-key="brake" aria-label="Handbrake">Hand­brake</button><button data-key="down" aria-label="Brake">Brake</button><button data-key="up" aria-label="Gas">Gas</button></div>
+      <div class="wheel" id="wheel">
+        <svg viewBox="-130 -130 260 260" aria-hidden="true">
+          <circle class="shade" r="92" cx="7" cy="9" fill="none" stroke-width="24" />
+          <g class="turns">
+            <path d="M-84 -7 L-30 -13 V13 L-84 7z M84 -7 L30 -13 V13 L84 7z M-9 30 H9 L6 84 H-6z" fill="#b9aecb" />
+            <path d="M-84 1 L-30 3 V13 L-84 7z M84 1 L30 3 V13 L84 7z M2 30 H9 L6 84 H2z" fill="#8a7da6" />
+            <circle r="92" fill="none" stroke="#fff3d1" stroke-width="24" />
+            <circle r="83" fill="none" stroke="#e3c78f" stroke-width="6" />
+            <circle r="92" fill="none" stroke="#ee5b3a" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-207"/><circle r="92" fill="none" stroke="#ffd657" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-213"/><circle r="92" fill="none" stroke="#1f8a55" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-219"/><circle r="92" fill="none" stroke="#fffbe9" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-225"/><circle r="92" fill="none" stroke="#1f8fae" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-231"/><circle r="92" fill="none" stroke="#ffd657" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-237"/><circle r="92" fill="none" stroke="#ee5b3a" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-243"/><circle r="92" fill="none" stroke="#ee5b3a" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-297"/><circle r="92" fill="none" stroke="#ffd657" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-303"/><circle r="92" fill="none" stroke="#1f8a55" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-309"/><circle r="92" fill="none" stroke="#fffbe9" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-315"/><circle r="92" fill="none" stroke="#1f8fae" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-321"/><circle r="92" fill="none" stroke="#ffd657" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-327"/><circle r="92" fill="none" stroke="#ee5b3a" stroke-width="24" pathLength="360" stroke-dasharray="6 354" stroke-dashoffset="-333"/>
+            <circle r="83" fill="none" stroke="#2a2440" stroke-opacity=".16" stroke-width="6" />
+          </g>
+          <g class="hub">
+            <circle r="38" fill="#a8322c" />
+            <circle r="36" cx="-1" cy="-3" fill="#ee5b3a" />
+            <path d="M-19 -4 h13 q11 0 20 -11 v24 q-9 -11 -20 -11 h-13z M-15 -4 v11 h8 v-9z" fill="#fffbe9" />
+            <path d="M19 -10 l6 -4 M20 -3 h7 M19 4 l6 4" stroke="#ffd657" stroke-width="3" stroke-linecap="round" />
+          </g>
+          <g class="way l"><path d="M-46 -112 A121 121 0 0 0 -110 -50" /><path d="M-122 -66 L-112 -44 L-94 -58z" /></g>
+          <g class="way r"><path d="M46 -112 A121 121 0 0 1 110 -50" /><path d="M122 -66 L112 -44 L94 -58z" /></g>
+        </svg>
+        <button data-key="left" aria-label="Steer left"></button><button data-key="right" aria-label="Steer right"></button><button data-key="horn" aria-label="Horn"></button>
+      </div>
+      <div class="small">
+        <button data-key="recover" id="rescue" hidden>
+          <svg viewBox="0 0 120 52" aria-hidden="true"><path class="shade" d="M8 11 L116 7 L119 45 L10 50z" /><path d="M3 6 L112 2 L115 40 L5 45z" fill="#f0be78" /><path d="M4 26 L114 22 L115 40 L5 45z" fill="#dda35c" /><path d="M14 15 l34 -1 M66 34 l38 -1" stroke="#9a5a3a" stroke-width="2" /><circle cx="11" cy="24" r="2.6" fill="#2a2440" /><circle cx="107" cy="21" r="2.6" fill="#2a2440" /><text x="59" y="32" transform="rotate(-2 59 32)">Rescue</text></svg>
+        </button>
+        <button data-key="pause" aria-label="Pause"><svg viewBox="0 0 52 52" aria-hidden="true"><circle class="shade" cx="28" cy="29" r="21" /><circle cx="25" cy="25" r="21" fill="#fffbe9" /><path d="M18 15 h5 v20 h-5z M28 15 h5 v20 h-5z" fill="#2a2440" /></svg></button>
+      </div>
+      <div class="pedals">
+        <button data-key="brake" class="lever" aria-label="Handbrake">
+          <svg viewBox="0 0 74 142" aria-hidden="true">
+            <path class="shade" d="M9 104 h62 l3 38 h-68z" />
+            <path d="M5 98 h60 l4 38 h-68z" fill="#2a2440" /><path d="M29 100 h12 l2 12 h-16z" fill="#120d22" />
+            <g class="stick"><path d="M30 34 h10 l2 74 h-14z" fill="#b9aecb" /><path d="M36 34 h4 l2 74 h-6z" fill="#8a7da6" /><circle cx="35" cy="22" r="18" fill="#c4473a" /><circle cx="34" cy="20" r="16" fill="#ee5b3a" /><path d="M24 14 q4 -7 12 -6" stroke="#ffb08f" stroke-width="4" stroke-linecap="round" fill="none" /></g>
+            <text x="35" y="129" class="tiny">Handbrake</text>
+          </svg>
+        </button>
+        <button data-key="down" class="stop" aria-label="Brake">
+          <svg viewBox="0 0 104 142" aria-hidden="true">
+            <path class="shade" d="M12 44 h88 q5 0 5 6 l1 76 q0 7 -6 7 h-88 q-6 0 -6 -7 l1 -76 q0 -6 5 -6z" />
+            <g class="pad"><path d="M43 0 h18 v44 h-18z" fill="#8a7da6" /><path d="M43 0 h9 v44 h-9z" fill="#b9aecb" />
+            <path d="M8 34 h88 q5 0 5 6 l2 80 q0 8 -7 8 h-88 q-7 0 -7 -8 l2 -80 q0 -6 5 -6z" fill="#7d211f" /><path d="M8 34 h88 q5 0 5 6 l2 72 q0 8 -7 8 h-88 q-7 0 -7 -8 l2 -72 q0 -6 5 -6z" fill="#c8402f" />
+            <path d="M16 45 h72 M15 54 h74 M14 100 h76 M13 109 h78" stroke="#93281f" stroke-width="4.5" stroke-linecap="round" /><text x="52" y="85">Brake</text></g>
+          </svg>
+        </button>
+        <button data-key="up" class="gas" aria-label="Gas">
+          <svg viewBox="0 0 84 142" aria-hidden="true">
+            <path class="shade" d="M20 10 h42 q7 0 8 7 l10 112 q1 9 -8 9 h-58 q-9 0 -8 -9 l7 -112 q1 -7 7 -7z" />
+            <g class="pad"><path d="M20 4 h40 q7 0 8 7 l10 114 q1 11 -9 11 h-56 q-10 0 -9 -11 l8 -114 q1 -7 8 -7z" fill="#8a7da6" /><path d="M20 4 h40 q7 0 8 7 l9 106 q1 11 -9 11 h-54 q-10 0 -9 -11 l7 -106 q1 -7 8 -7z" fill="#d5cce2" />
+            <path d="M23 11 h34 q4 0 5 4 l8 100 q1 6 -6 6 h-46 q-7 0 -6 -6 l6 -100 q1 -4 5 -4z" fill="#2a2440" />
+            <path d="M25 22 h30 M24 32 h33 M23 42 h35 M20 86 h43 M19 96 h45 M18 106 h47" stroke="#584b80" stroke-width="4.5" stroke-linecap="round" /><text x="41" y="73">Gas</text></g>
+          </svg>
+        </button>
+      </div>
     </div>
 
     <main id="start" class="screen">
@@ -74,13 +125,22 @@
           <span class="go-sub">Downhill. Good luck.</span>
           <span class="go-best" id="bestDown"></span>
         </button>
-        <div class="keys taps"><span>Arrows on the left steer. <b>Gas</b> and <b>Brake</b> are on the right. Slow down before curves. If people fall out, stop and wait: they run back.</span></div>
-        <div class="keys">
+        <div class="keys taps"><span><b>Left thumb</b> turns the wheel, its middle is the horn. <b>Right thumb</b> works the pedals. Slow down before curves. If people fall out, stop and wait: they run back.</span></div>
+        <div class="keys board">
           <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows drive</span>
           <span><kbd>Space</kbd> handbrake</span>
           <span><kbd>H</kbd> horn</span>
           <span><kbd>R</kbd> back on the road</span>
           <span><kbd>M</kbd> mute</span>
+          <span>Controllers work too</span>
+        </div>
+        <div class="keys pads">
+          <span><b>Left stick</b> steers</span>
+          <span><b>Right trigger</b> gas</span>
+          <span><b>Left trigger</b> brake</span>
+          <span><i class="face f0" aria-hidden="true"></i> handbrake</span>
+          <span><i class="face f1" aria-hidden="true"></i> horn</span>
+          <span><i class="face f3" aria-hidden="true"></i> back on the road</span>
         </div>
       </div>
     </main>
@@ -90,7 +150,7 @@
     <div id="pause" class="screen veil" hidden>
       <div class="card">
         <h2>Paused</h2>
-        <p>Everyone is stretching their legs.</p>
+        <p id="pauseWhy">Everyone is stretching their legs.</p>
         <div class="row"><button class="btn main" id="resume">Keep driving</button><button class="btn" id="quit">Start screen</button></div>
         <label class="opt"><span>Music</span><input type="range" id="volMusic" min="0" max="1" step="0.05" /></label>
         <label class="opt"><span>Sounds</span><input type="range" id="volSfx" min="0" max="1" step="0.05" /></label>
