@@ -6,6 +6,14 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-23 The last joke in the square disappeared before it could be read, and the results came up over it (v1.5).
+- 2026-12-23 Somebody fell out in the square after the win, and the screen said there were not enough people (v1.5).
+- 2026-12-23 "Slow down and let them climb back in" was still shown to a truck that had stopped by the time it appeared (v1.5).
+- 2026-12-23 On a phone, the picture of a fall came back after the advice, about somebody who was already on the truck again (v1.5).
+- 2026-12-23 Pressing A on a volume in the pause menu started the truck (v1.5).
+- 2026-12-23 An old controller first noticed with its stick pushed kept steering by itself (v1.5).
+- 2026-12-23 Some speech bubbles far from the speaker did not say who was talking (v1.5).
+- 2026-12-23 A machine that needed a much lighter picture gave up after one step (v1.5).
 - 2026-12-23 Nobody ever joked about hitting the motorcycle or the nun: the shout wiped the joke first (v1.5).
 - 2026-12-23 Nobody ever joked about a big bump, and the results counted lying on the roof as "in the air" (v1.5).
 - 2026-12-23 Braking hard made the truck stop steering, often just before a bridge (v1.5).

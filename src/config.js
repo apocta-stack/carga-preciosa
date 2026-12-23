@@ -138,7 +138,7 @@ export const CONFIG = {
   },
 
   // after the finish line: the last words are said before the results card covers them (seconds)
-  ending: { WIN: 3.2, LOSE: 2.6, LONGEST: 6, SKIP: 1.8 },
+  ending: { WIN: 3.2, LOSE: 2.6, LONGEST: 9, SKIP: 1.8 }, // seconds in the square before the results; LONGEST = when somebody is still talking
 
   score: {
     BUS_SPEED: 5.4, // m/s: average speed of the bus you are racing (sets the third star)
@@ -206,6 +206,7 @@ export const CONFIG = {
     SLOW: 21,
     FAST: 17.5,
     HELPED: 0.9, // a step down must bring the time below this share, or it is undone
+    TRIES: 2, // steps down tried before giving up on it
     WORSE: 1.4, // and is only tried again when things get this much slower
     STEP: 0.2,
     MIN: 0.5,

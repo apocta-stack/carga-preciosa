@@ -40,7 +40,7 @@ const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L25 14.
 
 const bare = (s) => s.toLowerCase().replace(/[^a-záéíóúñ]/g, '');
 // people met on the way, for when their bubble cannot be next to them
-const SPEAKERS = { driver: 'The driver', nun: 'The nun', vendor: 'The banana man', cowman: 'The farmer', biker: 'The biker', carter: 'The man with the cart' };
+const SPEAKERS = { driver: 'The driver', nun: 'The nun', vendor: 'The banana man', cowman: 'The farmer', biker: 'The biker', carter: 'The man with the cart', walkerM: 'The man walking', walkerF: 'The woman walking' };
 
 export class UI {
   constructor() {
@@ -120,13 +120,13 @@ export class UI {
       // two people, plural verb
       p.exit = p.type === 'mother' ? why.replace(/^gets/, 'get').replace(/^is /, 'are ').replace(/^has /, 'have ') : why;
       if (left === round.target - 1 && round.passengers.reachable >= round.target && round.truck.up.y > 0.5) {
-        this.tip(`Below ${round.target}. ${verb()} and let them climb back in`, 3, true, () => round.passengers.aboard < round.target && round.passengers.reachable >= round.target);
+        this.tip(() => `Below ${round.target}. ${verb()} and let them climb back in`, 3, true, () => round.passengers.aboard < round.target && round.passengers.reachable >= round.target);
       }
     });
     bus.on('say', ({ who, p, es, en, pos, life, yell }) => this.say(es, pos, life, yell, en, who === 'driver' ? 'driver' : '', p?.name || SPEAKERS[who]));
     const verb = () => (round.truck.absSpeed < CONFIG.chase.BOARD_SPEED ? 'Wait' : 'Slow down'); // nobody slows down a parked truck
     bus.on('chase', () => {
-      if (!this.taught) this.tip(round.truck.absSpeed < CONFIG.chase.BOARD_SPEED ? 'Wait for them! Everybody forgives you twice' : 'Slow down! They will run after you, but not all day', 3, true, () => round.passengers.running.length > 0);
+      if (!this.taught) this.tip(() => round.truck.absSpeed < CONFIG.chase.BOARD_SPEED ? 'Wait for them! Everybody forgives you twice' : 'Slow down! They will run after you, but not all day', 3, true, () => round.passengers.running.length > 0);
       if (!this.demo) this.taught = true;
     });
     bus.on('back', () => this.set('need', ''));
@@ -140,20 +140,31 @@ export class UI {
     bus.on('recover', () => this.tip('Everybody pushed. Nobody is happy.', 2));
   }
 
-  /** Messages about the drive: silent while the bot drives behind the menu. */
-  tip(text, secs, rule = false, still) {
-    if (!this.demo) this.toast(text, secs, rule, still);
+  /** Messages about the drive: silent while the bot drives behind the menu, and once the drive is decided. */
+  tip(text, secs, rule = false, still = () => true) {
+    const r = this.round;
+    if (!this.demo && !r.finished) this.toast(text, secs, rule, () => !r.finished && still());
   }
-  /** One at a time, each long enough to read. Rules of the game wait their turn; chatter is dropped. */
+  /**
+   * One at a time, each long enough to read. Rules of the game wait their turn; chatter is dropped.
+   * The text may be a function: advice depends on what the truck is doing by the time it is read.
+   */
   toast(text, secs = 2, rule = true, still = () => true) {
     if (this.toastT > 0.2) {
-      if (rule && text !== $('toast').textContent && this.queue.length < 2 && !this.queue.some((q) => q[0] === text)) this.queue.push([text, secs, true, still]);
+      const same = (a) => a === text || String(a) === String(text);
+      if (rule && !same(this.words) && this.queue.length < 2 && !this.queue.some((q) => same(q[0]))) this.queue.push([text, secs, true, still]);
       return;
     }
-    const t = $('toast');
     this.still = still;
     this.rule = rule;
     this.waited = 0;
+    this.words = text;
+    this.toastT = Math.max(secs, 1 + this._write().split(' ').length * 0.3);
+    this._clear();
+  }
+  _write() {
+    const t = $('toast');
+    const text = (this.wrote = typeof this.words === 'function' ? this.words() : this.words);
     t.textContent = text;
     t.classList.add('on');
     // the board is as wide as the words on it, also when they need two lines
@@ -164,8 +175,7 @@ export class UI {
     const pad = getComputedStyle(t);
     // in letter sizes, so that it still fits after turning the phone
     if (lines.length > 1) t.style.width = `calc(${(Math.max(...lines) / parseFloat(pad.fontSize) + 0.15).toFixed(2)}em + ${pad.paddingLeft} + ${pad.paddingRight})`;
-    this.toastT = Math.max(secs, 1 + text.split(' ').length * 0.3);
-    this._clear();
+    return text;
   }
   /** The message box steps down when the yellow label needs the room. */
   _clear() {
@@ -226,6 +236,12 @@ export class UI {
     if (this.toastT > 0) {
       this.waited += dt;
       if (this.toastT > 0.05 && !this.still()) this.toastT = dt || 1e-6;
+      else if (typeof this.words === 'function' && this.words() !== this.wrote) {
+        this._write(); // the driver just did as told: say what comes next, once
+        this.words = this.wrote;
+        this.toastT = Math.max(this.toastT, 2);
+        this._clear();
+      }
       if (wait && this.rule && this.waited > CONFIG.controls.TIP_WAIT) this.urgent = true;
     } else this.urgent = false;
     if (this.toastT > 0 && (!wait || !this.still()) && (this.toastT -= dt) <= 0) {
@@ -341,7 +357,7 @@ export class UI {
 
     const r = this.round;
     if (!r || $('hud').hidden) return;
-    const n = r.passengers.aboard;
+    const n = r.finished ? r.result.aboard : r.passengers.aboard; // what counted, whatever happens in the square
     this.set('aboard', String(n));
     $('count').classList.toggle('ok', n >= r.target);
     $('count').classList.toggle('short', n < r.target && !r.boarding?.active);
@@ -354,7 +370,7 @@ export class UI {
       e.classList.toggle('wob', !!p && p.stability < 0.4);
       if (p) e.style.setProperty('--c', p.rig.def.color);
     });
-    const chasers = r.passengers.running.filter((p) => p.run.d < 45);
+    const chasers = r.finished ? [] : r.passengers.running.filter((p) => p.run.d < 45);
     const chasing = chasers.length;
     const label = this.last.chase + $('chase').hidden;
     $('chase').hidden = !chasing;
@@ -419,8 +435,8 @@ export class UI {
   }
   press() {
     const b = document.activeElement;
-    if (!(b?.tagName === 'BUTTON' || b?.type === 'checkbox') || !b.offsetParent || !b.closest('.screen')) return false;
-    b.click();
+    if (!(b?.tagName === 'BUTTON' || b?.tagName === 'INPUT') || !b.offsetParent || !b.closest('.screen')) return false;
+    if (b.type !== 'range') b.click(); // a volume is turned, not pressed
     return true;
   }
 

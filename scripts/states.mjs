@@ -108,6 +108,16 @@ const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile:
     g.noAdapt = true;
     return out;
   });
+  const steps = await page.evaluate(() => {
+    const g = __GAME__.game;
+    g.noAdapt = false;
+    Object.assign(g, { quality: 1, before: 0, enough: 0, climbs: 0, adaptT: 0 });
+    // too slow, on a screen that only shows whole beats of 16.7 ms
+    for (let i = 0; i < 2000; i++) { g.frames.push(Math.ceil((8 + 20 * g.quality ** 2) / 16.7) * 16.7); if (g.frames.length > 240) g.frames.shift(); g._adapt(); }
+    g.noAdapt = true;
+    return +g.quality.toFixed(2);
+  });
+  check('a machine that needs two steps gets two', steps === 0.6, String(steps));
   check('a screen that shows 30 pictures a second stays sharp', q.capped === 1, JSON.stringify(q));
   check('a slow machine gets a lighter picture, and it comes back', q.slow < 1 && q.after > q.slow, JSON.stringify(q));
   await page.context().close();
@@ -139,6 +149,96 @@ const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile:
     return [document.activeElement.id, document.activeElement.matches(':focus-visible')];
   });
   check('mouse first, then a controller: the selected button is marked', ring[0] === 'resume' && ring[1], String(ring));
+  await page.context().close();
+}
+{
+  // the last joke, the last fall and the parked truck
+  const page = await open(PHONE);
+  const seen = await page.evaluate(async () => {
+    const g = __GAME__.game;
+    const told = [];
+    for (const dir of ['up', 'down', 'up']) {
+      await drive(dir);
+      go(1);
+      g.round._finish(true);
+      const last = new Map();
+      let s = 0;
+      go(12, () => {
+        if (!g.endShown) s += 1 / 60;
+        for (const b of g.ui.bubbles) if (b.sub) last.set(b.text, { read: +b.t.toFixed(1), life: +b.life.toFixed(1), at: +s.toFixed(1) });
+      });
+      told.push(...[...last].map(([text, v]) => ({ text, ...v, card: +s.toFixed(1) })));
+    }
+    await drive();
+    const P = g.round.passengers;
+    g.round.target = P.aboard;
+    go(1);
+    g.round._finish(true);
+    fall(1);
+    let bad = '';
+    go(6, () => {
+      const t = document.getElementById('toast');
+      if (/below|slow|wait/i.test(t.classList.contains('on') ? t.textContent : '')) bad ||= t.textContent;
+      if (!g.endShown && document.getElementById('aboard').textContent !== String(g.round.result.aboard)) bad ||= 'count ' + document.getElementById('aboard').textContent;
+    });
+    return { told, bad };
+  });
+  check('the last words stay up until they can be read', seen.told.length > 1 && seen.told.every((e) => e.read > e.life - 0.3), JSON.stringify(seen.told));
+  check('a fall after the finish changes nothing on the screen', !seen.bad, seen.bad);
+
+  const parked = await page.evaluate(async () => {
+    const g = __GAME__.game;
+    await drive();
+    const t = document.getElementById('toast');
+    const T = document.getElementById('tumble');
+    const v = g.round.truck.body.velocity;
+    const log = [];
+    let photo = 0;
+    let advice = 0;
+    v.z -= 7;
+    go(0.1);
+    fall(20);
+    let s = 0;
+    go(14, () => {
+      s += 1 / 60;
+      if (s > 1) g.input.touch.add('brake');
+      const text = t.classList.contains('on') && !t.classList.contains('wait') ? t.textContent : '';
+      if (/slow down/i.test(text) && g.round.truck.absSpeed < 0.5) log.push(+s.toFixed(2));
+      if (/climb|wait/i.test(text)) advice = s;
+      else if (advice && !T.hidden) photo++;
+    });
+    g.input.touch.delete('brake');
+    return { log: log.length, advice, photo };
+  });
+  check('nobody tells a parked truck to slow down', parked.advice && parked.log < 6, JSON.stringify(parked));
+  check('the picture of a fall does not come back after the advice', !parked.photo, JSON.stringify(parked));
+  await page.context().close();
+}
+{
+  const page = await open({ viewport: { width: 1280, height: 720 } }, null, true);
+  const pad = await page.evaluate(async () => {
+    const g = __GAME__.game;
+    const push = (i) => { PAD.buttons[i] = { pressed: true, value: 1 }; go(0.1); PAD.buttons[i] = { pressed: false, value: 0 }; go(0.1); };
+    await drive();
+    push(9);
+    push(13);
+    push(13);
+    const on = document.activeElement.type;
+    push(0);
+    const state = g.state;
+    push(1);
+    // an old controller, first noticed while its stick is already pushed
+    Object.assign(PAD, { mapping: '', id: 'old pad', axes: [0.9, 0, 0, 0] });
+    go(0.3);
+    PAD.axes = [0, 0, 0, 0];
+    go(1);
+    const rest = +g.input.state.steer.toFixed(2);
+    PAD.axes = [-1, 0, 0, 0];
+    go(1);
+    return { on, state, rest, left: +g.input.state.steer.toFixed(2) };
+  });
+  check('pressing a volume does not start the truck', pad.on === 'range' && pad.state === 'paused', JSON.stringify(pad));
+  check('an old controller finds the middle of its stick', pad.rest === 0 && pad.left > 0.9, JSON.stringify(pad));
   await page.context().close();
 }
 for (const junk of ['{"level":{"up":"x"}}', '{"music":"loud"}', '{"stars":{"up":-1,"down":99}}', '{"up":"many","level":7,"stars":null,"print":"no"}', '[1]', 'null', 'oops']) {

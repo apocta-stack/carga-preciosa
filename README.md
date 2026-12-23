@@ -36,7 +36,7 @@ Open the address it prints (normally http://localhost:5188).
 - First everybody climbs on while the driver shouts. Touch the gas to hurry them up.
 - Everyone has balance. Hard turns, sudden stops, big bumps and air time drain it; smooth driving restores it. At zero they slide, then fall.
 - Whoever falls dusts themselves off and runs after the truck. Slow below about 16 km/h and they climb back in, up to **twice each**.
-- The first drive on a road asks for 4 or 5 people. Each win asks for one more next time (up to 8); each loss for one fewer.
+- The first drive on a road asks for 4 or 5 people. Winning asks for more next time (up to everybody but one); losing asks for fewer.
 - Uphill is the way to learn. Downhill is the hard way.
 - Three stars: enough arrived, everybody arrived, beat the bus (the small bus on the route bar).
 - Best "passengers delivered" is saved in the browser, per direction.

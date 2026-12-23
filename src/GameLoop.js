@@ -347,7 +347,8 @@ export class GameLoop {
     if (this.state === 'ended') {
       this.endT += dt;
       const E = CONFIG.ending;
-      const talking = this.round.talk.queue.length > 0 || this.round.talk.busy > 0;
+      // the last word stays until it has been read, not only until it has been said
+      const talking = this.round.talk.queue.length > 0 || this.round.talk.busy > 0 || this.ui.bubbles.some((b) => b.sub);
       const due = this.endT > (this.round.result.win ? E.WIN : E.LOSE) && (!talking || this.endT > E.LONGEST);
       if ((due || (this.hasty && this.endT > E.SKIP)) && !this.endShown) {
         this.endShown = true;
@@ -492,9 +493,10 @@ export class GameLoop {
   /** Picture-in-picture replaying the latest person to leave, live. */
   _drawTumble(dt) {
     const T = this.tumble;
+    if (this.ui.urgent) T.p = T.next = null; // the advice took its place, and by the time that is read this is old news
     if (T.next && T.t >= CONFIG.controls.REPLAY_HOLD) this._film(T.next);
     const p = T.p;
-    const show = p && T.t < 5.2 && !this.ui.urgent && (this.state === 'driving' || (this.state === 'ended' && !this.endShown));
+    const show = p && T.t < 5.2 && (this.state === 'driving' || (this.state === 'ended' && !this.endShown));
     if (this.pip.hidden === !!show) this.pip.hidden = !show;
     if (!show) return;
     T.t += dt;
@@ -557,14 +559,18 @@ export class GameLoop {
     const { avg } = this.stats();
     const was = this.quality;
     if (this.before && avg > this.before * Q.HELPED) {
-      // no faster: this screen simply shows fewer pictures (30 a second to save power), so give the sharpness back
-      this.quality = this.higher;
-      this.enough = avg * Q.WORSE;
-      this.before = 0;
+      if (++this.tries < Q.TRIES && this.quality > Q.MIN) this.quality = Math.max(Q.MIN, this.quality - Q.STEP); // one step may not reach the next beat of the screen
+      else {
+        // no faster: this screen simply shows fewer pictures (30 a second to save power), so give the sharpness back
+        this.quality = this.higher;
+        this.enough = avg * Q.WORSE;
+        this.before = 0;
+      }
     } else {
       this.before = 0;
       if (avg > (this.enough || Q.SLOW) && this.quality > Q.MIN) {
         this.before = avg;
+        this.tries = 0;
         this.higher = this.quality;
         this.quality = Math.max(Q.MIN, this.quality - Q.STEP);
       } else if (avg < Q.FAST && this.quality < 1 && (this.climbs = this.climbs || 0) < Q.CLIMBS) {

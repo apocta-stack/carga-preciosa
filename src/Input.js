@@ -198,7 +198,10 @@ export class Input {
     const rest = (p) => {
       if (p.mapping === 'standard') return 0;
       if (this.rests[p.index]?.id !== p.id) this.rests[p.index] = { id: p.id, axes: [...p.axes], buttons: p.buttons.map((b) => b.value) };
-      return this.rests[p.index];
+      const r = this.rests[p.index];
+      // first seen with the stick already pushed: once it has been let go for a moment, that is its middle
+      for (const i of [0, 1]) if (r.axes[i] && (r.still ??= [0, 0]) && (r.still[i] = Math.abs(p.axes[i]) < 0.1 ? r.still[i] + 1 : 0) > 8) r.axes[i] = 0;
+      return r;
     };
     const busy = (p) => {
       const r = rest(p);

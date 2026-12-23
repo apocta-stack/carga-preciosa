@@ -79,14 +79,16 @@ export class Talk {
   }
 
   /* ---------- single lines ---------- */
-  pick(key, list) {
+  pick(key, list, at = 0) {
     let l = list.length > 1 ? list.filter((x) => x !== this.lastLine[key]) : list;
-    const least = Math.min(...l.map((x) => this.heard.get(x) || 0));
-    l = l.filter((x) => (this.heard.get(x) || 0) === least);
+    const times = (x) => this.heard.get(x[at]) || 0;
+    const least = Math.min(...l.map(times));
+    l = l.filter((x) => times(x) === least);
     return (this.lastLine[key] = this.rng.pick(l));
   }
-  count(line) {
-    this.heard.set(line, (this.heard.get(line) || 0) + 1);
+  /** Lines are remembered by their Spanish, whole conversations by themselves. */
+  count(said) {
+    this.heard.set(said, (this.heard.get(said) || 0) + 1);
   }
   /** Something a rider shouts on their own. */
   solo(p, kind, opts = {}) {
@@ -119,7 +121,7 @@ export class Talk {
       this.wait.push({ who, line: said, opts: { p, pos, yell, loud }, t: delay, left: patience + delay });
       return true;
     }
-    this.count(said);
+    this.count(es);
     const secs = spoken(who, es);
     this.busy = secs + CONFIG.talk.BETWEEN;
     this.r.bus.emit('say', { who, p, es, en, secs, life: shown(es, en, secs), pos, yell, loud, cut: force });

@@ -31,13 +31,13 @@ export class Boarding {
       p.run = { pos: at, yaw: this._yaw(), step: rng.range(0, 6), v: 0, calm: true, start: 1.7 + i * B.EVERY };
       p.standYaw = p.run.yaw;
     });
-    const say = (l, t, pos) => ({ who: l[0], line: l.slice(1), t, pos });
+    const say = (l, t, pos, p) => ({ who: l[0], line: l.slice(1), t, pos, p });
     const cab = round.talk.cab;
     const head = (p) => () => (p.state === STATE.RIDING ? p.body.position : p.rig.parts.head.position);
-    this.cues = [say(rng.pick([BOARDING.call, ...BOARDING.hurry]), 0.35, cab)];
+    this.cues = [say(round.talk.pick('hurry', [BOARDING.call, ...BOARDING.hurry], 1), 0.35, cab)];
     this.people.forEach((p, i) => {
       const l = BOARDING[p.type];
-      if (l && (i < 2 || p.type === 'nun')) this.cues.push(say(l, p.run.start + 0.9, head(p)));
+      if (l && (i < 2 || p.type === 'nun')) this.cues.push(say(l, p.run.start + 0.9, head(p), p));
     });
     this.go = say(BOARDING.go, 0, cab);
     this.end = Math.max(...this.people.map((p) => p.run.start), 0) + 2.6;
@@ -85,7 +85,7 @@ export class Boarding {
     for (const c of this.cues) {
       if (c.t > this.t || c.done) continue;
       // wait for whoever is talking, but not for ever
-      c.done = r.talk.speak(c.who, c.line, { pos: c.pos });
+      c.done = r.talk.speak(c.who, c.line, { p: c.p, pos: c.pos });
       if (!c.done && this.t > c.t + 5) c.done = true;
     }
     let left = 0;
