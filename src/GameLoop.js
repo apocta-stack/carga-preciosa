@@ -125,8 +125,9 @@ export class GameLoop {
     this.camera.fov = CONFIG.camera.FOV * (w < h ? 1.35 : 1);
     this.camera.updateProjectionMatrix();
     const R = CONFIG.controls.REPLAY;
-    const pw = Math.round(clamp(w * R.WIDTH, R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.MIN, h * 0.42) : h < 700 ? h * 0.3 : R.MAX));
-    const font = clamp(pw * 0.07, 15, 22);
+    const tv = this.input.padActive && w >= 1500 && h >= 800; // a controller and a big screen: seen from a sofa
+    const pw = Math.round(clamp(w * R.WIDTH, R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.MIN, h * 0.42) : h < 700 ? h * 0.3 : tv ? R.TV : R.MAX));
+    const font = clamp(pw * 0.07, 15, tv ? 31 : 22);
     this.pipCap = Math.round(font * 2.3 + 5); // the white strip under the picture, two lines
     this.pip.style.setProperty('--cap', this.pipCap + 'px');
     this.pip.style.fontSize = font + 'px';
@@ -323,7 +324,7 @@ export class GameLoop {
       }
       // Rescue works when stuck or standing still, so that is when it shows
       this.stoodT = this.round.truck.absSpeed < 1.5 && this.round.started && !this.round.boarding?.active ? (this.stoodT || 0) + dt : 0;
-      this.ui.rescue(this.round.needHelp || this.stoodT > CONFIG.controls.RESCUE_AFTER, this.round.needHelp);
+      this.ui.rescue(this.round.needHelp || this.stoodT > CONFIG.controls.RESCUE_AFTER, this.round.needHelp, this.round.truck.up.y < 0.35);
     }
     if (this.state === 'ended') {
       this.endT += dt;

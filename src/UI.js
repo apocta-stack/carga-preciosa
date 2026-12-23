@@ -30,6 +30,10 @@ const dialAngle = (kmh) => ((clamp(kmh, 0, 74) / 70) * 270 - 135) * (Math.PI / 1
 
 const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L25 14.6 L37.6 15.7 L28 24 L31 36.3 L20 29.7 L9 36.3 L12 24 L2.4 15.7 L15 14.6z"/></svg>';
 
+const bare = (s) => s.toLowerCase().replace(/[^a-záéíóúñ]/g, '');
+// people met on the way, for when their bubble cannot be next to them
+const SPEAKERS = { driver: 'The driver', nun: 'The nun', vendor: 'The banana man', cowman: 'The farmer', biker: 'The biker', carter: 'The man with the cart' };
+
 export class UI {
   constructor() {
     for (const e of document.querySelectorAll('input[type=range]')) e.addEventListener('input', () => this._fill(e));
@@ -71,25 +75,23 @@ export class UI {
   }
 
   best(scores) {
-    const t = (d) => (scores[d] ? `Best: ${scores[d]} delivered${scores.stars?.[d] ? ' ' + '★'.repeat(scores.stars[d]) : ''}` : 'No deliveries yet');
+    const t = (d) => (scores[d] ? `Best: ${scores[d]}${scores.stars?.[d] ? ' ' + '★'.repeat(scores.stars[d]) : ''}` : '');
     $('bestUp').textContent = t('up');
     $('bestDown').textContent = t('down');
   }
 
   attach(round) {
     this.round = round;
-    const [a, b] = NAMES[round.direction];
+    const b = NAMES[round.direction][1];
     $('destName').textContent = b;
-    $('routeA').textContent = a;
-    $('routeB').textContent = b;
     $('need').textContent = `Need ${round.target} in ${b}`;
     const pips = $('pips');
     pips.textContent = '';
     this.pips = round.passengers.list.map((p, i) => {
       const e = document.createElement('i');
       e.style.setProperty('--c', p.rig.def.color);
-      if (i === round.target - 1) e.className = 'mark';
       pips.append(e);
+      if (i === round.target - 1) pips.append(document.createElement('b')); // how many have to arrive
       return e;
     });
     for (const x of this.bubbles) x.el.remove();
@@ -109,9 +111,9 @@ export class UI {
       const why = EXITS[(round.seed + p.id + (p.falls || 0) * 3) % EXITS.length];
       // two people, plural verb
       p.exit = p.type === 'mother' ? why.replace(/^gets/, 'get').replace(/^is /, 'are ').replace(/^has /, 'have ') : why;
-      if (left === round.target - 1 && round.passengers.reachable >= round.target) this.tip(`Below ${round.target}. Slow down and let them climb back in`, 3, true, () => round.passengers.aboard < round.target && round.passengers.reachable >= round.target);
+      if (left === round.target - 1 && round.passengers.reachable >= round.target && round.truck.up.y > 0.5) this.tip(`Below ${round.target}. Slow down and let them climb back in`, 3, true, () => round.passengers.aboard < round.target && round.passengers.reachable >= round.target);
     });
-    bus.on('say', ({ who, es, en, pos, life, yell }) => this.say(es, pos, life, yell, en, who === 'driver' ? 'driver' : ''));
+    bus.on('say', ({ who, p, es, en, pos, life, yell }) => this.say(es, pos, life, yell, en, who === 'driver' ? 'driver' : '', p?.name || SPEAKERS[who]));
     bus.on('chase', () => {
       if (!this.taught) this.tip('Slow down! They will run after you, but not all day', 3, true, () => round.passengers.running.length > 0);
       if (!this.demo) this.taught = true;
@@ -140,6 +142,14 @@ export class UI {
     const t = $('toast');
     t.textContent = text;
     t.classList.add('on');
+    // the board is as wide as the words on it, also when they need two lines
+    t.style.width = '';
+    const words = document.createRange();
+    words.selectNodeContents(t);
+    const lines = [...words.getClientRects()].map((q) => q.width);
+    const pad = getComputedStyle(t);
+    // in letter sizes, so that it still fits after turning the phone
+    if (lines.length > 1) t.style.width = `calc(${(Math.max(...lines) / parseFloat(pad.fontSize) + 0.15).toFixed(2)}em + ${pad.paddingLeft} + ${pad.paddingRight})`;
     this.toastT = Math.max(secs, 1 + text.split(' ').length * 0.3);
     this._clear();
   }
@@ -161,7 +171,7 @@ export class UI {
     this.bubbles = [];
   }
 
-  say(text, where, life = 1.4, yell = false, sub = '', kind = '') {
+  say(text, where, life = 1.4, yell = false, sub = '', kind = '', name = '') {
     if (this.demo) return; // nobody talks behind the menu
     if (this.bubbles.some((b) => b.text === text)) return; // one person saying it is enough
     const most = CONFIG.controls.BUBBLES[innerHeight < 520 ? 0 : document.body.classList.contains('touching') ? 1 : 2];
@@ -174,14 +184,16 @@ export class UI {
     const el = document.createElement('div');
     el.className = `bubble ${yell ? 'yell' : ''} ${kind}`;
     el.textContent = text;
-    if (sub) {
+    if (name) el.dataset.name = name;
+    if (sub && bare(sub) !== bare(text)) {
+      // nobody needs "¡Nooo!" translated
       const e = document.createElement('small');
       e.textContent = sub;
       el.append(e);
     }
     el.style.opacity = 0;
     this.root.append(el);
-    this.bubbles.push({ text, sub, el, where, life, t: 0, w: el.offsetWidth, h: el.offsetHeight });
+    this.bubbles.push({ text, sub, tag: name ? 16 : 0, el, where, life, t: 0, w: el.offsetWidth, h: el.offsetHeight });
   }
 
   set(id, text) {
@@ -205,7 +217,7 @@ export class UI {
     // bubbles keep clear of the message box and the replay picture
     if (!(this.hudT > 0)) {
       this.hudT = 1; // these hardly ever move
-      this.fixed = [...document.querySelectorAll('#hud .count, #hud .hud-top, #hud .dash, #touch .wheel, #touch .pedals, #touch [data-key=pause], #end .card')].map((e) => e.getBoundingClientRect()).filter((q) => q.width).map((q) => ({ x: q.left + q.width / 2, y: q.top, w: q.width, h: q.height }));
+      this.fixed = [...document.querySelectorAll('#hud .count, #hud .hud-top, #hud .dash, #hud .surface, #hud .rain, #touch .wheel, #touch .pedals, #touch [data-key=pause], #end .card')].map((e) => e.getBoundingClientRect()).filter((q) => q.width).map((q) => ({ x: q.left + q.width / 2, y: q.top, w: q.width, h: q.height }));
       const q = $('touch').querySelector('.small').getBoundingClientRect(); // the drawn controls, when they are there
       this.floor = q.height ? q.top - 10 : h - 14;
     }
@@ -256,18 +268,17 @@ export class UI {
       const low = h - Math.min(230, h * 0.36);
       const side = (at) => clamp(at, b.w / 2 + 8, w - b.w / 2 - 8);
       let x = side(lost ? w * 0.42 : (V.x * 0.5 + 0.5) * w);
-      if (lost !== b.lost) b.el.classList.toggle('lost', (b.lost = lost));
       let y = lost ? this.floor - b.h : clamp((-V.y * 0.5 + 0.5) * h - b.h - 8, 8, low);
       if (!lost && tb && Math.hypot(b.p.x - tb.x, b.p.z - tb.z) < 3.6) y = clamp(crown - b.h - 8, 8, low);
       // the nearest free spot: above or below whatever is in the way, or else beside it
       const col = (at) => placed.filter((o) => Math.abs(o.x - at) < (o.w + b.w) / 2 + 4);
-      const free = (at, near) => at >= 6 && at + b.h <= h - 6 && near.every((o) => at >= o.y + o.h + 4 || at + b.h <= o.y - 4);
+      const free = (at, near) => at - b.tag >= 6 && at + b.h <= h - 6 && near.every((o) => at - b.tag >= o.y + o.h + 4 || at + b.h <= o.y - 4);
       if (!free(y, col(x))) {
         const now = { x: b.tx ?? x, y: b.ty ?? y }; // stay where it already is, if that still works
         const spots = [];
         for (const at of new Set([x, now.x, ...col(x).flatMap((o) => [side(o.x - (o.w + b.w) / 2 - 8), side(o.x + (o.w + b.w) / 2 + 8)])])) {
           const near = col(at);
-          for (const top of [y, now.y, ...near.flatMap((o) => [o.y - b.h - 8, o.y + o.h + 8])]) if (free(top, near)) spots.push({ x: at, y: top, far: Math.hypot((at - now.x) * 0.8, top - now.y) + Math.hypot((at - x) * 0.8, top - y) });
+          for (const top of [y, now.y, ...near.flatMap((o) => [o.y - b.h - 8, o.y + o.h + 8 + b.tag])]) if (free(top, near)) spots.push({ x: at, y: top, far: Math.hypot((at - now.x) * 0.8, top - now.y) + Math.hypot((at - x) * 0.8, top - y) });
         }
         if (!spots.length || (!b.sub && Math.min(...spots.map((q) => q.far)) > 420)) {
           b.el.style.opacity = 0; // no room for it anywhere
@@ -289,6 +300,17 @@ export class UI {
         b.sy += (y - b.sy) * Math.min(1, dt * 12);
       }
       placed.push({ x, y, w: b.w, h: b.h });
+      // the tail points at whoever is talking; too far away for that, and the bubble says the name instead
+      const sx = (V.x * 0.5 + 0.5) * w;
+      const sy = (-V.y * 0.5 + 0.5) * h;
+      const left = b.sx - b.w / 2;
+      const over = sy < b.sy + b.h / 2;
+      const off = Math.hypot(sx - clamp(sx, left, left + b.w), over ? Math.max(0, b.sy - sy) : Math.max(0, sy - b.sy - b.h));
+      const far = lost || off > CONFIG.controls.TAIL;
+      if (b.far !== far) b.el.classList.toggle('far', (b.far = far));
+      if (b.over !== over) b.el.classList.toggle('over', (b.over = over));
+      const tail = Math.round(clamp(sx - left, 18, b.w - 18));
+      if (b.tail !== tail) b.el.style.setProperty('--tail', (b.tail = tail) + 'px');
       const pop = Math.min(1, b.t * 9);
       const s = pop < 1 ? 0.6 + pop * 0.5 : 1;
       b.el.style.opacity = (b.t > b.life - 0.2 ? (b.life - b.t) * 5 : 1) * (b.hop > 0 ? Math.abs(b.hop - 0.12) / 0.12 : 1);
@@ -344,7 +366,9 @@ export class UI {
       this.last.wet = wet;
       const S = CONFIG.surfaces[SURFACE_NAMES[s]];
       $('surface').querySelector('span').textContent = (wet && S.wet) || S.label;
-      $('surface').querySelector('i').style.background = S.color;
+      const dot = $('surface').querySelector('i');
+      dot.style.backgroundColor = (wet && S.wetColor) || S.color;
+      dot.classList.toggle('stones', s === SURF.rock);
       $('surface').classList.toggle('warn', [SURF.mud, SURF.mudhole, SURF.wetrock, SURF.plank, SURF.grass].includes(s));
     }
     const rain = r.weather.rain;
@@ -389,7 +413,8 @@ export class UI {
     const html = `${flipped ? 'Upside down.' : 'Stuck?'} ${key} to get rescued`;
     if (html !== this.last.help) h.innerHTML = this.last.help = html;
   }
-  rescue(on, stuck) {
+  rescue(on, stuck, flipped) {
+    this.set('rescueWhy', flipped ? 'Flipped!' : 'Stuck?');
     $('rescue').hidden = !on;
     $('rescue').classList.toggle('ask', !!stuck);
   }

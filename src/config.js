@@ -54,13 +54,13 @@ export const CONFIG = {
   // grip = friction coefficient, drag = N per (m/s) per wheel, bump = metres of small-scale roughness
   surfaces: {
 // Rule: no road is ever paved. Every surface is earth, mud, natural stone or planks, so no grey bases.
-    dirt: { label: 'Dry dirt', wet: 'Wet dirt', grip: 0.74, drag: 14, bump: 0.018, color: '#eab171' },
+    dirt: { label: 'Dry dirt', wet: 'Wet dirt', wetColor: '#b07a4c', grip: 0.74, drag: 14, bump: 0.018, color: '#eab171' },
     mud: { label: 'Deep mud', grip: 0.36, drag: 165, bump: 0.02, color: '#99603a' },
     rock: { label: 'Loose rock', grip: 0.6, drag: 28, bump: 0.05, color: '#e3b27a' },
     wetrock: { label: 'Wet rock', grip: 0.45, drag: 16, bump: 0.035, color: '#c07f50' },
     plank: { label: 'Planks (?)', grip: 0.66, drag: 10, bump: 0.012, color: '#c98f58' },
     grass: { label: 'Off the road!', grip: 0.52, drag: 60, bump: 0.05, color: '#79ca52' },
-    packed: { label: 'Packed dirt', wet: 'Wet dirt', grip: 0.8, drag: 8, bump: 0.012, color: '#f3c485' },
+    packed: { label: 'Packed dirt', wet: 'Wet dirt', wetColor: '#b07a4c', grip: 0.8, drag: 8, bump: 0.012, color: '#f3c485' },
     mudhole: { label: 'Mud hole!', grip: 0.32, drag: 330, bump: 0.03, color: '#5a301d' },
   },
 
@@ -206,7 +206,8 @@ export const CONFIG = {
     CRAMPED: 600, // sideways phones lower than this show the replay and the message box one after the other
     REPLAY_HOLD: 1.5, // seconds each picture of a fall stays before the next one may take its place
     BUBBLES: [1, 2, 3], // most speech bubbles at once: low screens, other touch screens, computers
-    REPLAY: { WIDTH: 0.23, MIN: 150, MAX: 340 }, // the picture of whoever fell: share of the screen width, then limits in pixels
+    REPLAY: { WIDTH: 0.23, MIN: 150, MAX: 340, TV: 460 }, // the picture of whoever fell: share of the screen width, then limits in pixels
+    TAIL: 110, // pixels: a speech bubble further than this from its speaker says who is talking
     RESCUE_AFTER: 1.5, // seconds standing still before the Rescue sign appears
   },
 

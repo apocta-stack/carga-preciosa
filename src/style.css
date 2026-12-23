@@ -60,12 +60,26 @@ button {
 }
 button:focus-visible,
 input:focus-visible {
-  outline: 4px solid var(--maiz);
-  outline-offset: 3px;
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 11px var(--maiz);
+}
+.opt:focus-within:has(:focus-visible) {
+  background: var(--maiz);
+  box-shadow: 0 0 0 5px var(--maiz), 0 0 0 9px var(--ink);
+}
+.opt :focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 /* fingers need no focus ring */
 .touching :focus-visible {
   outline: none;
+  box-shadow: none;
+}
+.touching .opt:focus-within {
+  background: none;
+  box-shadow: none;
 }
 
 /* ---------- HUD ---------- */
@@ -87,8 +101,7 @@ input:focus-visible {
 }
 .dest {
   --cut: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%);
-  background: var(--cal);
-  clip-path: var(--cut);
+  position: relative;
   padding: 4px;
   font-family: var(--title);
   font-size: 30px;
@@ -96,38 +109,62 @@ input:focus-visible {
   white-space: nowrap;
   transform: rotate(-1.5deg);
 }
+.dest::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--cal);
+  clip-path: var(--cut);
+}
+/* two short posts, down to the road */
+.dest::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 80%;
+  left: 20%;
+  right: 34%;
+  height: 40px;
+  background: linear-gradient(90deg, #b06b45 0 5px, #7a452b 5px 8px, #0000 8px), linear-gradient(270deg, #7a452b 0 3px, #b06b45 3px 8px, #0000 8px);
+}
 .dest > span {
+  position: relative;
   display: block;
   background: var(--monte);
   clip-path: var(--cut);
   padding: 1px 42px 5px 20px;
 }
-.route {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 16px;
-  text-shadow: 0 0 3px var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink);
-}
+/* the road itself: what is behind the truck is churned up */
 .route .bar {
   position: relative;
-  width: min(30vw, 260px);
-  height: 10px;
-  border-radius: 5px;
-  background: rgba(42, 36, 64, 0.8);
-  box-shadow: 0 0 0 2px var(--cal);
+  width: min(30vw, 280px);
+  height: 14px;
   margin-bottom: 14px;
+  background: repeating-linear-gradient(90deg, #0000 0 9.6%, rgba(42, 36, 64, 0.35) 9.6% 10%), #eab171;
+  border-block: 3px solid var(--ink);
+  box-shadow: 4px 5px 0 var(--lila);
+}
+/* the first roof of the town */
+.route .bar::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  bottom: -3px;
+  width: 26px;
+  height: 27px;
+  background: linear-gradient(var(--teja-dark) 0 52%, var(--ink) 52% 60%, var(--cal) 60%);
+  clip-path: polygon(50% 0, 100% 52%, 88% 56%, 88% 100%, 12% 100%, 12% 56%, 0 52%);
 }
 .route i {
   position: absolute;
   inset: 0 auto 0 0;
   width: 0;
-  border-radius: 5px;
-  background: var(--maiz);
+  background: repeating-linear-gradient(#a8643f 0 2.6px, #8a4c30 2.6px 5.4px);
 }
 .route .me {
   position: absolute;
-  top: 7px;
+  z-index: 1;
+  top: 6px;
   width: 32px;
   height: 18px;
   margin-left: -16px;
@@ -172,6 +209,7 @@ input:focus-visible {
 /* the scheduled service, also on its way */
 .bus {
   position: absolute;
+  z-index: 1;
   bottom: 9px;
   width: 30px;
   height: 20px;
@@ -211,14 +249,13 @@ input:focus-visible {
   opacity: 0.38;
   background: currentColor;
 }
-.pips i.mark::after {
-  content: '';
-  position: absolute;
-  right: -3px;
-  top: -5px;
-  bottom: -5px;
-  width: 2px;
+.pips b {
+  width: 3px;
+  margin: -5px -3.5px;
   background: currentColor;
+}
+.count.short .pips i:not(.out) {
+  box-shadow: 0 0 0 1.5px var(--cal);
 }
 @keyframes wob {
   from {
@@ -293,6 +330,9 @@ input:focus-visible {
   border: 3px solid var(--cal);
   background: #eab171;
 }
+.surface i.stones {
+  background-image: radial-gradient(circle at 32% 36%, var(--tierra) 0 2px, #0000 2.6px), radial-gradient(circle at 70% 52%, var(--tierra) 0 2.4px, #0000 3px), radial-gradient(circle at 40% 76%, var(--tierra) 0 1.8px, #0000 2.4px);
+}
 .surface.warn {
   background: var(--maiz);
   color: var(--ink);
@@ -344,9 +384,6 @@ input:focus-visible {
   font-size: 24px;
   white-space: nowrap;
 }
-.help kbd {
-  background: var(--ink);
-}
 #bubbles {
   position: fixed;
   inset: 0;
@@ -357,7 +394,8 @@ input:focus-visible {
   position: absolute;
   left: 0;
   top: 0;
-  background: #fffdf6;
+  --paper: #fffdf6;
+  background: var(--paper);
   color: var(--ink);
   border-radius: 14px;
   padding: 3px 12px 5px;
@@ -378,37 +416,47 @@ input:focus-visible {
   line-height: 1.12;
   color: #5a4f75;
 }
-.bubble.lost::after {
-  display: none;
-}
 .bubble.driver {
-  background: #cdeefb;
-}
-.bubble.driver::after {
-  border-top-color: #cdeefb;
+  --paper: #cdeefb;
 }
 .bubble.beast {
-  background: #f3dfc0;
-}
-.bubble.beast::after {
-  border-top-color: #f3dfc0;
+  --paper: #f3dfc0;
 }
 .bubble::after {
   content: '';
   position: absolute;
-  left: 50%;
-  bottom: -8px;
+  left: var(--tail, 50%);
+  bottom: -9px;
   margin-left: -7px;
   border: 7px solid transparent;
-  border-top-color: #fffdf6;
+  border-top: 10px solid var(--paper);
   border-bottom: 0;
 }
-.bubble.yell {
-  background: var(--maiz);
-  font-size: 28px;
+.bubble.over::after {
+  top: -9px;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 10px solid var(--paper);
 }
-.bubble.yell::after {
-  border-top-color: var(--maiz);
+.bubble.far::after {
+  display: none;
+}
+.bubble.far[data-name]::before {
+  content: attr(data-name);
+  position: absolute;
+  left: 9px;
+  bottom: calc(100% - 3px);
+  padding: 0 7px 1px;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--cal);
+  font-size: 0.66em;
+  line-height: 1.3;
+  transform: rotate(-1.5deg);
+}
+.bubble.yell {
+  --paper: var(--maiz);
+  font-size: 28px;
 }
 #toast {
   position: fixed;
@@ -465,7 +513,7 @@ h1 {
   font-size: clamp(56px, 11.5vw, 156px);
   line-height: 0.86;
   color: var(--cal);
-  text-shadow: 0 5px 0 var(--teja-dark), 0 12px 30px rgba(42, 36, 64, 0.45);
+  text-shadow: 0 5px 0 var(--teja-dark), 7px 13px 0 var(--lila);
   transform: rotate(-3deg);
   transform-origin: left top;
   padding-top: 0.14em;
@@ -474,59 +522,147 @@ h1 {
   margin-top: 26px;
   font-size: clamp(20px, 2.1vw, 27px);
   line-height: 1.2;
-  max-width: 21em;
+  max-width: 23em;
+  line-height: 1.62;
   text-wrap: balance;
-  text-shadow: 0 1px 8px rgba(42, 36, 64, 0.9), 0 1px 2px rgba(42, 36, 64, 0.9);
+  transform: rotate(-1.4deg);
+  transform-origin: left top;
 }
+/* painted straight on, one stroke per line */
+.title p span {
+  padding: 0.08em 0.6em 0.2em;
+  background: var(--ink);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* a signpost: up the hill one way, down the other */
 .choices {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   width: min(430px, 100%);
 }
+.choices::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  width: 24px;
+  height: 100vh;
+  margin: -14px 0 0 300px;
+  background: linear-gradient(90deg, #b06b45 0 15px, #7a452b 15px);
+}
 .go {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 1fr auto;
+  align-items: baseline;
   text-align: left;
-  border-radius: 5px;
-  padding: 13px 20px 16px;
+  padding: 11px max(48px, 10%) 19px max(32px, 8.5%);
   color: var(--cal);
-  background: var(--teja);
-  box-shadow: 0 6px 0 var(--teja-dark);
-  transition: transform 0.09s, box-shadow 0.09s;
+  transition: transform 0.09s;
 }
 .go.down {
-  background: var(--azul);
-  box-shadow: 0 6px 0 #145a74;
+  padding: 11px max(28px, 7%) 19px max(56px, 14%);
 }
-.go:hover {
-  transform: translateY(-2px);
+.go svg {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.go path {
+  vector-effect: non-scaling-stroke;
+}
+.go .shade {
+  fill: var(--lila);
+}
+.go .edge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.go .worn {
+  stroke: var(--cal);
+  stroke-width: 2;
+  opacity: 0.28;
+}
+.go .nails {
+  stroke: var(--ink);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.go .ring {
+  fill: none;
+  stroke: none;
+  stroke-width: 20;
+  stroke-linejoin: round;
+}
+.go:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.go:focus-visible .ring {
+  stroke: var(--maiz);
+}
+.go:hover,
+.go:focus-visible {
+  transform: scale(1.025) rotate(-0.8deg);
 }
 .go:active {
-  transform: translateY(5px);
-  box-shadow: 0 1px 0 var(--teja-dark);
+  transform: translate(4px, 5px);
+}
+.go:active .shade {
+  transform: translate(-5px, -6px);
+}
+.touching .go:focus-visible:not(:active) {
+  transform: none;
+}
+.touching .go .ring {
+  stroke: none;
 }
 .go-main {
   font-family: var(--title);
   font-weight: 400;
   font-size: 31px;
   line-height: 1.15;
+  white-space: nowrap;
   grid-column: 1 / -1;
 }
 .go-sub {
-  font-size: 20px;
+  font-size: 21px;
 }
+/* a ticket stub from the best trip */
 .go-best {
-  font-size: 20px;
+  padding: 1px 13px 3px;
+  background: var(--cal);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  transform: rotate(-3deg);
+  mask:
+    radial-gradient(circle at 0 5px, #0000 2.6px, #000 3px) 0 0 / 51% 10px repeat-y,
+    radial-gradient(circle at 100% 5px, #0000 2.6px, #000 3px) 100% 0 / 51% 10px repeat-y;
 }
+.go-best:empty {
+  display: none;
+}
+/* a note pinned to the same post */
 .keys {
   display: flex;
   flex-wrap: wrap;
   gap: 7px 15px;
-  background: rgba(42, 36, 64, 0.78);
-  color: var(--cal);
-  border-radius: 3px;
-  padding: 10px 14px 12px;
+  background: var(--cal);
+  color: var(--ink);
+  box-shadow: 5px 6px 0 var(--lila);
+  transform: rotate(0.6deg);
+  text-wrap: pretty;
+  padding: 10px 16px 12px;
   font-size: 18px;
 }
 kbd {
@@ -537,11 +673,8 @@ kbd {
   text-align: center;
   padding: 0 6px 1px;
   margin-right: 3px;
-  border-radius: 4px;
-  background: var(--cal);
-  color: var(--ink);
-}
-.help kbd {
+  border-radius: 3px;
+  background: var(--ink);
   color: var(--cal);
 }
 #loading {
@@ -593,29 +726,36 @@ kbd {
   gap: 10px;
   margin-top: 18px;
 }
+/* cut from the same painted boards */
 .btn {
-  border-radius: 4px;
-  min-height: 46px;
-  padding: 7px 18px 9px;
+  min-height: 48px;
+  padding: 5px 17px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 2px;
   font-size: 23px;
   font-weight: 700;
-  background: #e9dcbd;
-  box-shadow: 0 4px 0 #c9b589;
+  background: linear-gradient(#f0e2c0 0 58%, #e2cf9f 58%);
+  box-shadow: 4px 5px 0 var(--lila);
+  transform: rotate(0.5deg);
 }
 .btn.main {
-  background: var(--teja);
+  background: linear-gradient(#c8402f 0 58%, var(--teja-dark) 58%);
   color: var(--cal);
-  box-shadow: 0 4px 0 var(--teja-dark);
+  transform: rotate(-1deg);
 }
 .btn:hover {
   filter: brightness(1.06);
 }
+.on-pad .btn:focus-visible {
+  transform: scale(1.05);
+}
 .btn:active {
-  transform: translateY(3px);
+  transform: translate(3px, 4px);
   box-shadow: none;
 }
 .btn.quiet {
   background: none;
+  border-color: #0000;
   box-shadow: none;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -637,8 +777,9 @@ kbd {
 .sign {
   --bolt: radial-gradient(circle, #8a7da6 0 3.5px, #2a2440 4px 5px, #0000 5.5px);
   position: relative;
+  transform: rotate(-0.6deg);
   padding: 26px 36px 22px;
-  border-radius: 8px;
+  border-radius: 4px;
   background:
     var(--bolt) 6px 6px / 18px 18px no-repeat,
     var(--bolt) calc(100% - 6px) 6px / 18px 18px no-repeat,
@@ -685,16 +826,20 @@ kbd {
   border-radius: 50%;
   background: radial-gradient(circle at 34% 30%, #ffb08f 0 4px, #0000 4.6px), radial-gradient(circle at 47% 45%, var(--teja) 0 12.6px, var(--teja-dark) 13.2px);
 }
-/* and the switches come off the dashboard */
+/* and the choices are ticked by hand, not always inside the box */
 .opt input[type='checkbox'] {
-  width: 54px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
   border: 3px solid var(--ink);
-  border-radius: 15px;
-  background: radial-gradient(circle at 12px 50%, var(--cal) 0 8.5px, #0000 9.2px), #8d84a3;
+  border-radius: 2px;
+  background: #f0e2c0;
+  transform: rotate(-2deg);
 }
 .opt input[type='checkbox']:checked {
-  background: radial-gradient(circle at 36px 50%, var(--cal) 0 8.5px, #0000 9.2px), var(--monte);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M7 20 L16 32 L34 6' fill='none' stroke='%231f8a55' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50% 40% / 42px no-repeat, #f0e2c0;
+  background-origin: border-box;
+  background-clip: border-box;
 }
 /* however long the list of names, the buttons stay in sight */
 .side .row {
@@ -1034,7 +1179,7 @@ kbd {
 }
 /* controller buttons, shown by their place: the one that matters is filled in */
 .face {
-  --off: rgba(255, 251, 233, 0.35);
+  --off: rgba(42, 36, 64, 0.26);
   --a: var(--off);
   --b: var(--off);
   --y: var(--off);
@@ -1050,16 +1195,13 @@ kbd {
     radial-gradient(circle at 50% 18%, var(--y) 0 17%, #0000 19%);
 }
 .f0 {
-  --a: var(--maiz);
+  --a: var(--teja);
 }
 .f1 {
-  --b: var(--maiz);
+  --b: var(--teja);
 }
 .f3 {
-  --y: var(--maiz);
-}
-.help .face {
-  --off: rgba(42, 36, 64, 0.3);
+  --y: var(--teja);
 }
 .help .f3 {
   --y: var(--ink);
@@ -1110,10 +1252,6 @@ body:has(#pause:not([hidden])) #toast {
   }
   .dest {
     font-size: 23px;
-    padding-inline: 13px;
-  }
-  .route span {
-    display: none;
   }
   .count {
     min-width: 0;
@@ -1175,9 +1313,11 @@ body:has(#pause:not([hidden])) #toast {
   .go-main {
     font-size: 27px;
   }
-  .go-sub,
+  .go-sub {
+    font-size: 18px;
+  }
   .go-best {
-    font-size: 17px;
+    font-size: 16px;
   }
   .dash {
     width: 132px;
@@ -1249,18 +1389,18 @@ body:has(#pause:not([hidden])) #toast {
     position: sticky;
     bottom: 0;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 9px;
     margin: 0;
     padding: 8px 0 14px;
     background: var(--cal);
   }
   .side .btn {
-    padding: 5px 13px 7px;
-    font-size: 20px;
+    padding: 3px 10px 6px;
+    font-size: 19px;
     white-space: nowrap;
   }
   .side .btn.quiet {
-    padding-inline: 4px;
+    padding-inline: 0;
   }
   .stamp {
     top: 14px;
@@ -1297,6 +1437,16 @@ body:has(#pause:not([hidden])) #toast {
   }
 }
 @media (max-width: 520px) and (orientation: portrait) {
+  .go-main {
+    font-size: clamp(24px, 7.6vw, 31px);
+  }
+  .go-sub {
+    font-size: 19px;
+  }
+  .go-best {
+    padding-inline: 10px;
+    font-size: 16px;
+  }
   #touch {
     --wheel: 142px;
     --pedal: 104px;
@@ -1307,6 +1457,9 @@ body:has(#pause:not([hidden])) #toast {
   }
   .pedals .lever {
     margin-right: 0;
+  }
+  .word {
+    display: none;
   }
   .touching #toast {
     top: 300px;
@@ -1331,8 +1484,8 @@ body:has(#pause:not([hidden])) #toast {
     gap: 8px;
   }
   .card .btn {
-    padding-inline: 11px;
-    font-size: 20px;
+    padding-inline: 9px;
+    font-size: 19px;
     white-space: nowrap;
   }
   .card .btn.quiet {
@@ -1532,6 +1685,9 @@ body:has(#pause:not([hidden])) #toast {
   .on-pad #toast,
   .on-pad .help {
     font-size: 36px;
+  }
+  .on-pad #toast {
+    max-width: 900px;
   }
   .on-pad .title p {
     font-size: 36px;

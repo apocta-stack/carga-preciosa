@@ -75,7 +75,12 @@ async function boot() {
   // whatever is in the player's hands decides which controls and hints are on the screen
   setInterval(() => {
     document.body.classList.toggle('touching', input.device === 'touch');
-    document.body.classList.toggle('on-pad', input.padActive);
+    if (document.body.classList.contains('on-pad') !== input.padActive) {
+      document.body.classList.toggle('on-pad', input.padActive);
+      game.resize(); // the pictures of falls are larger on a television
+    }
+    // with a controller something is always selected, so the bottom button never does a surprise
+    if (input.padActive && !document.activeElement?.closest('.screen:not([hidden])')) ui.move(0);
     $('touch').hidden = game.state !== 'driving' || input.device !== 'touch';
     stayAwake(game.state === 'driving');
   }, 200);
