@@ -195,6 +195,18 @@ export const CONFIG = {
     EVERY: 1.6, // seconds between one climber and the next
   },
 
+  // lowering the picture's sharpness when the machine cannot keep up (milliseconds per frame)
+  quality: {
+    CHECK: 240, // frames between two looks
+    SLOW: 21,
+    FAST: 17.5,
+    HELPED: 0.9, // a step down must bring the time below this share, or it is undone
+    WORSE: 1.4, // and is only tried again when things get this much slower
+    STEP: 0.2,
+    MIN: 0.5,
+    CLIMBS: 2, // steps back up per page
+  },
+
   controls: {
     WHEEL_DEAD: 0.03, // thumb this close to the wheel's middle steers straight (share of its width)
     WHEEL_REACH: 0.27, // and this much further out is full lock
@@ -204,10 +216,12 @@ export const CONFIG = {
     STICK_DEAD: 0.14, // a controller stick closer to the middle than this counts as let go
     STICK_CURVE: 1.4,
     CRAMPED: 600, // sideways phones lower than this show the replay and the message box one after the other
+    TIP_WAIT: 2.4, // seconds a message waits for the replay on a small screen, then the replay makes room
     REPLAY_HOLD: 1.5, // seconds each picture of a fall stays before the next one may take its place
     BUBBLES: [1, 2, 3], // most speech bubbles at once: low screens, other touch screens, computers
     REPLAY: { WIDTH: 0.23, MIN: 150, MAX: 340, TV: 460 }, // the picture of whoever fell: share of the screen width, then limits in pixels
     TAIL: 110, // pixels: a speech bubble further than this from its speaker says who is talking
+    RESCUE_AGAIN: 2, // seconds before the next push out: nervous thumbs tap twice
     RESCUE_AFTER: 1.5, // seconds standing still before the Rescue sign appears
   },
 

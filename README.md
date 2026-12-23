@@ -98,6 +98,7 @@ Everybody speaks Spanish with English underneath. The voices are synthetic (Elev
 | `npm run verify` | physics, calm riders, build, 15 scenes (errors, frame timing, earth-coloured road), memory, loudness, gamepad, phone | ~4 min |
 | `npm run verify -- --full` | the above, plus difficulty and a whole game played with real key presses | ~10 min |
 | `node scripts/layout.mjs` | no message covers another, or the controls, on 14 screen sizes | ~1 min |
+| `node scripts/states.mjs` | advice shows while it is true, damaged saves still play, sharpness adapts and comes back | ~1 min |
 | `node scripts/devices.mjs pad` | the controller, simulated (also: landscape, portrait, unfolded, unfolded-tall) | ~1 min |
 | `node scripts/calm.mjs` | people in the back sway, never tremble | ~20 s |
 | `npm run balance` | how often a careful, average and reckless driver wins | |

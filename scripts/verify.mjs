@@ -123,6 +123,7 @@ run('loudness', 'node', ['scripts/audio.mjs']);
 run('band in tune and on the chords', 'node', ['music/check.mjs']);
 run('small rules', 'node', ['scripts/rules.mjs']);
 run('nothing covers anything', 'node', ['scripts/layout.mjs']);
+run('messages and memory', 'node', ['scripts/states.mjs']);
 run('gamepad and phone', 'node', ['scripts/devices.mjs']);
 if (full) {
   run('difficulty', 'node', ['scripts/balance.mjs', '6', '0.7,0.5']);

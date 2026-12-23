@@ -6,6 +6,16 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-23 On a phone, "Below 5. Slow down and let them climb back in" stayed hidden behind the picture of the fall and appeared once everybody was back (v1.5).
+- 2026-12-23 On a screen that shows 30 pictures a second the picture got blurrier in three steps and never recovered (v1.5).
+- 2026-12-23 Pressing Enter twice after a drive started a new one before the results could be read (v1.5).
+- 2026-12-23 Started with the mouse and paused with a controller, no button looked selected (v1.5).
+- 2026-12-23 Three quick taps on Rescue pushed the truck back three times and shook everybody (v1.5).
+- 2026-12-23 A damaged save asked for "NaN" people or stopped the start screen (v1.5).
+- 2026-12-23 A second tab put the number of people to deliver back to an old value (v1.5).
+- 2026-12-23 A speech bubble that had to move pointed at the wrong person, or covered the name of the road surface (v1.5).
+- 2026-12-23 The line on the ticket that marks how many must arrive fell over with the person next to it (v1.5).
+- 2026-12-23 The truck covered the name of the town on the progress bar (v1.5).
 - 2026-12-23 The full check always drove road 0 instead of road 100.
 - 2026-12-23 The picture of a fall was filmed through the truck, or cut away before the landing when two people fell (v1.5).
 - 2026-12-23 The results card covered the last line anyone said (v1.5).

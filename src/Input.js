@@ -41,6 +41,8 @@ export class Input {
       this.onGesture?.();
       const d = DRIVE[e.code];
       // the handbrake must not press "Play again" on the card that has just appeared
+      // the same for Enter: a second press, or a long one, must not skip a card that only just appeared
+      if (/Enter$/.test(e.code) && !this.driving && (e.repeat || performance.now() < this.guard)) return e.preventDefault();
       if (e.code === 'Space' && !this.driving && (e.repeat || performance.now() < this.guard)) {
         e.preventDefault();
         this.eatSpace = true;
@@ -249,7 +251,9 @@ export class Input {
       const dl = down(14) ? 1 : 0;
       const dr = down(15) ? 1 : 0;
       // a worn stick that leans a little must not take the wheel from a thumb or a key
-      if (Math.abs(ax) > 0.3 || gas > 0.15 || rev > 0.15 || dl || dr) this.use('pad');
+      // any button at all wakes the controller and brings up its hints
+      const woke = !r && !this.padActive && p.buttons.some((b) => b.pressed);
+      if (woke || Math.abs(ax) > 0.3 || gas > 0.15 || rev > 0.15 || dl || dr) this.use('pad');
       if (this.padActive) {
         steer = steer || -Math.sign(ax) * Math.abs(ax) ** C.STICK_CURVE + dl - dr;
         throttle = throttle || gas - rev;

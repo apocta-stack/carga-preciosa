@@ -111,11 +111,15 @@ export class UI {
       const why = EXITS[(round.seed + p.id + (p.falls || 0) * 3) % EXITS.length];
       // two people, plural verb
       p.exit = p.type === 'mother' ? why.replace(/^gets/, 'get').replace(/^is /, 'are ').replace(/^has /, 'have ') : why;
-      if (left === round.target - 1 && round.passengers.reachable >= round.target && round.truck.up.y > 0.5) this.tip(`Below ${round.target}. Slow down and let them climb back in`, 3, true, () => round.passengers.aboard < round.target && round.passengers.reachable >= round.target);
+      if (left === round.target - 1 && round.passengers.reachable >= round.target && round.truck.up.y > 0.5) {
+        this.tip(`Below ${round.target}. ${verb()} and let them climb back in`, 3, true, () => round.passengers.aboard < round.target && round.passengers.reachable >= round.target);
+        if (!this.demo) this.taught = true; // this says the same as the first lesson below
+      }
     });
     bus.on('say', ({ who, p, es, en, pos, life, yell }) => this.say(es, pos, life, yell, en, who === 'driver' ? 'driver' : '', p?.name || SPEAKERS[who]));
+    const verb = () => (round.truck.absSpeed < 1.5 ? 'Wait' : 'Slow down'); // nobody slows down a parked truck
     bus.on('chase', () => {
-      if (!this.taught) this.tip('Slow down! They will run after you, but not all day', 3, true, () => round.passengers.running.length > 0);
+      if (!this.taught) this.tip(`${verb()}! They will run after you, but not all day`, 3, true, () => round.passengers.running.length > 0);
       if (!this.demo) this.taught = true;
     });
     bus.on('back', () => this.set('need', ''));
@@ -140,6 +144,9 @@ export class UI {
       return;
     }
     const t = $('toast');
+    this.still = still;
+    this.rule = rule;
+    this.waited = 0;
     t.textContent = text;
     t.classList.add('on');
     // the board is as wide as the words on it, also when they need two lines
@@ -166,6 +173,7 @@ export class UI {
   hushAll() {
     this.queue = [];
     this.toastT = 0;
+    this.urgent = false;
     $('toast').classList.remove('on');
     for (const b of this.bubbles) b.el.remove();
     this.bubbles = [];
@@ -207,7 +215,13 @@ export class UI {
     // no room for both: the message waits until the replay is over
     const wait = (h < CONFIG.controls.CRAMPED || (w < h && w < 900)) && !$('tumble').hidden;
     $('toast').classList.toggle('wait', wait);
-    if (this.toastT > 0 && !wait && (this.toastT -= dt) <= 0) {
+    // advice is shown while it helps: the replay makes room for it, and it leaves as soon as it is no longer true
+    if (this.toastT > 0) {
+      this.waited += dt;
+      if (this.toastT > 0.05 && !this.still()) this.toastT = dt || 1e-6;
+      if (wait && this.rule && this.waited > CONFIG.controls.TIP_WAIT) this.urgent = true;
+    } else this.urgent = false;
+    if (this.toastT > 0 && (!wait || !this.still()) && (this.toastT -= dt) <= 0) {
       $('toast').classList.remove('on');
       const next = (this.queue || []).findIndex((q) => q[3]()); // skip advice that has gone stale
       if (next >= 0) this.toast(...this.queue.splice(0, next + 1).pop());
@@ -419,7 +433,7 @@ export class UI {
     $('rescue').classList.toggle('ask', !!stuck);
   }
 
-  end(res, round, isBest) {
+  end(res, round, isBest, pad) {
     const [a, b] = NAMES[round.direction];
     const pick = (l) => l[(round.seed + res.aboard) % l.length];
     $('endRoute').textContent = `${a} to ${b}`;
@@ -475,6 +489,6 @@ export class UI {
     $('swap').textContent = 'Drive back';
     this.hudT = 0; // the card is in the way of the bubbles now
     this.show('end');
-    $('again').focus({ preventScroll: true });
+    $('again').focus({ preventScroll: true, focusVisible: !!pad });
   }
 }

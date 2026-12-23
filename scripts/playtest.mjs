@@ -96,7 +96,8 @@ let d = await snap();
 check('D steers right', turn(c, d) < -0.03, turn(c, d).toFixed(2));
 await kb.up('ArrowUp');
 await kb.down('Space');
-await wait(1500);
+const braked = await page.evaluate(() => window.__GAME__.game.time); // game seconds: a slow machine falls behind the clock
+await page.waitForFunction((t) => window.__GAME__.game.time > t + 1.5, braked, { timeout: 20000 });
 await kb.up('Space');
 let e = await snap();
 check('space slows the truck', Math.abs(e.speed) < Math.abs(d.speed) * 0.6, `${(d.speed * 3.6).toFixed(0)} to ${(e.speed * 3.6).toFixed(0)} km/h`);

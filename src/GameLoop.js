@@ -91,19 +91,37 @@ export class GameLoop {
 
   /* ---------- saved scores and settings ---------- */
   _load() {
+    let kept = {};
     try {
-      return { up: 0, down: 0, runs: 0, ...JSON.parse(localStorage.getItem(SAVE) || '{}') };
+      kept = JSON.parse(localStorage.getItem(SAVE) || '{}');
     } catch {
-      return { up: 0, down: 0, runs: 0 };
+      /* blocked or damaged: start fresh */
+    }
+    if (!kept || typeof kept !== 'object' || Array.isArray(kept)) kept = {};
+    // whatever was in there, only numbers that make sense come out
+    const num = (v, max) => clamp(Math.floor(+v) || 0, 0, max);
+    const pair = (o, max) => ({ up: num(o?.up, max), down: num(o?.down, max) });
+    const out = { ...kept, ...pair(kept, CONFIG.passengers.TOTAL_MAX), runs: num(kept.runs, 1e9), stars: pair(kept.stars, 3), level: pair(kept.level, CONFIG.passengers.TARGET_LEVELS) };
+    for (const k of ['music', 'sfx']) if (!(typeof kept[k] === 'number' && kept[k] >= 0 && kept[k] <= 1)) delete out[k];
+    for (const k of ['lessShake', 'print']) if (typeof kept[k] !== 'boolean') delete out[k];
+    return out;
+  }
+  /** Can this browser remember anything? */
+  _stored() {
+    try {
+      return !!localStorage.getItem(SAVE);
+    } catch {
+      return false;
     }
   }
-  persist() {
+  persist(finished = false) {
     try {
       // another tab may have done better since this one was opened
       const kept = this._load();
+      if (!finished && this._stored()) this.save.level = kept.level;
       for (const d of ['up', 'down']) {
         this.save[d] = Math.max(this.save[d] || 0, kept[d] || 0);
-        if (kept.stars) this.save.stars = { up: 0, down: 0, ...this.save.stars, [d]: Math.max(this.save.stars?.[d] || 0, kept.stars[d] || 0) };
+        this.save.stars[d] = Math.max(this.save.stars[d], kept.stars[d]);
       }
       localStorage.setItem(SAVE, JSON.stringify(this.save));
     } catch {
@@ -250,7 +268,7 @@ export class GameLoop {
     this.audio.pause(true);
     this.ui.set('pauseWhy', why);
     this.ui.show('pause');
-    document.getElementById('resume').focus();
+    document.getElementById('resume').focus({ focusVisible: this.input.padActive });
   }
   resume() {
     if (this.state !== 'paused') return;
@@ -270,7 +288,7 @@ export class GameLoop {
     if (this.state === 'title') return;
     this.state = 'ended';
     this.hasty = false;
-    const L = (this.save.level = { up: 0, down: 0, ...this.save.level });
+    const L = (this.save.level = this._stored() ? this._load().level : this.save.level); // another tab may have moved it
     L[this.round.direction] = clamp(L[this.round.direction] + (res.win ? 1 : -1), 0, CONFIG.passengers.TARGET_LEVELS);
     this.input.driving = false;
     this.input.clear();
@@ -279,10 +297,9 @@ export class GameLoop {
     const d = this.round.direction;
     this.newBest = res.win && res.delivered > (this.save[d] || 0);
     const stars = res.stars.filter(Boolean).length;
-    this.save.stars = { up: 0, down: 0, ...this.save.stars };
     if (this.newBest) this.save[d] = res.delivered;
     this.save.stars[d] = Math.max(this.save.stars[d], stars);
-    this.persist();
+    this.persist(true);
     if (!res.arrived) this.slow = 0.35;
   }
 
@@ -337,7 +354,7 @@ export class GameLoop {
         this.pip.hidden = true;
         this.ui.hushAll();
         this.ui.hud(false);
-        this.ui.end(this.round.result, this.round, this.newBest);
+        this.ui.end(this.round.result, this.round, this.newBest, this.input.padActive);
       }
     } else this.endShown = false;
   }
@@ -363,8 +380,12 @@ export class GameLoop {
         this.audio.horn();
         this.round.obstacles.horn();
       } else if (a === 'recover') {
-        if (this.round.needHelp || this.round.truck.absSpeed < 2) this.round.recover();
-        else this.ui.toast('Stop first, then get pushed out', 1.6);
+        if (this.time - (this.pushedAt ?? -9) < CONFIG.controls.RESCUE_AGAIN) return;
+        if (this.round.needHelp || this.round.truck.absSpeed < 2) {
+          this.pushedAt = this.time;
+          this.stoodT = 0;
+          this.round.recover();
+        } else this.ui.toast('Stop first, then get pushed out', 1.6);
       }
       else if (a === 'pause') this.pause();
     } else if (this.state === 'paused') {
@@ -472,7 +493,7 @@ export class GameLoop {
     const T = this.tumble;
     if (T.next && T.t >= CONFIG.controls.REPLAY_HOLD) this._film(T.next);
     const p = T.p;
-    const show = p && T.t < 5.2 && (this.state === 'driving' || (this.state === 'ended' && !this.endShown));
+    const show = p && T.t < 5.2 && !this.ui.urgent && (this.state === 'driving' || (this.state === 'ended' && !this.endShown));
     if (this.pip.hidden === !!show) this.pip.hidden = !show;
     if (!show) return;
     T.t += dt;
@@ -529,12 +550,28 @@ export class GameLoop {
   /** Drop resolution one notch at a time if the machine is struggling. */
   _adapt() {
     this.adaptT = (this.adaptT || 0) + 1;
-    if (this.adaptT < 240 || this.noAdapt) return;
+    const Q = CONFIG.quality;
+    if (this.adaptT < Q.CHECK || this.noAdapt) return;
     this.adaptT = 0;
-    const s = this.stats();
-    if (s.avg > 21 && this.quality > 0.5) this.quality = Math.max(0.5, this.quality - 0.2);
-    else return;
-    this.resize();
+    const { avg } = this.stats();
+    const was = this.quality;
+    if (this.before && avg > this.before * Q.HELPED) {
+      // no faster: this screen simply shows fewer pictures (30 a second to save power), so give the sharpness back
+      this.quality = this.higher;
+      this.enough = avg * Q.WORSE;
+      this.before = 0;
+    } else {
+      this.before = 0;
+      if (avg > (this.enough || Q.SLOW) && this.quality > Q.MIN) {
+        this.before = avg;
+        this.higher = this.quality;
+        this.quality = Math.max(Q.MIN, this.quality - Q.STEP);
+      } else if (avg < Q.FAST && this.quality < 1 && (this.climbs = this.climbs || 0) < Q.CLIMBS) {
+        this.climbs++;
+        this.quality = Math.min(1, this.quality + Q.STEP);
+      }
+    }
+    if (this.quality !== was) this.resize();
   }
   stats() {
     const a = this.frames.slice(-90).sort((x, y) => x - y);

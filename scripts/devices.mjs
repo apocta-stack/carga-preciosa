@@ -37,7 +37,9 @@ if (!only || only === 'pad') {
   const page = await open(ctx, '?seed=7');
   const set = (i, v) => page.evaluate(([i, v]) => Object.assign(window.PAD.buttons[i], { pressed: v > 0.5, value: v }), [i, v]);
   const tap = async (i) => { await set(i, 1); await page.waitForTimeout(150); await set(i, 0); await page.waitForTimeout(150); };
-  await tap(4); // any button wakes the controller
+  await set(4, 1); // any button wakes the controller
+  await page.waitForFunction(() => window.__GAME__.game.input.padActive, null, { timeout: 5000 });
+  await set(4, 0);
   await page.waitForFunction(() => document.activeElement.id, null, { timeout: 3000 }).catch(() => {});
   check('pad: something is always selected', (await page.evaluate(() => document.activeElement.id)) === 'goUp');
   await tap(13);

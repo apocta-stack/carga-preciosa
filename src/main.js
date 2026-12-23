@@ -89,8 +89,9 @@ async function boot() {
 
   const params = new URLSearchParams(location.search);
   if (import.meta.env.DEV || params.has('debug')) {
-    const { installScenes } = await import('./debug.js');
-    if (installScenes(game, params)) return;
+    // the one-file version leaves these tools out
+    const tools = await import('./debug.js').catch(() => null);
+    if (tools?.installScenes(game, params)) return;
   }
   game.title();
   game.run();
