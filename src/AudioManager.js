@@ -27,7 +27,7 @@ export class AudioManager {
   /** Must be called from a click or key press. Safe to call again. */
   start() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -645,6 +645,7 @@ export class AudioManager {
     } catch (e) {
       console.warn('No music:', e.message); // the drive goes on without the band
       delete this.songs[id];
+      if (this.playing === direction) this.playing = null; // the next drive tries again
       return;
     }
     if (this.playing !== direction) return;

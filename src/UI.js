@@ -356,7 +356,7 @@ export class UI {
       ? 'The truck is empty. Technically it handles much better now.'
       : isBest
         ? 'New best delivery on this road!'
-        : res.aboard === res.total
+        : res.aboard === res.total && !res.saved
           ? 'Not one person fell out. Nobody will believe you.'
           : res.win
             ? 'Enough people arrived to call it a bus service.'
@@ -372,13 +372,14 @@ export class UI {
     const ul = $('endFallen');
     ul.textContent = '';
     const fallen = res.fallen.slice().sort((x, y) => x.fallTime - y.fallTime);
-    const room = innerHeight < 820 ? 3 : 5; // the buttons must stay on the screen
+    const zoom = +getComputedStyle(document.querySelector('#end .card')).zoom || 1; // larger on a television
+    const room = innerHeight / zoom < 820 ? 3 : 5; // the buttons must stay on the screen
     fallen.slice(0, room).forEach((p, i) => {
       const li = document.createElement('li');
       const n = document.createElement('span');
       n.textContent = p.name;
       const w = document.createElement('span');
-      w.textContent = p.run && !p.gaveUp ? 'is still running.' : p.type === 'mother' ? 'are fine. The baby loved it.' : PLACES[(round.seed + i * 3) % PLACES.length];
+      w.textContent = p.chasing ? 'is still running.' : p.type === 'mother' ? 'are fine. The baby loved it.' : PLACES[(round.seed + i * 3) % PLACES.length];
       li.append(n, w);
       ul.append(li);
     });

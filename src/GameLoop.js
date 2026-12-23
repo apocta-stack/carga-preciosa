@@ -150,9 +150,9 @@ export class GameLoop {
     this.round.bus.on('fall', ({ p }) => {
       this.tumble.p = p;
       this.tumble.t = 0;
-      this.input.rumble(0.7, 160);
+      this._rumble(0.7, 160);
     });
-    this.round.bus.on('impact', ({ v }) => this.input.rumble(clamp(v / 9, 0.1, 1), 90));
+    this.round.bus.on('impact', ({ v }) => this._rumble(clamp(v / 9, 0.1, 1), 90));
     this.round.bus.on('thunder', () => (this.flash = 0.32));
     this.round.bus.on('finish', (res) => this._finish(res));
     // settle the suspension before anyone sees it
@@ -168,10 +168,17 @@ export class GameLoop {
     }
   }
 
+  /** The bot behind the menu shakes nobody's hands. */
+  _rumble(strength, ms) {
+    if (this.state === 'driving' || this.state === 'ended') this.input.rumble(strength, ms);
+  }
+
   /** The title screen: a careless bot drives behind the menu. */
   title(opts = {}) {
     this.state = 'title';
     this.input.driving = false;
+    this.ui.hushAll();
+    this.audio.hush();
     this._build({ seed: 4242 + this.save.runs * 13, direction: 'up', startS: 62, weather: 0, obstacles: { donkey: 2, pedestrian: 5 }, ...opts });
     this.round.passengers.faceFront();
     this.bot = new Autopilot(this.round, 0.93);
@@ -293,7 +300,7 @@ export class GameLoop {
     if (this.state === 'driving') {
       this.ui.help(this.round.needHelp, this.round.truck.up.y < 0.35, this.input.padActive);
       // some browsers only start sound from a key, a click or a tap, never from a controller
-      this.muteT = this.input.padActive && this.audio.ctx?.state === 'suspended' ? (this.muteT || 0) + dt : 0;
+      this.muteT = this.input.padActive && this.audio.ctx && this.audio.ctx.state !== 'running' ? (this.muteT || 0) + dt : 0;
       if (this.muteT > 1.5 && !this.askedSound) {
         this.askedSound = true;
         this.ui.toast('Click, tap or press a key once for sound', 5);

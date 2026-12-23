@@ -174,7 +174,7 @@ export class Round {
 
   /** Put the truck back on the road. Everyone aboard loses their footing a bit. */
   recover() {
-    if (this.finished) return;
+    if (this.finished || this.boarding?.active) return;
     const s = this._clearSpot(this.safeS - this.dir * 3);
     this._placeTruck(s);
     this.safeS = s;
@@ -281,6 +281,7 @@ export class Round {
     this.finished = true;
     this.passengers.over = true;
     // someone halfway over the tailgate at the gate has arrived
+    for (const p of this.passengers.list) p.chasing = p.state === STATE.RUNNING; // for the results card
     const isIn = (p) => [STATE.RIDING, STATE.SLIPPING, STATE.CLIMBING].includes(p.state);
     const aboard = this.passengers.list.filter(isIn).length;
     this.result = {

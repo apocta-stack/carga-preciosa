@@ -11,6 +11,27 @@ import { Input } from './Input.js';
 
 const $ = (id) => document.getElementById(id);
 
+/** Nobody touches the screen while playing with a controller, so ask it not to go dark. Not every browser can. */
+let lock = null;
+async function stayAwake(on) {
+  if (on === !!lock || !navigator.wakeLock || document.hidden) return;
+  if (!on) {
+    const old = lock;
+    lock = null;
+    old.release?.()?.catch(() => {});
+    return;
+  }
+  lock = {}; // asked for
+  try {
+    const got = await navigator.wakeLock.request('screen');
+    if (!lock) return got.release();
+    lock = got;
+    got.addEventListener('release', () => lock === got && (lock = null));
+  } catch {
+    // refused: do not ask again until the next drive
+  }
+}
+
 async function boot() {
   // signs on the truck and in town are drawn with these fonts, so wait for them
   await Promise.allSettled([document.fonts.load('400 40px Shrikhand', 'Cabañas'), document.fonts.load('700 40px "Barlow Condensed"', 'ñ'), document.fonts.load('800 40px "Barlow Condensed"')]);
@@ -50,13 +71,15 @@ async function boot() {
     game.persist();
   };
   const touching = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;
-  if (touching) input.bindTouch($('touch'));
+  input.bindTouch($('touch'));
   // whatever is in the player's hands decides which controls and hints are on the screen
   setInterval(() => {
-    document.body.classList.toggle('touching', touching && !input.padActive);
+    document.body.classList.toggle('touching', input.device === 'touch');
     document.body.classList.toggle('on-pad', input.padActive);
-    $('touch').hidden = game.state !== 'driving' || !touching || input.padActive;
+    $('touch').hidden = game.state !== 'driving' || input.device !== 'touch';
+    stayAwake(game.state === 'driving');
   }, 200);
+  if (touching) input.use('touch');
   document.body.classList.toggle('touching', touching);
 
   const params = new URLSearchParams(location.search);
