@@ -347,6 +347,7 @@ export class GameLoop {
     if (this.state === 'ended') {
       this.endT += dt;
       const E = CONFIG.ending;
+      if (this.endT > E.SLOW) this.slow = 1; // or the last words crawl behind their own voice
       // the last word stays until it has been read, not only until it has been said
       const talking = this.round.talk.queue.length > 0 || this.round.talk.busy > 0 || this.ui.bubbles.some((b) => b.sub);
       const due = this.endT > (this.round.result.win ? E.WIN : E.LOSE) && (!talking || this.endT > E.LONGEST);

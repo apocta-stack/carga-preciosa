@@ -304,6 +304,15 @@ for (const n of ['dirt', 'mud']) {
     wait(4);
     late += said.some((l) => chase.has(l)); // other small talk may fill the silence
   }
+  // told once is a joke, told twice in half a minute is a broken record
+  said.length = 0;
+  for (let i = 0; i < 6; i++) {
+    r.talk.quiet = r.talk.busy = r.talk.din = 0;
+    r.talk.start('downhill');
+    wait(7);
+  }
+  const bajada = said.filter((l) => SCRIPT.TALKS.downhill.some((t) => t[0][1] === l));
+  check('downhill jokes repeated in six fast stretches', bajada.length - new Set(bajada).size, 0, 0);
   check('children called unimportant, 40 falls', rude, 0, 0);
   check('"somebody is running after us" with nobody running, 40 times', late, 0, 0);
 }

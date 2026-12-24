@@ -662,7 +662,7 @@ export class Passengers {
         const what = this.over ? 'quit' : this.chase.run(p, dt);
         if (what === 'climb') p.state = STATE.CLIMBING;
         else if (what === 'quit') {
-          if (this.over) p.standPos.copy(p.run.pos).setY(p.run.pos.y + p.rig.dims.stand);
+          if (this.over) p.standPos.copy(p.run.pos).setY(this.chase.floor(p.run.pos.x, p.run.pos.z) + p.rig.dims.stand);
           p.state = STATE.STANDING;
           p.gaveUp = true;
           p.standT = 99;

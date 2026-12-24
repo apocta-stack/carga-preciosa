@@ -6,6 +6,9 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-24 Going down fast, the driver told the same joke twice within seconds (v1.5).
+- 2026-12-24 After losing everybody, the last words crawled in slow motion and the results came late, or cut them off (v1.5).
+- 2026-12-24 Somebody who gave up while climbing the side of a bridge stayed hanging in the air (v1.5).
 - 2026-12-24 Whoever fell off on a bridge sank through the planks and could never climb back in, and the run ended (v1.5).
 - 2026-12-24 "Stop, somebody is running!" was shouted when they were already back on the truck (v1.5).
 - 2026-12-24 "Nobody important!" was shouted about children (v1.5).

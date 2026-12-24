@@ -184,6 +184,30 @@ const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile:
     return { told, bad };
   });
   check('the last words stay up until they can be read', seen.told.length > 1 && seen.told.every((e) => e.read > e.life - 0.3), JSON.stringify(seen.told));
+  const lost = await page.evaluate(async () => {
+    const g = __GAME__.game;
+    const out = [];
+    for (const dir of ['up', 'down']) {
+      await drive(dir);
+      go(1);
+      g.round._finish(false);
+      g.round.talk.queue.length = 0;
+      g.round.talk.busy = 0;
+      g.round.talk.start('arrive', 1.4, 1, true);
+      let s = 0;
+      let left = 0;
+      let pace = 0;
+      go(12, () => {
+        if (g.endShown) return;
+        s += 1 / 60;
+        if (s < 2.5) pace = g.scale;
+        left = Math.max(0, ...g.ui.bubbles.filter((b) => b.sub).map((b) => b.life - b.t));
+      });
+      out.push({ card: +s.toFixed(1), cutShort: +left.toFixed(1), pace: +pace.toFixed(2) });
+    }
+    return out;
+  });
+  check('after losing everybody the last words are heard out', lost.every((e) => e.cutShort < 0.4 && e.pace > 0.95), JSON.stringify(lost));
   check('a fall after the finish changes nothing on the screen', !seen.bad, seen.bad);
 
   const parked = await page.evaluate(async () => {

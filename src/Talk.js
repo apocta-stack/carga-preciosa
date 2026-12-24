@@ -167,7 +167,7 @@ export class Talk {
     if (this.queue.length || !this.rng.chance(chance)) return;
     const all = TALKS[kind];
     const fresh = all.filter((t) => !this.used.has(words(t)));
-    let pool = this.rng.shuffle(fresh.length ? fresh : kind === 'calm' ? [] : all.slice());
+    let pool = this.rng.shuffle(fresh.length ? fresh : kind === 'calm' || rare ? [] : all.slice());
     if (kind === 'fall' && this.childT > 0) pool = pool.filter((t) => !t.some((l) => ABOUT_ADULTS.has(l[1])));
     // when it goes wrong, the nun has first refusal
     if (['crash', 'fast', 'tilt', 'air', 'mudhole', 'arrive'].includes(kind) && this.rng.chance(0.6)) pool.sort((a, b) => +b.some((l) => l[0] === 'nun') - +a.some((l) => l[0] === 'nun'));

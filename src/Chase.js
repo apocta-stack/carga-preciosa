@@ -81,7 +81,7 @@ export class Chase {
       return 'climb';
     }
     if (r.t > r.wind || d > C.GIVE_UP_DISTANCE) {
-      p.standPos.copy(r.pos);
+      p.standPos.set(r.pos.x, this.floor(r.pos.x, r.pos.z), r.pos.z); // never halfway up a bridge
       p.standPos.y += p.rig.dims.stand;
       p.standYaw = r.yaw;
       if (d < 40) this.say(p, 'quit');

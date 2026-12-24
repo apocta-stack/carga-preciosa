@@ -139,7 +139,7 @@ export const CONFIG = {
   },
 
   // after the finish line: the last words are said before the results card covers them (seconds)
-  ending: { WIN: 3.2, LOSE: 2.6, LONGEST: 9, SKIP: 1.8 }, // seconds in the square before the results; LONGEST = when somebody is still talking
+  ending: { WIN: 3.2, LOSE: 2.6, LONGEST: 9, SKIP: 1.8, SLOW: 1.2 }, // seconds in the square before the results; LONGEST = when somebody is still talking, SLOW = slow motion after losing everybody
 
   score: {
     BUS_SPEED: 5.4, // m/s: average speed of the bus you are racing (sets the third star)
