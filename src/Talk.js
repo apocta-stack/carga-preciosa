@@ -1,6 +1,6 @@
 import { SURF, CONFIG } from './config.js';
 import { STATE } from './Passengers.js';
-import { TALKS, SOLO, ROAD, clipId } from './script.js';
+import { TALKS, SOLO, ROAD, ABOUT_ADULTS, clipId } from './script.js';
 import { CLIPS } from './voices.js';
 
 /**
@@ -19,6 +19,10 @@ export const shown = (es, en, secs) => Math.max(CONFIG.talk.READ_BASE + (es.leng
 
 /** What went wrong just now is worth interrupting a silence for: these happen once or twice a drive. */
 const RARE = new Set(['moto', 'nunhit', 'donkeyhit', 'crash', 'air', 'tilt', 'recover', 'fast', 'downhill']);
+
+/** The same words are the same joke, wherever in the script they stand. */
+const words = (talk) => talk.map((l) => l[1]).join(' / ');
+const CHILD = new Set(['kid', 'kid2', 'mother']);
 
 export class Talk {
   constructor(round) {
@@ -50,6 +54,10 @@ export class Talk {
 
     const b = round.bus;
     b.on('fall', ({ p }) => {
+      if (CHILD.has(p.type)) {
+        this.childT = 6;
+        if (this.queue.some((l) => ABOUT_ADULTS.has(l.es))) this.queue.length = 0;
+      }
       // several people can leave at once, but only one of them gets the microphone
       if (this.yelpT > 0 || (this.din > 0.62 && this.rng.chance(0.6))) return b.emit('cry', { p, kind: 'fall', pos: p.body.position });
       this.yelpT = 1.1;
@@ -76,6 +84,7 @@ export class Talk {
     b.on('rockfall', () => this.start('rockfall', 0, 0.9));
     b.on('finish', (res) => res.arrived && this.start('arrive', 0.9, 1, true));
     this.yelpT = 0;
+    this.childT = 0; // seconds during which nobody calls whoever fell unimportant
   }
 
   /* ---------- single lines ---------- */
@@ -86,7 +95,7 @@ export class Talk {
     l = l.filter((x) => times(x) === least);
     return (this.lastLine[key] = this.rng.pick(l));
   }
-  /** Lines are remembered by their Spanish, whole conversations by themselves. */
+  /** Lines and whole conversations are remembered by their Spanish. */
   count(said) {
     this.heard.set(said, (this.heard.get(said) || 0) + 1);
   }
@@ -157,17 +166,19 @@ export class Talk {
     if (!always && (!r.started || r.finished || (this.quiet > 0 && !rare))) return;
     if (this.queue.length || !this.rng.chance(chance)) return;
     const all = TALKS[kind];
-    const fresh = all.filter((t) => !this.used.has(t));
+    const fresh = all.filter((t) => !this.used.has(words(t)));
     let pool = this.rng.shuffle(fresh.length ? fresh : kind === 'calm' ? [] : all.slice());
+    if (kind === 'fall' && this.childT > 0) pool = pool.filter((t) => !t.some((l) => ABOUT_ADULTS.has(l[1])));
     // when it goes wrong, the nun has first refusal
     if (['crash', 'fast', 'tilt', 'air', 'mudhole', 'arrive'].includes(kind) && this.rng.chance(0.6)) pool.sort((a, b) => +b.some((l) => l[0] === 'nun') - +a.some((l) => l[0] === 'nun'));
-    pool.sort((a, b) => (this.heard.get(a) || 0) - (this.heard.get(b) || 0));
+    pool.sort((a, b) => (this.heard.get(words(a)) || 0) - (this.heard.get(words(b)) || 0));
     for (const talk of pool) {
       const lines = this.cast(talk);
       if (!lines) continue;
-      this.used.add(talk);
-      this.count(talk);
+      this.used.add(words(talk));
+      if (talk.length > 1) this.count(words(talk)); // a single line is counted when it is said
       this.queue = lines;
+      this.about = kind;
       this.gap = delay;
       this.quiet = 99; // set properly when the last line has been said
       return;
@@ -181,6 +192,7 @@ export class Talk {
     this.din += ((this.busy > 0 ? 1 : 0) - this.din) * (dt / 14);
     this.quiet -= dt;
     this.yelpT -= dt;
+    this.childT -= dt;
     for (const w of this.wait) {
       w.t -= dt;
       w.left -= dt;
@@ -191,9 +203,12 @@ export class Talk {
     }
     if (this.wait.length) this.wait = this.wait.filter((w) => w.left > 0);
 
+    // nobody left to run: the shout after them has missed its moment
+    if (this.queue.length && this.about === 'chase' && !r.passengers.running.length) this.queue.length = 0;
     if (this.queue.length) {
       this.gap -= dt;
       if (this.gap <= 0 && this.busy <= 0) {
+        this.about = ''; // once it has begun, it is told to the end
         const l = this.queue.shift();
         // whoever has left the truck has also left the conversation
         if (l.p && !RIDING(l.p)) this.queue.length = 0;

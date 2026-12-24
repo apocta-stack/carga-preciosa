@@ -6,6 +6,10 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-24 Whoever fell off on a bridge sank through the planks and could never climb back in, and the run ended (v1.5).
+- 2026-12-24 "Stop, somebody is running!" was shouted when they were already back on the truck (v1.5).
+- 2026-12-24 "Nobody important!" was shouted about children (v1.5).
+- 2026-12-24 The driver told the same joke twice in one drive, once on the road and once in the square (v1.5).
 - 2026-12-23 The last joke in the square disappeared before it could be read, and the results came up over it (v1.5).
 - 2026-12-23 Somebody fell out in the square after the win, and the screen said there were not enough people (v1.5).
 - 2026-12-23 "Slow down and let them climb back in" was still shown to a truck that had stopped by the time it appeared (v1.5).

@@ -29,6 +29,11 @@ export class Chase {
     return out.set(out.x + b.position.x, out.y + b.position.y, out.z + b.position.z);
   }
 
+  /** What a runner makes for: the planks of a bridge, not the river under them. */
+  floor(x, z) {
+    return this.P.deckAt(x, z) ?? this.P.groundAt(x, z);
+  }
+
   begin(p) {
     const C = CONFIG.chase;
     const type = CONFIG.chase.SPEED[p.type] ?? 5.2;
@@ -47,18 +52,19 @@ export class Chase {
     const d = Math.hypot(dx, dz);
     r.d = d;
     r.t += dt;
-    const h0 = this.P.groundAt(r.pos.x, r.pos.z);
+    const h0 = this.floor(r.pos.x, r.pos.z);
     const ux = dx / (d || 1);
     const uz = dz / (d || 1);
-    const grade = this.P.groundAt(r.pos.x + ux * 0.6, r.pos.z + uz * 0.6) - h0;
+    const grade = this.floor(r.pos.x + ux * 0.6, r.pos.z + uz * 0.6) - h0;
     // the further behind, the harder they try
     const want = d < 0.7 ? truck.absSpeed : r.speed * (d > 16 ? 1.35 : 1) * clamp(1.05 - Math.max(0, grade) * 0.8, 0.45, 1.05);
     r.v = damp(r.v, want, 5, dt);
-    const go = Math.min(d, r.v * dt);
+    // out of the river first, hand over hand up the side of the bridge; then along it
+    const go = h0 - r.pos.y > 0.8 ? 0 : Math.min(d, r.v * dt);
     r.pos.x += ux * go;
     r.pos.z += uz * go;
     if (d > 1.4) this.P._hopAside(r.pos, dt);
-    r.pos.y = damp(r.pos.y, this.P.groundAt(r.pos.x, r.pos.z), 22, dt);
+    r.pos.y = Math.min(damp(r.pos.y, this.floor(r.pos.x, r.pos.z), 22, dt), r.pos.y + C.SCRAMBLE * dt);
     if (d > 0.4) r.yaw += angDiff(Math.atan2(dx, dz), r.yaw) * (1 - Math.exp(-10 * dt));
     r.step += r.v * dt * 2.6;
     r.shout -= dt;

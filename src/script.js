@@ -60,20 +60,20 @@ export const SOLO = {
     back: [['Y sigue dormido.', "And he's still asleep.", 'amazed, whispering'], ['Ni se despertó.', "He didn't even wake up.", 'proud, out of breath']],
     quit: [['Caminando se duerme mejor.', 'He sleeps better when I walk.', 'tired']],
     grumble: [['¡Mejor maneja el bebé!', 'The baby drives better!', 'shouting, furious'], ['¡Oiga! ¡Que hay niños!', 'Hey! There are children!', 'shouting']],
-    wobble: [['¡Ten cuidado!', 'Be careful!', 'shouting, alarmed'], ['¡Que se despierta!', "You'll wake him!", 'loud whisper']],
+    wobble: [['¡Oiga! ¡Que hay niños!', 'Hey! There are children!', 'shouting'], ['¡Que se despierta!', "You'll wake him!", 'loud whisper']],
   },
   kid: {
     yelp: [['¡Mamiii!', 'Mommyyy!', 'screaming'], ['¡Yuujuuu!', 'Woohooo!', 'delighted, shouting'], ['¡Estoy volando!', "I'm flying!", 'delighted, shouting']],
-    shout: [['¡Espéreme, espéreme!', 'Wait for me, wait for me!', 'shouting, out of breath']],
-    back: [['¡Otra vez!', 'Again!', 'delighted, out of breath']],
+    shout: [['¡Espéreme, espéreme!', 'Wait for me, wait for me!', 'shouting, out of breath'], ['¡Yo primero!', 'Me first!', 'excited, shouting']],
+    back: [['¡Otra vez!', 'Again!', 'delighted, out of breath'], ['¿Ya llegamos?', 'Are we there yet?', 'whining']],
     quit: [['Tengo hambre.', "I'm hungry.", 'sulky']],
-    grumble: [['¡Más rápido la próxima!', 'Faster next time!', 'delighted, shouting']],
+    grumble: [['¡Más rápido la próxima!', 'Faster next time!', 'delighted, shouting'], ['¡Otra vez, otra vez!', 'Again, again!', 'delighted']],
     wobble: [['¡Uyuyuy!', 'Uh-oh!', 'giggling'], ['¡Wiii!', 'Wheee!', 'delighted']],
   },
   kid2: {
     yelp: [['¡Ayyy, mami!', 'Aaah, mommy!', 'screaming'], ['¡Soy un pájaro!', "I'm a bird!", 'delighted, shouting']],
-    shout: [['¡No me dejen!', "Don't leave me!", 'shouting, out of breath']],
-    back: [['¡Les gané!', 'I beat you all!', 'proud, out of breath']],
+    shout: [['¡No me dejen!', "Don't leave me!", 'shouting, out of breath'], ['¿Cuánto falta?', 'How far is it?', 'desperate']],
+    back: [['¡Les gané!', 'I beat you all!', 'proud, out of breath'], ['Quiero ir al baño.', 'I need the toilet.', 'whining']],
     quit: [['Mejor me subo a un árbol.', "I'd rather climb a tree.", 'sulky']],
     grumble: [['¡Lo voy a acusar!', "I'm telling on you!", 'shouting']],
     wobble: [['¡Ay, ay!', 'Eek!', 'frightened'], ['¡Me caigo, me caigo!', "I'm falling, I'm falling!", 'giggling']],
@@ -152,7 +152,10 @@ export const TALKS = {
     [['kid', '¡Yo también quiero!', 'My turn!', 'excited']],
     [['driver', '¡Eso no era parada!', "That wasn't a stop!", 'shouting']],
   ],
-  empty: [[['driver', '¿Hola? ¿Hay alguien?', 'Hello? Anybody there?', 'worried, shouting']]],
+  empty: [
+    [['driver', '¿Hola? ¿Hay alguien?', 'Hello? Anybody there?', 'worried, shouting']],
+    [['driver', '¿Todos bien allá atrás?', 'Everybody all right back there?', 'shouting, cheerful']],
+  ],
   back: [
     [['driver', '¡Eso cuenta como otro pasaje!', 'That counts as another fare!', 'shouting, cheerful']],
   ],
@@ -259,6 +262,9 @@ export const TALKS = {
   ],
 };
 
+/** Fine to shout about a grown-up who fell off, and not about a child. */
+export const ABOUT_ADULTS = new Set(['¡Nadie importante!', 'Uno que me debía pisto.']);
+
 /* ---------- before leaving: people climb on while the driver yells ---------- */
 export const BOARDING = {
   call: ['driver', '¡Vamos! ¡Ya nos tenemos que ir!', "Let's go! We have to go now!", 'shouting, impatient, cheerful'],
@@ -272,6 +278,13 @@ export const BOARDING = {
   woman: ['woman', '¡No se sienten en los tomates!', "Don't sit on the tomatoes!", 'shouting'],
   kid: ['kid', '¡Yo primero!', 'Me first!', 'excited, shouting'],
   nun: ['nun', '¿Este camión tiene seguro?', 'Is this truck insured?', 'suspicious'],
+  // for the second and third time somebody climbs on in one evening
+  again: {
+    nun: [
+      ['nun', 'Recé por este camión. No funcionó.', "I prayed for this truck. It didn't work.", 'deadpan'],
+      ['nun', 'San Cristóbal se bajó hace rato.', 'Saint Christopher got off a while ago.', 'dry, sarcastic'],
+    ],
+  },
   man: ['man', '¡Hágame un campito!', 'Make a little room!', 'cheerful'],
   go: ['driver', '¡Listos! ¡Agárrense bien!', 'Ready! Hold on tight!', 'shouting, cheerful'],
 };
@@ -328,7 +341,7 @@ export function allLines() {
     seen.add(id);
     (out[who] ||= []).push({ id, es, en, how });
   };
-  for (const who in BOARDING) for (const l of who === 'hurry' ? BOARDING.hurry : [BOARDING[who]]) add(l[0], l.slice(1));
+  for (const who in BOARDING) if (who !== 'again') for (const l of who === 'hurry' ? BOARDING.hurry : [BOARDING[who]]) add(l[0], l.slice(1));
   for (const kind in TALKS) for (const talk of TALKS[kind]) for (const [who, ...l] of talk) for (const w of who.split('|')) add(w, l);
   for (const set of [SOLO, ROAD]) for (const who in set) for (const k in set[who]) for (const l of set[who][k]) add(who, l);
   return out;

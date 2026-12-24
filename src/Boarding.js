@@ -36,7 +36,9 @@ export class Boarding {
     const head = (p) => () => (p.state === STATE.RIDING ? p.body.position : p.rig.parts.head.position);
     this.cues = [say(round.talk.pick('hurry', [BOARDING.call, ...BOARDING.hurry], 1), 0.35, cab)];
     this.people.forEach((p, i) => {
-      const l = BOARDING[p.type];
+      // the second time in one evening somebody climbs on, they have something else to say
+      const times = (x) => round.talk.heard.get(x[1]) || 0;
+      const l = [BOARDING[p.type], ...(BOARDING.again[p.type] || [])].sort((x, y) => times(x) - times(y))[0];
       if (l && (i < 2 || p.type === 'nun')) this.cues.push(say(l, p.run.start + 0.9, head(p), p));
     });
     this.go = say(BOARDING.go, 0, cab);

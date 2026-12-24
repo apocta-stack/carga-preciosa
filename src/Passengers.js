@@ -189,6 +189,11 @@ export class Passengers {
     this.list = [];
     this.debris = [];
     this.groundAt = (x, z) => road.heightAt(x, z);
+    /** The planks overhead or underfoot, where there is a bridge. */
+    this.deckAt = (x, z) => {
+      const at = road.project(x, z);
+      return road.bridgeAt(at.s) && Math.abs(at.lat) < CONFIG.bridge.HALF_WIDTH + 0.6 ? road.pointAt(at.s).y : null;
+    };
     const cols = [-0.54, 0, 0.54];
     const rows = Math.ceil(n / 3);
     for (let i = 0; i < n; i++) {
@@ -678,7 +683,8 @@ export class Passengers {
 
   _getUp(p) {
     const q = p.rag.bodies.torso.position;
-    const y = this.groundAt(q.x, q.z);
+    const deck = this.deckAt(q.x, q.z);
+    const y = deck !== null && q.y > deck - 0.6 ? deck : this.groundAt(q.x, q.z); // on the planks, or in the river under them
     p.standPos = new THREE.Vector3(q.x, y + p.rig.dims.stand, q.z);
     const tp = this.truck.body.position;
     p.standYaw = Math.atan2(tp.x - q.x, tp.z - q.z);

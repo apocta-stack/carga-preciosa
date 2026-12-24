@@ -130,6 +130,7 @@ export const CONFIG = {
     STAMINA_MIN: 17, // seconds of running before they give up
     STAMINA_MAX: 25,
     GIVE_UP_DISTANCE: 85,
+    SCRAMBLE: 6, // m/s: how fast they come up the side of a bridge from the river
     REACH: 1.7, // metres from the tailgate
     BOARD_SPEED: 4.6, // m/s: slower than this and they can jump in
     CLIMB_TIME: 0.6,

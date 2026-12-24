@@ -220,5 +220,92 @@ for (const n of ['dirt', 'mud']) {
   check('of those, held against the driver', out.filter((p) => p.falls > (p.pardon || 0)).length, 0, 1);
   check('time in the air while lying on the roof', flew, 0, 0.45, ' s');
 }
+
+// 9. whoever falls off a bridge climbs back up and gets in, from the planks and from the river
+{
+  const HOLD = { steer: 0, throttle: 0, handbrake: true };
+  let bridges = 0;
+  let thrown = 0;
+  let back = 0;
+  let sank = 0;
+  let jerk = 0;
+  for (let i = 0; i < 6; i++) {
+    const at = { seed: 29200 + i * 41, direction: i % 2 ? 'down' : 'up', obstacles: {}, weather: 0 };
+    for (const b of new Round(at).road.bridges) {
+      const r = new Round(at);
+      const c = r.road.pointAt(b.s + r.dir * 2, 0);
+      r.truck.place(c.x, c.y + 0.85, c.z, c.heading + (r.dir > 0 ? Math.PI : 0), 0);
+      r.safeS = r.s = b.s + r.dir * 2;
+      const P = r.passengers;
+      P.reseat();
+      r.started = true;
+      if (r.boarding) r.boarding.active = false;
+      for (let k = 0; k < 240; k++) r.step(dt, HOLD);
+      const out = P.list.filter((p) => p.state === 'riding').slice(0, 4);
+      // one off each side, two over the tailgate onto the planks
+      out.forEach((p, j) => {
+        const v = p.body.velocity.clone();
+        const [way, k] = [[r.truck.right, 3], [r.truck.right, -3], [r.truck.fwd, -2.5], [r.truck.fwd, -3.5]][j];
+        v.x += way.x * k;
+        v.z += way.z * k;
+        v.y += 2.5;
+        P._fall(p, v);
+      });
+      const was = new Map();
+      for (let k = 0; k < 25 * 120; k++) {
+        r.step(dt, HOLD);
+        for (const p of out) {
+          if (p.state === 'getup' && !p.seen) {
+            p.seen = true;
+            const q = p.rag.bodies.torso.position;
+            const e = r.road.project(q.x, q.z);
+            const deck = r.road.pointAt(e.s).y;
+            if (r.road.bridgeAt(e.s) && Math.abs(e.lat) < 1.6 && q.y > deck && p.standPos.y < deck) sank++;
+          }
+          if (p.state === 'running') {
+            if (was.has(p)) jerk = Math.max(jerk, Math.abs(p.run.pos.y - was.get(p)) / dt);
+            was.set(p, p.run.pos.y);
+          } else was.delete(p);
+        }
+      }
+      bridges++;
+      thrown += out.length;
+      back += out.filter((p) => p.state === 'riding').length;
+    }
+  }
+  check(`thrown off on ${bridges} bridges, ${thrown} people: climbed back in`, back, thrown, thrown);
+  check('people who sank through the planks while getting up', sank, 0, 0);
+  check('fastest anybody came up out of the river', jerk, 1, CONFIG.chase.SCRAMBLE + 0.1, ' m/s');
+}
+
+// 10. what is shouted fits what happened
+{
+  const r = new Round({ seed: 5, direction: 'up', weather: 0, obstacles: {}, nun: false });
+  r.started = true;
+  r.talk.left = true;
+  const chase = new Set(SCRIPT.TALKS.chase.flat().map((l) => l[1]));
+  const said = [];
+  r.bus.on('say', ({ es }) => said.push(es));
+  let rude = 0;
+  let late = 0;
+  const wait = (secs) => { for (let i = 0; i < secs * 120; i++) r.talk.step(dt); };
+  const kid = { type: 'kid', state: 'ragdoll', body: r.truck.body, rig: r.passengers.list[0].rig };
+  for (let i = 0; i < 40; i++) {
+    said.length = 0;
+    r.talk.quiet = r.talk.busy = r.talk.din = 0;
+    r.talk.next = 99;
+    r.bus.emit('fall', { p: kid });
+    wait(9);
+    rude += said.some((l) => l === '¡Nadie importante!' || l === 'Uno que me debía pisto.');
+    // a chase that is over before the driver has drawn breath
+    said.length = 0;
+    r.talk.quiet = r.talk.busy = r.talk.din = 0;
+    r.bus.emit('chase', {});
+    wait(4);
+    late += said.some((l) => chase.has(l)); // other small talk may fill the silence
+  }
+  check('children called unimportant, 40 falls', rude, 0, 0);
+  check('"somebody is running after us" with nobody running, 40 times', late, 0, 0);
+}
 console.log(bad ? `\n${bad} physics checks FAILED` : '\nAll physics checks passed');
 process.exit(bad ? 1 : 0);
