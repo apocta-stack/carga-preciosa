@@ -6,6 +6,7 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 Rolling the truck and picking everybody up again paid more applause than driving well (v1.6).
 - 2026-12-28 "My roads" did nothing after the first drive until the page was reloaded (v1.6).
 - 2026-12-28 After a crash, or a fall from a bridge, the picture said "Bend at 28 km/h" (v1.6).
 - 2026-12-28 "Lovely bend!" while the truck was leaving the road (v1.6).

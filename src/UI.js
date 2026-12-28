@@ -279,7 +279,7 @@ export class UI {
       m.className = 'on';
       this.moveT = 1.7;
       claps.hidden = false;
-      claps.textContent = `Applause ${total.toLocaleString('en')}${chain > 1 ? `  ×${chain}` : ''}`;
+      claps.textContent = `Applause ${total.toLocaleString('en')}${round.style.chain > 1 ? `  ×${round.style.chain}` : ''}`;
     });
     bus.on('chainbreak', () => (claps.textContent = `Applause ${round.style.points.toLocaleString('en')}`));
     bus.on('wobble', () => {

@@ -169,7 +169,7 @@ export class GameLoop {
     this.camera.updateProjectionMatrix();
     const R = CONFIG.controls.REPLAY;
     const tv = this.input.padActive && w >= 1500 && h >= 800; // a controller and a big screen: seen from a sofa
-    const pw = Math.round(clamp(w * R.WIDTH, R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.MIN, h * 0.42) : h < 700 ? h * 0.3 : tv ? R.TV : R.MAX));
+    const pw = Math.round(clamp(w * R.WIDTH, R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.MIN, h * 0.42) : h < 700 ? h * 0.265 : tv ? R.TV : R.MAX));
     const font = clamp(pw * 0.07, 15, tv ? 31 : 22);
     this.pipCap = Math.round(font * 3.45 + 5); // the white strip under the picture: what happened, and why
     this.pip.style.setProperty('--cap', this.pipCap + 'px');

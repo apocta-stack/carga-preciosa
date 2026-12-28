@@ -103,11 +103,12 @@ export class Style {
   award(kind) {
     const S = CONFIG.style;
     if (this.r.finished || this.t < (this.quietT || 0)) return;
-    this.chain = Math.min(S.CHAIN, this.chain + 1);
+    // a pick-up is kind, not clever: it never builds the chain, or losing everybody would pay best
+    if (kind !== 'scoop') this.chain = Math.min(S.CHAIN, this.chain + 1);
     this.best = Math.max(this.best, this.chain);
-    const n = S[kind.toUpperCase()] * this.chain;
+    const n = S[kind.toUpperCase()] * (kind === 'scoop' ? 1 : this.chain);
     this.points += n;
-    this.r.bus.emit('style', { kind, n, chain: this.chain, total: this.points });
+    this.r.bus.emit('style', { kind, n, chain: kind === 'scoop' ? 1 : this.chain, total: this.points });
   }
 
   step(dt) {

@@ -23,7 +23,8 @@ Open the address it prints (normally http://localhost:5188).
 | Steer | A / D or left / right | left stick | turn the wheel |
 | Handbrake | Space | A / Cross | pull the lever |
 | Horn (clears people and donkeys) | H | B / Circle | middle of the wheel |
-| Get rescued (when stuck or stopped; costs balance) | R | Y / Triangle | yellow Rescue board |
+| Get rescued (when stuck or stopped; costs 5 seconds) | R | Y / Triangle | yellow Rescue board |
+| Start this road over | T | in Pause | in Pause |
 | Pause | Esc or P | Start / Options | Pause |
 | Mute | M | sliders in Pause | sliders in Pause |
 
@@ -39,7 +40,7 @@ Open the address it prints (normally http://localhost:5188).
 - The first drive on a road asks for 4 or 5 people. Winning asks for more next time (up to everybody but one); losing asks for fewer.
 - Uphill is the way to learn. Downhill is the hard way.
 - Three stars: enough arrived, everybody arrived, beat the bus (the small bus on the route bar).
-- Best "passengers delivered" is saved in the browser, per direction.
+- Every road has a number and a name. The browser remembers your best on each: people, time, stars and the rivals you beat.
 - Each drive picks a few surprises, never all of them: a donkey, hens, an iguana, a farmer with cows, a cart, a praying nun, a banana truck. The nun is sometimes a passenger instead.
 
 ## Tuning (`src/config.js`)
