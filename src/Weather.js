@@ -13,6 +13,7 @@ export class Weather {
     this.wetness = fixed ?? 0;
     this.flash = 0;
     this.next = this.rng.range(W.FIRST_RAIN_MIN, W.FIRST_RAIN_MAX);
+    if (new Rng(seed + 77).chance(W.DRY)) this.next = Infinity; // some days stay fine
     this.thunder = 4;
     this.t = 0;
   }

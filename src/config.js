@@ -76,6 +76,7 @@ export const CONFIG = {
   weather: {
     RAIN_GRIP_LOSS: 0.28, // grip lost at full wetness
     RAIN_MUD_DRAG: 0.25,
+    DRY: 0.3, // share of roads where it does not rain at all
     FIRST_RAIN_MIN: 14,
     FIRST_RAIN_MAX: 40,
     SPIKE_CHANCE: 0.55,
@@ -214,6 +215,8 @@ export const CONFIG = {
   // the horn: who hears it, and what it is good for
   /** Others on the road make room at walking pace; they never shove the truck. */
   obstacles: {
+    SCARY: 3, // m/s: slower than this, people on foot do not shout at the truck
+    PRAY: 24, // seconds between two prayers of the nun on the road
     PULL_OVER: 1.1, // m/s sideways
     BACK_UP: 2.4, // m/s: the banana truck, honked at nose to nose
     BACK_TIME: 3.5, // seconds

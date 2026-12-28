@@ -316,6 +316,7 @@ export class Obstacles {
     it.lat += step;
   }
   _shout(it, kind, opts = {}) {
+    if (kind === 'dodge' && !opts.force && !(this.honk > 0) && this.truck.absSpeed < CONFIG.obstacles.SCARY) return; // nobody tells a crawling truck to slow down
     this.bus.emit('road', { who: it.who, kind, pos: it.head, ...opts });
   }
 
@@ -1038,7 +1039,7 @@ export class Obstacles {
       this._meet(it, ahead, 'nun', 30, 0.35);
       it.pray -= dt;
       if (it.pray < 0 && ahead < 32 && ahead > 6 && it.mode === 'walk') {
-        it.pray = 9;
+        it.pray = CONFIG.obstacles.PRAY;
         this._shout(it, 'pray', { patience: 3 });
       }
     }
