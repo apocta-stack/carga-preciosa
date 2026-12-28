@@ -166,8 +166,9 @@ export class Effects {
           const sp = t.absSpeed;
           const s = w.surface;
           const muddy = s === SURF.mud || s === SURF.mudhole;
-          if (muddy && (sp > 1.5 || w.slip > 0.2) && Math.random() < 0.16 + w.slip * 0.6) {
-            const back = 1 + w.slip * 4;
+          const digging = sp < 2.5 && w.slip > 0.35 && s !== SURF.plank && s !== SURF.wetrock; // wheels turning on the spot throw earth, wet or dry
+          if ((muddy || digging) && (sp > 1.5 || w.slip > 0.2) && Math.random() < 0.16 + w.slip * 0.6) {
+            const back = (1 + w.slip * 4) * (digging && t.throttle < 0 ? -1 : 1);
             this.spawn(c.x, c.y + 0.12, c.z, bv.x * 0.25 - t.fwd.x * back + (Math.random() - 0.5) * 2.2, 1.6 + Math.random() * 2 + w.slip * 2.4, bv.z * 0.25 - t.fwd.z * back + (Math.random() - 0.5) * 2.2, 0.1 + Math.random() * 0.13, 0, 0.8, Math.random() < 0.5 ? '#4b2c17' : '#6d4527', { g: 9.8, drag: 0.3, floor: c.y });
           } else if (!muddy && s !== SURF.plank && s !== SURF.wetrock && sp > 2.5 && Math.random() < (0.045 * sp * 0.5 + w.slip * 0.5) * (1 - wet)) {
             this.spawn(c.x, c.y + 0.1, c.z, bv.x * 0.12 + (Math.random() - 0.5), 0.5 + Math.random() * 0.6, bv.z * 0.12 + (Math.random() - 0.5), 0.16 + Math.random() * 0.2, 0.75, sp > 8 ? 1.25 : 0.8, s === SURF.grass ? '#d8e08a' : s === SURF.rock ? '#ffe2b4' : '#ffd79c', { g: -0.4, drag: 2 });

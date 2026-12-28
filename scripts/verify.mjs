@@ -27,7 +27,8 @@ const open = async (url) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.errs = [];
   page.on('pageerror', (e) => page.errs.push(e.message));
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && page.errs.push(m.text().slice(0, 160)));
+  // "GPU stall due to ReadPixels" is the browser talking about our own screenshots
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall due to ReadPixels/.test(m.text()) && page.errs.push(m.text().slice(0, 160)));
   await page.goto(url);
   return page;
 };
