@@ -21,6 +21,7 @@ const WHAT = {
   bananas: 'Hit the banana truck',
   bus: 'Hit the bus',
   gate: 'Hit the town gate',
+  fence: 'Went through a fence',
 };
 const HALF = { x: 0.98, z: 2.6 };
 const SIZE = { donkey: 0.55, cow: 0.6, moto: 0.45, cart: 1, bananas: 1.25, boulder: 0.6, log: 0.3, nun: 0.3, pedestrian: 0.3, cowman: 0.3 };
@@ -48,6 +49,7 @@ export class Style {
     this.pending = [];
     const { bus } = round;
     bus.on('impact', (e) => e.dv > 0.8 && (this.hit = { t: this.t, dv: e.dv, what: round.obstacles.items.find((o) => o.body === e.body && WHAT[o.kind])?.kind || e.body?.matter || (e.group === GROUP.GROUND ? 'bank' : e.group === GROUP.BRIDGE ? 'rail' : '') }));
+    bus.on('fence', ({ v, leaf }) => !leaf && v > 3 && this.t - this.hit.t > 0.6 && (this.hit = { t: this.t, dv: 1, what: 'fence' }));
     bus.on('land', ({ air }) => {
       if (air < 0.2) return;
       this.landed = { t: this.t };

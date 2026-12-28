@@ -208,6 +208,18 @@ export class Round {
     }
   }
 
+  /** Is a tree or a post touching the truck in the way it wants to go, or along its side? */
+  _heldBy(throttle) {
+    const { truck } = this;
+    const b = truck.body;
+    return this.world.contacts.some((c) => {
+      const o = c.bi === b ? c.bj : c.bj === b ? c.bi : null;
+      if (!o || o.material !== this.materials.rooted) return false;
+      const at = c.bi === b ? c.ri : c.rj;
+      return (at.x * truck.fwd.x + at.y * truck.fwd.y + at.z * truck.fwd.z) * Math.sign(throttle) > -1.2;
+    });
+  }
+
   /** A trunk that ended up under the truck, not in front of it, must not hold it for ever. */
   _unwedge() {
     const { truck } = this;
@@ -365,14 +377,19 @@ export class Round {
     const deck = road.bridgeAt(p.s, 1);
     this.hung = truck.up.y < 0.75 || (!!deck && (truck.grounded < 2 || b.position.y < road.pointAt(p.s).y - 0.6));
     // (sliding slowly down a bank on its side or its nose is no driving either; crawling along it on its wheels is)
-    this.offT = (!onRoad || this.hung) && truck.absSpeed < (this.hung && truck.grounded < 3 ? 3 : 1.2) ? Math.min(this.offT + dt, 1.6) : this.hung ? Math.max(0, this.offT - dt) : 0;
+    const slow = truck.absSpeed < (this.hung && truck.grounded < 3 ? 3 : 1.2);
+    if (!this.hung && this.passengers.coming) this.offT = 0; // parked beside the road for somebody who is running: not stuck
+    else if ((!onRoad || this.hung) && slow) this.offT = Math.min(this.offT + dt * (this.hung || Math.abs(input.throttle) > 0.1 ? 1 : CONFIG.controls.PARKED), 1.6);
+    else this.offT = this.hung ? Math.max(0, this.offT - dt) : 0;
     this.stuckT = Math.abs(input.throttle) > 0.4 && truck.absSpeed < 0.5 ? this.stuckT + dt : 0;
     // shuffling back and forth without getting anywhere counts as stuck too
     const sg = this.struggle;
     if (Math.hypot(b.position.x - sg.x, b.position.z - sg.z) > 4.5) Object.assign(sg, { t: 0, tried: 0, x: b.position.x, z: b.position.z });
     else if (Math.abs(input.throttle) > 0.4) {
       sg.t += dt;
-      if (truck.absSpeed < 0.6) sg.tried |= input.throttle > 0 ? 1 : 2;
+      // only a trunk that really holds that end counts
+      const way = input.throttle > 0 ? 1 : 2;
+      if (truck.absSpeed < 0.6 && !(sg.tried & way) && this._heldBy(input.throttle)) sg.tried |= way;
     }
     const need = this.flipT > 0.8 || (truck.absSpeed < CONFIG.obstacles.SCARY + 1 && (this.offT > 1.2 || this.stuckT > 2.5 || sg.t > 7));
     if (need !== this.needHelp) {

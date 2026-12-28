@@ -325,6 +325,7 @@ export const CONFIG = {
     BUBBLES: [1, 2, 3], // most speech bubbles at once: low screens, other touch screens, computers
     REPLAY: { SMALL: 128, WORDY: 175, WIDTH: 0.23, MIN: 150, MAX: 340, TV: 460, ASIDE: 0.62 }, // the picture of whoever fell: share of the screen width, then limits in pixels; ASIDE = its share when it makes way for a bend
     TAIL: 110, // pixels: a speech bubble further than this from its speaker says who is talking
+    PARKED: 0.3, // how fast "Stuck?" comes up when nobody touches the gas
     RESCUE_AGAIN: 2, // seconds before the next push out: nervous thumbs tap twice
     PLOUGH: { STEER: 0.75, FOR: 0.8 }, // share of full lock and seconds before the game says why it does not turn
     TELL_LOST: 35, // m: put back further than this, the game says why

@@ -526,7 +526,7 @@ export class GameLoop {
           this.round.recover();
         } else {
           this.ui.toastT = 0;
-          this.ui.toast('Stop first, then get pushed out', 1.6, true, () => this.round.truck.absSpeed > 1);
+          this.ui.toast('Stop first, then get pushed out', 1.6, true);
         }
       }
       else if (a === 'pause') this.pause();

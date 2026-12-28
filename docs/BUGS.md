@@ -6,6 +6,10 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 Backing off a tree with open grass ahead, its trunk passed through the truck (v1.6).
+- 2026-12-28 "Stuck? R" while parked for somebody who was running (v1.6).
+- 2026-12-28 R at 11 km/h seemed to do nothing: the message left as soon as the truck stood (v1.6).
+- 2026-12-28 "Braked too hard" after going through a fence (v1.6).
 - 2026-12-28 Boxed in between two trees on a steep bank, neither gas nor reverse nor steering got the truck out for 25 seconds (v1.6).
 - 2026-12-28 A trunk along the side of the truck held it like glue, forward and in reverse (v1.6).
 - 2026-12-28 "Stuck? R" stayed on the screen while the truck crawled along a bank at 7 to 13 km/h (v1.6).
