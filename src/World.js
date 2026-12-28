@@ -371,7 +371,7 @@ export class World {
       m.cyl('#8a6a48', 0.06, 0.07, 2.3, 0, 0.9, 0, 0, 0, 0, 6);
       m.rbox(color, 2.3, 0.44 * lines.length + 0.2, 0.07, 0.03, 0, 1.95, 0.06);
       g.add(m.mesh(sceneryPaint));
-      lines.forEach((t, k) => g.add(signPlane(t, 2.15, 0.42, ink, null, 0, 1.95 + ((lines.length - 1) / 2 - k) * 0.43, 0.102)));
+      lines.forEach((t, k) => g.add(signPlane(t, 2.15, 0.42, ink, null, 0, 1.95 + ((lines.length - 1) / 2 - k) * 0.43, 0.102, 0, 'Barlow Condensed', 700, true)));
       g.position.set(p.x, r.heightAt(p.x, p.z), p.z);
       g.rotation.y = p.heading + (dir > 0 ? Math.PI : 0) + side * dir * 0.18;
       g.rotation.z = 0.05;

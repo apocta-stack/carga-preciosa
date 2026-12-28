@@ -22,6 +22,7 @@ const rel = new CANNON.Vec3();
 
 // what scrapes the mountain first: nose, tail and belly (x, y, z, radius); the belly is high enough to back off the edge of the road
 const SCRAPE = [-1, 1].flatMap((sx) => [[sx * 0.72, 0.02, -2.38, 0.24], [sx * 0.74, 0.02, 2.3, 0.24], [sx * 0.76, 0.14, -0.1, 0.22]]);
+const NOSE = new CANNON.Vec3(0, -0.2, -2.55);
 
 export class Truck {
   constructor({ world, road, bus, materials, env }) {
@@ -368,6 +369,29 @@ export class Truck {
       for (let i = 1; i < counts.length; i++) if (counts[i] > counts[bi]) bi = i;
       if (counts[SURF.mudhole]) bi = SURF.mudhole;
       this.surface = bi;
+    }
+    // in the air it turns to meet the ground it will land on, instead of tipping onto its nose
+    if (grounded === 0 && up.y > 0.4 && !this.nearBridge && this.airTime > 0) {
+      const A = T.AIR;
+      const at = (t) => this.road.heightAt(b.position.x + b.velocity.x * t, b.position.z + b.velocity.z * t);
+      const run = Math.hypot(b.velocity.x, b.velocity.z) * 0.2;
+      const along = Math.sign(b.velocity.dot(fwd)) || 1;
+      const want = run > 0.3 ? clamp(Math.atan2(at(A.AHEAD + 0.1) - at(A.AHEAD - 0.1), run) * along, -0.6, 0.6) : 0;
+      const turn = T.MASS * 2.3 * (A.LEVEL * (want - Math.asin(clamp(fwd.y, -1, 1))) - A.CALM * b.angularVelocity.dot(right));
+      b.torque.x += right.x * turn;
+      b.torque.y += right.y * turn;
+      b.torque.z += right.z * turn;
+    }
+    // the ground rises just ahead of the nose: it rides up over it, like a ski, instead of into it
+    const K = T.SKI;
+    if (b.velocity.dot(fwd) > K.FROM && up.y > 0.6 && !this.nearBridge) {
+      b.quaternion.vmult(NOSE, rel);
+      const x = b.position.x + rel.x;
+      const z = b.position.z + rel.z;
+      const run = Math.hypot(b.velocity.x, b.velocity.z) * K.AHEAD;
+      const ground = this.road.heightAt(x + b.velocity.x * K.AHEAD, z + b.velocity.z * K.AHEAD);
+      const deep = ground + K.CLEAR - (b.position.y + rel.y + b.velocity.y * K.AHEAD);
+      if (deep > 0 && ground - this.road.heightAt(x, z) < run * K.STEEPEST) b.applyForce(force.set(0, T.MASS * K.LIFT * Math.min(deep, K.MOST), 0), rel);
     }
     // wedged somewhere with the pedal down: it rocks, grunts and works itself free toward the road
     const push = Math.abs(input.throttle) > 0.4 && sp < 0.9 && up.y > 0.6 && !input.handbrake;

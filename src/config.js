@@ -42,6 +42,9 @@ export const CONFIG = {
     BRAKE_FORCE: 13500,
     BRAKE_GRIP: 0.8, // most of the grip the foot brake may use, so the truck still steers while it slows down
     BOXED: 2.5, // s between two trees, gas and reverse both tried, before they give way
+    AIR: { AHEAD: 0.35, LEVEL: 14, CALM: 6 }, // off the ground the truck turns toward the slope it will meet in so many seconds; how firmly, and how calmly
+    // off the road the nose rides up a slope: from this speed (m/s), looking so far ahead (s), m above the ground, N per kg per m too deep, m at most, steepest slope
+    SKI: { FROM: 3, AHEAD: 0.2, CLEAR: 0.08, LIFT: 70, MOST: 0.7, STEEPEST: 1 },
     HEAVE: 0.7, // m/s: how fast a nose dug into a slope comes up out of it, with the pedal down
     STEADY: 22, // N·m per kg: keeps it upright meanwhile
     STEADY_CALM: 2.5,
@@ -176,6 +179,8 @@ export const CONFIG = {
 
   /** Applause: what each good move is worth. The next one counts double, then triple... until somebody falls out. */
   style: {
+    BESIDE: 5, // m from the edge of a bridge that still count as falling off it
+    HANGING: 0.6, // m from the edge where the middle of the truck means a wheel in the air: no clean bridge
     ONE_BUMP: 0.6, // seconds: whoever slips this soon after somebody else did it for the same reason
     CHAIN: 5,
     CLOSE: 50,

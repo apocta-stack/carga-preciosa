@@ -89,10 +89,11 @@ export class Style {
   cause() {
     const { truck, road, s } = this.r;
     const kmh = Math.round(truck.absSpeed * 3.6);
-    const deck = road.bridgeAt(s, 1);
-    if (truck.up.y < 0.5) return this.t - (this.deckT ?? -9) < 3 ? 'Off the bridge' : 'Rolled over';
+    const beside = Math.abs(this.r.lat) < CONFIG.bridge.HALF_WIDTH + CONFIG.style.BESIDE; // further out it is a field, not a bridge
+    const deck = beside && road.bridgeAt(s, 1);
+    if (truck.up.y < 0.5) return beside && this.t - (this.deckT ?? -9) < 3 ? 'Off the bridge' : 'Rolled over';
     if (deck && (Math.abs(this.r.lat) > CONFIG.bridge.HALF_WIDTH - 0.3 || truck.body.position.y < road.pointAt(deck.s, 0).y - 0.3)) return 'Off the bridge'; // a wheel over the edge will do
-    const near = this.t - (this.deckT ?? -9) < 4 && road.bridgeAt(s, 6);
+    const near = beside && this.t - (this.deckT ?? -9) < 4 && road.bridgeAt(s, 6);
     if (near && truck.body.position.y < road.pointAt(near.s, 0).y - 0.6) return 'Off the bridge';
     if (this.t - this.hit.t < 2) return this.hit.what === 'goods' ? (s > road.n / 2 ? 'Hit the firewood' : 'Hit the coffee') : WHAT[this.hit.what] || 'Hit something';
     if (this.t - this.landed.t < 1.2) return `Jumped at ${Math.max(kmh, Math.round((this.fast || 0) * 3.6))} km/h`;
@@ -157,12 +158,13 @@ export class Style {
     const b = road.bridgeAt(r.s, 1);
     if (b && truck.body.position.y > road.pointAt(r.s, 0).y - 0.2 && Math.abs(r.lat) < CONFIG.bridge.HALF_WIDTH + 1) this.deckT = this.t;
     if (b && !this.bridge && !(this.crossed ||= new Set()).has(b)) this.bridge = { b, from: this.t, side: Math.sign(r.s - b.s) };
+    if (b && this.bridge && Math.abs(r.lat) > CONFIG.bridge.HALF_WIDTH - S.HANGING) this.bridge.messy = true; // a wheel in the air is not clean
     if (!b && this.bridge) {
       const q = this.bridge;
       this.bridge = null;
       if (Math.sign(r.s - q.b.s) !== q.side) {
         this.crossed.add(q.b);
-        if (this.fell < q.from && r.passengers.aboard > 0) this.award('bridge');
+        if (!q.messy && this.fell < q.from && r.passengers.aboard > 0) this.award('bridge');
       }
     }
 

@@ -30,7 +30,7 @@ export class Input {
     this.rests = {};
     this.padId = null; // which controller is in use
     this.turn = 0; // how far the thumb has turned the wheel on the screen, -1 to 1
-    this.noClick = 0;
+    this.fromPad = false; // the finger went down on the drawn wheel or pedals
     this.guard = 0; // until this time, Space and the A button do nothing in menus
     this.driving = false; // while true, driving keys never scroll or click the page
     addEventListener('keydown', (e) => {
@@ -75,12 +75,13 @@ export class Input {
       'click',
       (e) => {
         const now = performance.now();
-        if (!e.isTrusted || !e.detail || (now > this.noClick && (this.device !== 'touch' || now > this.guard))) return;
+        if (!e.isTrusted || !e.detail || (!(this.fromPad && !e.target.closest?.('#touch')) && (this.device !== 'touch' || now > this.guard))) return;
         e.preventDefault();
         e.stopPropagation();
       },
       true,
     );
+    addEventListener('pointerdown', (e) => (this.fromPad = !!e.target.closest?.('#touch')), true);
     const clear = () => this.clear();
     addEventListener('blur', clear);
     document.addEventListener('visibilitychange', () => document.hidden && clear());
@@ -121,10 +122,9 @@ export class Input {
       };
       const off = (e) => {
         if (!fingers.delete(e.pointerId)) return;
-        // on the way up, and without the click that follows: the card opens under this very finger
+        // on the way up; the click that follows does not count (fromPad), however late: the card opens under this very finger
         if (k === 'pause' && e.type === 'pointerup') {
           this.queue.push(k);
-          this.noClick = performance.now() + 450;
         }
         if (!fingers.size) release();
       };

@@ -6,6 +6,11 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 Off the road at 40 km/h the ground alone stopped the truck dead in 84 of 178 tries, and it tipped onto its nose in the air: now 9 of 178, rollovers 18 to 1 (v1.6).
+- 2026-12-28 On a slow phone, the tap on Pause could also press a setting on the card (v1.6).
+- 2026-12-28 The letters of a joke sign floated when its board faded (v1.6).
+- 2026-12-28 "Off the bridge" for a fall in the field 13 m beside it (v1.6).
+- 2026-12-28 "Clean bridge" with two wheels in the air (v1.6).
 - 2026-12-28 A tree that gave way stood through the cab for a second: it now goes down under the truck and springs up behind it (v1.6).
 - 2026-12-28 "Dry dirt" among puddles after the rain had stopped (v1.6).
 - 2026-12-28 The advice about the arc lay over the oncoming banana truck (v1.6).

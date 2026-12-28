@@ -226,8 +226,10 @@ for (const [name, dev] of [['landscape', 'iPhone 13 landscape'], ['portrait', 'i
   await send('touchStart', [{ ...ps, id: 21 }]);
   await page.waitForTimeout(90);
   await send('touchEnd', []);
-  await page.waitForTimeout(250);
-  check(`${name}: tapping Pause presses nothing on the card`, (await settings()) === set0 && (await snap(page)).state === 'paused');
+  await page.waitForFunction(() => window.__GAME__.game.state === 'paused', null, { timeout: 8000 }).catch(() => {}); // however slowly this machine draws
+  await page.waitForTimeout(400);
+  const set1 = await settings();
+  check(`${name}: tapping Pause presses nothing on the card`, set1 === set0 && (await snap(page)).state === 'paused', set1 === set0 ? '' : `${set0} -> ${set1}`);
   check(`${name}: Pause button works`, (await snap(page)).state === 'paused');
   await page.screenshot({ path: `shots/dev-${name}-pause.png` });
   const p2 = await open(ctx, '?scene=falling&seed=7');
