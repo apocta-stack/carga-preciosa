@@ -39,7 +39,7 @@ export class Round {
     world.solver.tolerance = 1e-4;
     world.broadphase = new CANNON.NaiveBroadphase();
     const mat = (this.materials = {});
-    for (const n of ['ground', 'truck', 'rider', 'ragdoll', 'baby', 'boulder', 'bridge']) mat[n] = new CANNON.Material(n);
+    for (const n of ['ground', 'truck', 'rider', 'ragdoll', 'baby', 'boulder', 'rooted', 'bridge']) mat[n] = new CANNON.Material(n);
     const pair = (a, b, friction, restitution) => world.addContactMaterial(new CANNON.ContactMaterial(mat[a], mat[b], { friction, restitution }));
     const R = CONFIG.ragdoll;
     world.defaultContactMaterial.friction = 0.3;
@@ -50,6 +50,8 @@ export class Round {
     this.scrape = world.contactmaterials[world.contactmaterials.length - 1];
     pair('truck', 'bridge', 0.4, 0.05);
     pair('truck', 'boulder', 0.25, 0.05);
+    pair('truck', 'rooted', 0.03, 0.05); // a trunk along the flank lets the truck slide past instead of holding it
+    pair('ragdoll', 'rooted', 0.2, 0.5);
     pair('ragdoll', 'ground', R.FRICTION, R.BOUNCE);
     pair('ragdoll', 'bridge', R.FRICTION, R.BOUNCE);
     pair('ragdoll', 'boulder', 0.2, 0.5);
@@ -139,7 +141,7 @@ export class Round {
     for (const p of want) {
       if (this.liveProps.has(p)) continue;
       if (!p.body) {
-        p.body = new CANNON.Body({ mass: 0, material: this.materials.boulder });
+        p.body = new CANNON.Body({ mass: 0, material: this.materials.rooted });
         if (p.h) p.body.addShape(new CANNON.Box(new CANNON.Vec3(p.r, p.h / 2, p.r)), new CANNON.Vec3(0, p.h / 2, 0));
         else p.body.addShape(new CANNON.Sphere(p.r));
         p.body.matter = p.what || (p.goods ? 'goods' : p.r > 1 ? 'house' : p.pole ? 'pole' : p.h ? 'tree' : 'stone');
@@ -216,7 +218,7 @@ export class Round {
       const z = p.z - b.position.z;
       const u = Math.abs(x * truck.right.x + z * truck.right.z);
       const v = Math.abs(x * truck.fwd.x + z * truck.fwd.z);
-      if (p.loose ? u > 1.6 || v > 3.1 : ((truck.strain || 0) > 0.9 || this.stuckT > 1) && truck.absSpeed < 0.6 && u < 1 && v < 2.2) {
+      if (p.loose ? u > 1.6 || v > 3.1 : ((truck.strain || 0) > 0.9 || this.stuckT > 1) && truck.absSpeed < 0.6 && u < 1.15 + p.r && v < 2.45) {
         p.loose = !p.loose;
         setFilter(p.body, GROUP.PROP, p.loose ? GROUP.RAGDOLL : GROUP.TRUCK | GROUP.RAGDOLL);
       }
@@ -359,8 +361,8 @@ export class Round {
     // hanging off a bridge or lying under it counts as off the road, even right in the middle of it
     const deck = road.bridgeAt(p.s, 1);
     this.hung = truck.up.y < 0.75 || (!!deck && (truck.grounded < 2 || b.position.y < road.pointAt(p.s).y - 0.6));
-    // (sliding slowly down a bank on its side or its nose is no driving either)
-    this.offT = (!onRoad || this.hung) && truck.absSpeed < (this.hung ? 3 : 1.2) ? Math.min(this.offT + dt, 1.6) : this.hung ? Math.max(0, this.offT - dt) : 0;
+    // (sliding slowly down a bank on its side or its nose is no driving either; crawling along it on its wheels is)
+    this.offT = (!onRoad || this.hung) && truck.absSpeed < (this.hung && truck.grounded < 3 ? 3 : 1.2) ? Math.min(this.offT + dt, 1.6) : this.hung ? Math.max(0, this.offT - dt) : 0;
     this.stuckT = Math.abs(input.throttle) > 0.4 && truck.absSpeed < 0.5 ? this.stuckT + dt : 0;
     // shuffling back and forth without getting anywhere counts as stuck too
     const sg = this.struggle;
