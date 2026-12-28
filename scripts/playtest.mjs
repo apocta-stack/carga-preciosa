@@ -41,7 +41,14 @@ async function keyboardDrive(skill, limit) {
   const clock = () => page.evaluate(() => window.__GAME__.game.time);
   const c0 = await clock();
   // Nobody can steer at 5 pictures a second. Without a graphics card the frames are turned by hand, 30 a second and undrawn.
-  const slow = await page.evaluate(() => window.__GAME__.game.stats().p95 > 90);
+  // Counted here: right after a new start the game's own figures are still empty.
+  const fps = await page.evaluate(() => new Promise((done) => {
+    let n = 0;
+    const t = performance.now();
+    const next = () => (performance.now() - t < 2000 ? (n++, requestAnimationFrame(next)) : done((n * 1000) / (performance.now() - t)));
+    requestAnimationFrame(next);
+  }));
+  const slow = fps < 12;
   if (slow) {
     console.log('      (slow machine: frames turned by hand, picture speed not judged)');
     await page.evaluate(() => {
@@ -172,11 +179,11 @@ check('keyboard drive reaches Cabañas and wins', !!w.result?.win, `${JSON.strin
 await wait(500);
 await shot('3-win');
 check('best score saved', w.best.up === w.result?.delivered && w.best.up > 0, `best ${w.best.up}`);
-check('Play Again has the focus', await page.evaluate(() => document.activeElement?.id === 'again'));
+check('after a win "Drive back" has the focus', await page.evaluate(() => document.activeElement?.id === 'swap'));
 await kb.press('Enter');
 await driving();
 const n = await snap();
-check('Enter plays again at once, everyone back aboard', n.aboard === n.total && n.progress < 0.05);
+check('Enter drives back at once, everyone aboard', n.direction === 'down' && n.aboard === n.total && n.progress < 0.05, n.direction);
 
 /* ---- lose: full throttle, no respect ---- */
 await page.evaluate(() => (window.__GAME__.game.fixedSeed = null));
@@ -204,10 +211,11 @@ await kb.up('KeyW');
 check('driving like a maniac loses the run', !!lost && !lost.result.win, lost ? `${lost.aboard} of ${lost.total} aboard after ${((Date.now() - t0) / 1000).toFixed(0)} s` : 'never ended');
 await wait(400);
 await shot('5-lose');
+check('after losing, the same road has the focus', await page.evaluate(() => document.activeElement?.id === 'again'));
 await page.click('#swap');
 await driving();
 const dn = await snap();
-check('"Drive back" goes the other way', dn.direction === 'down');
+check('after losing, "New road" keeps the direction', dn.direction === 'down' && dn.aboard === dn.total);
 check('sounds were made on the way', dn.audio.counts.thud > 0 && dn.audio.counts['yelp-fall'] > 0, JSON.stringify(dn.audio.counts));
 await kb.press('Escape');
 await wait(150);
