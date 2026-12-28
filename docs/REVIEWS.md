@@ -86,9 +86,11 @@ What they still wanted, and what happened:
 | Player, 17, breaks things: first visit | physics: not yet | 8 | 8 | 8 | 10 |
 | second visit | physics: not yet | 8 | 7 | 8 | 9 |
 | third visit | approve all four, no must-fix | 8 | 8 | 8 | 10 |
+| Veteran, graphics: final build | approve all four, no must-fix | 9 | 8.5 | 8.5 | 9 |
 
 - Trees glued the truck, once for 25 seconds. → Trunks let it slide past, a tail in a slope is noticed by touch, and trees that box it in front and behind give way. A player who tries everything is free in 1.7 s (median), 9 in 10 within 4.6 s; the slowest took about 12.
 - Still pinned beside the road now and then. → 0 of 80 rough exits; it was 19.
+- "Dry dirt" among puddles, advice lying over the banana truck, a stamp touching the headline, a tree standing through the cab. → Fixed after the graphics veteran's last visit. Trees now go down under the truck and spring up behind it.
 - "Stuck?" while waiting, R that seemed dead, "Braked too hard" after a fence. → Fixed after the last visit, not played again.
 
 ## Left alone on purpose

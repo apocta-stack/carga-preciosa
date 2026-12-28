@@ -41,7 +41,7 @@ check('the behind-the-menu drive leaves the first tip unused', !(await page.eval
 await seated(page);
 
 await page.keyboard.down('KeyW');
-await page.waitForTimeout(2200);
+await page.waitForFunction(() => window.__GAME__.game.round.truck.absSpeed > 4, null, { timeout: 60000 }); // seconds say nothing on a busy machine
 const s0 = await page.evaluate(() => window.__GAME__.game.round.recoveries);
 await page.keyboard.press('KeyR');
 await page.waitForTimeout(200);
