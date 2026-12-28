@@ -21,6 +21,16 @@ const SAVE = 'carga-preciosa.v1';
 const LEAVES = [['pine', 1.25, 0.4, 6], ['broad', 1.7, 1.9, 4.8], ['banana', 1.3, 1, 3.4], ['bush', 0.95, 0, 1], ['coffee', 0.75, 0, 1.5], ['agave', 0.7, 0, 0.9]];
 const FOG = [new THREE.Color('#bdeed8'), new THREE.Color('#6fa3ad')];
 
+/** What a driver learns the hard way, said while people climb on. */
+const TIPS = [
+  'Bends: brake before, not in the middle',
+  'In a tight bend, 20 to 25 km/h keeps everybody in',
+  'Roll slower than 15 km/h and runners jump in without you stopping',
+  'The back row feels every bump first',
+  'Ease off the gas in mud and the front wheels bite again',
+  'Take a bump straight on, with all four wheels',
+];
+
 export class GameLoop {
   constructor({ canvas, ui, audio, input }) {
     this.ui = ui;
@@ -282,6 +292,7 @@ export class GameLoop {
     // two frames so the loading screen paints before the generator blocks
     requestAnimationFrame(() =>
       requestAnimationFrame(async () => {
+        const before = this.drive;
         const { road = this.fixedSeed ?? this._newRoad(), level = this.save.level?.[direction] || 0, ...rest } = opts;
         this.drive = { road, direction, level };
         this._build({ seed: road, direction, level, evening: this.evening, ...rest });
@@ -295,7 +306,8 @@ export class GameLoop {
         // the opening shout is worth a short wait on a slow connection
         await Promise.race([this.audio.clips?.ready, new Promise((f) => setTimeout(f, 3500))]);
         const boarding = !rest.startS;
-        if (boarding) this.round.board();
+        // the same road again: nobody wants to sit through the whole boarding twice
+        if (boarding) this.round.board(before?.road === road && before.direction === direction);
         this.save.runs++;
         this.persist();
         this.audio.attach(this.round);
@@ -313,7 +325,7 @@ export class GameLoop {
         this.board = boarding ? 1 : 0;
         if (boarding) {
           this.round.bus.on('boarded', job);
-          this.ui.toast('Everybody is climbing on. Gas hurries them up', 3.2);
+          this.ui.toast(this.save.runs < 3 ? 'Everybody is climbing on. Gas hurries them up' : TIPS[this.save.runs % TIPS.length], 3.4);
         } else job();
       }),
     );
@@ -506,7 +518,7 @@ export class GameLoop {
       const v = this.round.truck.speed;
       if (!this.bot) this.bot = new Autopilot(this.round, 0.95);
       const o = this.bot.update(h);
-      return { steer: this.round.result?.arrived ? o.steer : 0, throttle: v > 1.2 ? -0.32 : 0, handbrake: false };
+      return { steer: this.round.result?.arrived ? o.steer : 0, throttle: v > 0.5 ? -CONFIG.arrival.BRAKE : 0, handbrake: v < 0.6 };
     }
     return input;
   }

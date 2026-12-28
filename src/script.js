@@ -15,9 +15,9 @@ export const SOLO = {
     wobble: [['¡Con cuidado, muchacho!', 'Careful, boy!', 'alarmed'], ['¡Ay, ay, ay!', 'Ay, ay, ay!', 'frightened']],
   },
   farmer: {
-    yelp: [['¡Ah, caramba!', 'Oh, darn it!', 'screaming'], ['¡Mi sombrero!', 'My hat!', 'screaming, desperate'], ['¡Ay, mi espalda!', 'Ow, my back!', 'yelling']],
+    yelp: [['¡Ah, caramba!', 'Oh, darn it!', 'screaming'], ['¡Mi sombrero!', 'My hat!', 'screaming, desperate'], ['¡Aquí me bajo!', 'This is my stop!', 'yelling, falling']],
     shout: [['¡Primo! ¡Se le cayó algo! ¡Yo!', 'Cousin! You dropped something! Me!', 'shouting, out of breath'], ['¡Ey! ¡Ey!', 'Hey! Hey!', 'shouting']],
-    back: [['Buenas.', 'Hello again.', 'calm, polite'], ['¿Me perdí de algo?', 'Did I miss anything?', 'casual, out of breath']],
+    back: [['Buenas.', 'Hello again.', 'calm, polite'], ['¿Me perdí de algo?', 'Did I miss anything?', 'casual, out of breath'], ['Saludé a un primo.', 'I said hello to a cousin.', 'casual, out of breath']],
     quit: [['Me voy en burro.', "I'll take the donkey.", 'resigned']],
     grumble: [['¡Aprenda a manejar, primo!', 'Learn to drive, cousin!', 'shouting'], ['¡Bruto!', 'You brute!', 'shouting']],
     wobble: [['¡Epa!', 'Whoa!', 'startled'], ['¡Suave, primo!', 'Easy, cousin!', 'alarmed']],
@@ -33,7 +33,7 @@ export const SOLO = {
   girl: {
     yelp: [['¡Ayyy!', 'Aaah!', 'screaming'], ['¡Mi pelo!', 'My hair!', 'screaming, horrified'], ['¡No, no, no!', 'No, no, no!', 'screaming']],
     shout: [['¡Mi bolsa va ahí!', 'My bag is in there!', 'shouting, out of breath'], ['¡Cero estrellas!', 'Zero stars!', 'shouting, indignant']],
-    back: [['Ni una palabra.', 'Not one word.', 'icy, out of breath'], ['¿Quién me grabó?', 'Who filmed that?', 'suspicious']],
+    back: [['Ni una palabra.', 'Not one word.', 'icy, out of breath'], ['¿Quién me grabó?', 'Who filmed that?', 'suspicious'], ['Bonita vista allá abajo.', 'Lovely view down there.', 'sarcastic, out of breath']],
     quit: [['Me voy en bus.', "I'm taking the bus.", 'fed up']],
     grumble: [['¡Esto lo subo a internet!', 'This is going online!', 'shouting, furious'], ['¡Me debe un pasaje!', 'You owe me a fare!', 'shouting']],
     wobble: [['¡Ay, no, no!', 'Oh no, no!', 'frightened'], ['¡Agárrenme!', 'Hold me!', 'frightened']],
@@ -41,7 +41,7 @@ export const SOLO = {
   man: {
     yelp: [['¡Epaaa!', 'Whoaaa!', 'yelling'], ['¡Agárrense!', 'Hold on!', 'yelling'], ['¡Ay, mamá!', 'Oh, mama!', 'screaming']],
     shout: [['¡Una bajadita, nada más!', 'That was just a quick stop!', 'shouting, out of breath'], ['¡Tiempo fuera!', 'Time out!', 'shouting']],
-    back: [['Permiso, permiso.', 'Excuse me, excuse me.', 'polite, out of breath'], ['Reingreso al partido.', 'Back in the game.', 'sports announcer, out of breath']],
+    back: [['Permiso, permiso.', 'Excuse me, excuse me.', 'polite, out of breath'], ['Reingreso al partido.', 'Back in the game.', 'sports announcer, out of breath'], ['Vengo por mi vuelto.', 'I came back for my change.', 'dignified, out of breath']],
     quit: [['Dígale a mi mamá.', 'Tell my mother.', 'resigned, sad']],
     grumble: [['¿Y el vuelto?', 'And my change?', 'shouting, indignant'], ['¡Tarjeta roja!', 'Red card!', 'shouting, furious']],
     wobble: [['¡Despacio!', 'Slow down!', 'shouting'], ['¡Ese es mi pie!', "That's my foot!", 'in pain']],
@@ -49,7 +49,7 @@ export const SOLO = {
   woman: {
     yelp: [['¡Ay, no!', 'Oh, no!', 'screaming'], ['¡Mis tomates!', 'My tomatoes!', 'screaming, desperate'], ['¡Auxilio!', 'Help!', 'screaming, dramatic']],
     shout: [['¡Mis compras van ahí!', 'My shopping is in there!', 'shouting, out of breath'], ['¡Me esperan a cenar!', "They're expecting me for dinner!", 'shouting']],
-    back: [['¿Quién se comió mi pan?', 'Who ate my bread?', 'suspicious, out of breath'], ['Aquí no ha pasado nada.', 'Nothing happened here.', 'dignified']],
+    back: [['¿Quién se comió mi pan?', 'Who ate my bread?', 'suspicious, out of breath'], ['Aquí no ha pasado nada.', 'Nothing happened here.', 'dignified'], ['Los huevos van bien.', 'The eggs are fine.', 'proud, out of breath']],
     quit: [['Los tomates pagan su pasaje.', 'The tomatoes can pay their own fare.', 'fed up']],
     grumble: [['¡Ya casi llegábamos!', 'We were almost there!', 'shouting, indignant'], ['¡Ya se hizo salsa!', "Well, that's sauce now!", 'shouting, furious']],
     wobble: [['¡Los huevos! ¡Los huevos!', 'The eggs! The eggs!', 'alarmed'], ['¡Con cuidado!', 'Careful!', 'alarmed']],
@@ -65,7 +65,7 @@ export const SOLO = {
   kid: {
     yelp: [['¡Mamiii!', 'Mommyyy!', 'screaming'], ['¡Yuujuuu!', 'Woohooo!', 'delighted, shouting'], ['¡Estoy volando!', "I'm flying!", 'delighted, shouting']],
     shout: [['¡Espéreme, espéreme!', 'Wait for me, wait for me!', 'shouting, out of breath'], ['¡Yo primero!', 'Me first!', 'excited, shouting']],
-    back: [['¡Otra vez!', 'Again!', 'delighted, out of breath'], ['¿Ya llegamos?', 'Are we there yet?', 'whining']],
+    back: [['¡Otra vez!', 'Again!', 'delighted, out of breath'], ['¿Ya llegamos?', 'Are we there yet?', 'whining'], ['¡Encontré un sapo!', 'I found a toad!', 'delighted, out of breath']],
     quit: [['Tengo hambre.', "I'm hungry.", 'sulky']],
     grumble: [['¡Más rápido la próxima!', 'Faster next time!', 'delighted, shouting'], ['¡Otra vez, otra vez!', 'Again, again!', 'delighted']],
     wobble: [['¡Uyuyuy!', 'Uh-oh!', 'giggling'], ['¡Wiii!', 'Wheee!', 'delighted']],
@@ -151,13 +151,21 @@ export const TALKS = {
     [['boy|woman', 'Dejó el almuerzo.', 'They left their lunch.', 'noticing'], ['farmer|man', 'Mío.', 'Mine.', 'quick']],
     [['kid', '¡Yo también quiero!', 'My turn!', 'excited']],
     [['driver', '¡Eso no era parada!', "That wasn't a stop!", 'shouting']],
+    [['driver', '¿Cuántos éramos?', 'How many were we?', 'shouting, worried']],
+    [['farmer', 'Se bajó sin avisar.', 'Got off without a word.', 'deadpan']],
+    [['kid|kid2', '¡Dejó un zapato!', 'They left a shoe!', 'thrilled, shouting']],
   ],
   empty: [
     [['driver', '¿Hola? ¿Hay alguien?', 'Hello? Anybody there?', 'worried, shouting']],
+    [['driver', '¡Qué liviano anda hoy!', 'It feels so light today!', 'shouting, delighted, unaware']],
     [['driver', '¿Todos bien allá atrás?', 'Everybody all right back there?', 'shouting, cheerful']],
   ],
   back: [
     [['driver', '¡Eso cuenta como otro pasaje!', 'That counts as another fare!', 'shouting, cheerful']],
+    [['driver', '¡Bienvenidos a bordo, otra vez!', 'Welcome aboard, again!', 'shouting, cheerful, like a flight attendant']],
+    [['girl|man', '¿Trajo algo?', 'Did you bring us anything?', 'curious, casual']],
+    [['dona', 'Ya habíamos alquilado su lugar.', 'We had already rented out your spot.', 'deadpan']],
+    [['driver', '¡Eso sí es un cliente fiel!', "Now that's a loyal customer!", 'shouting, proud']],
   ],
   chase: [
     [['driver', '¡Súbase, súbase, que no paro!', "Get in, get in, I'm not stopping!", 'shouting']],
@@ -196,10 +204,42 @@ export const TALKS = {
     [['woman|boy', '¿Ese era el barranco?', 'Was that the cliff?', 'terrified'], ['farmer|dona', 'No mire.', "Don't look.", 'calm']],
   ],
   recover: [
+    [['driver', '¡Parqueo profesional!', 'Professional parking!', 'shouting, breathless, proud'], ['girl|dona', '¿De costado?', 'Sideways?', 'sarcastic']],
+    [['farmer', 'Para esto trajimos el burro.', 'This is what the donkey is for.', 'deadpan'], ['driver', '¿Cuál burro?', 'What donkey?', 'shouting, confused'], ['farmer', 'Ah, cierto.', 'Ah. True.', 'deadpan']],
+    [['driver', '¡El camino se movió!', 'The road moved!', 'shouting, defensive']],
     [['driver', '¡Empujen, pues!', 'Push, then!', 'shouting'], ['man', 'Pagué por ir, no por empujar.', 'I paid to ride, not to push.', 'indignant']],
     [['driver', '¡Aquí no pasó nada!', 'Nothing happened here!', 'shouting, breathless']],
   ],
+  // good driving: they can hardly believe it either
+  cheer: [
+    [['nun', 'Eso fue un milagro. No lo repita.', 'That was a miracle. Do not repeat it.', 'dry, shaken']],
+    [['farmer', 'Miren, sí sabe manejar.', 'Look at that, he can drive.', 'surprised'], ['driver', '¡Yo también me asusté!', 'I was scared too!', 'shouting, thrilled']],
+    [['man|boy', '¡Aplausos para el chofer!', 'Applause for the driver!', 'shouting, delighted']],
+    [['dona', 'Le voy a contar a su mamá. Algo bueno.', "I'm telling your mother. Something nice.", 'grudging, proud']],
+    [['driver', '¿Vieron? ¡Un artista!', 'Did you see that? An artist!', 'shouting, very proud'], ['girl', 'Mire al frente, artista.', 'Eyes on the road, artist.', 'sarcastic, nervous']],
+  ],
+  brake: [
+    [['man|woman', '¡Mire, sí hay freno!', 'Look, there ARE brakes!', 'surprised, shouting']],
+    [['dona', '¡Avise, pues!', 'Give us some warning!', 'shouting, furious']],
+    [['driver', '¡Era una prueba!', 'That was a test!', 'shouting, unconvincing'], ['girl|boy', '¿De qué?', 'Of what?', 'annoyed']],
+  ],
+  reverse: [
+    [['driver', '¡Para atrás también es camino!', 'Backwards is also a road!', 'shouting, cheerful'], ['farmer', 'Así llegamos a ayer.', "We'll arrive yesterday.", 'deadpan']],
+    [['kid|kid2', '¿Ya nos devolvemos?', 'Are we going home?', 'hopeful']],
+    [['woman|man', 'Eso ya lo vimos.', 'We have already seen this part.', 'deadpan']],
+  ],
+  waiting: [
+    [['driver', '¡Apúrele, que me estoy enfriando!', "Hurry, I'm getting cold!", 'shouting, impatient']],
+    [['kid|kid2', '¡Cinco, cuatro, tres…!', 'Five, four, three…!', 'shouting, excited']],
+    [['dona', 'Parado sí maneja bien.', 'Parked, he drives very well.', 'deadpan, disapproving']],
+  ],
+  bridgefast: [
+    [['driver', '¡Rápido, antes de que se dé cuenta!', 'Quick, before it notices!', 'shouting, thrilled']],
+    [['nun', 'Abrí los ojos. Mala idea.', 'I opened my eyes. Bad idea.', 'shaken']],
+    [['man', '¡Mi tío dijo despacio!', 'My uncle said slowly!', 'shouting, panicked']],
+  ],
   idle: [
+    [['kid|kid2', 'Yo sí me bajo.', "I'm getting off.", 'annoyed, sulky'], ['mother', 'Aquí no es.', 'Not here.', 'firm, tired']],
     [['boy|girl', '¿Se apagó?', 'Did it die?', 'worried'], ['driver', '¡Está pensando!', "It's thinking!", 'shouting, defensive']],
     [['dona', 'Rapidito, que hay misa.', 'Hurry up, there is Mass.', 'impatient']],
   ],
@@ -259,6 +299,8 @@ export const TALKS = {
   ],
   rockfall: [[['driver', '¡Piedras! ¡Agáchense!', 'Rocks! Duck!', 'shouting, panicked']]],
   arrive: [
+    [['driver', '¡Bájense con cuidado!', 'Mind your step!', 'shouting, cheerful'], ['man|woman', '¿Ahora sí?', 'NOW you say that?', 'incredulous']],
+    [['kid', '¡Otra vez!', 'Again!', ''], ['mother', 'No.', 'No.', '']],
     [['driver', '¡Llegamos, hermana!', 'We made it, Sister!', 'shouting, proud'], ['nun', 'Gracias a Dios. A usted, no.', 'Thanks be to God. Not to you.', 'dry']],
     [['driver', '¡Servidos! ¡Propinas, por favor!', 'Here we are! Tips, please!', 'shouting, proud'], ['dona', '¿Propina? ¡Rece que no lo denuncie!', "A tip? Pray I don't report you!", 'shouting, furious']],
     [['driver', '¿Todos bien allá atrás?', 'Everybody all right back there?', ''], ['man', 'Defina bien.', 'Define all right.', '']],
@@ -293,7 +335,12 @@ export const BOARDING = {
     ],
   },
   man: ['man', '¡Hágame un campito!', 'Make a little room!', 'cheerful'],
-  go: ['driver', '¡Listos! ¡Agárrense bien!', 'Ready! Hold on tight!', 'shouting, cheerful'],
+  go: [
+    ['driver', '¡Listos! ¡Agárrense bien!', 'Ready! Hold on tight!', 'shouting, cheerful'],
+    ['driver', '¡Nos fuimos!', "And we're off!", 'shouting, thrilled'],
+    ['driver', '¡Agárrense, que esto sí arrancó!', 'Hold on, it actually started!', 'shouting, amazed'],
+    ['driver', '¡Última llamada!', 'Last call!', 'shouting, cheerful'],
+  ],
 };
 
 /* ---------- people met on the way ---------- */
@@ -348,7 +395,7 @@ export function allLines() {
     seen.add(id);
     (out[who] ||= []).push({ id, es, en, how });
   };
-  for (const who in BOARDING) if (who !== 'again') for (const l of who === 'hurry' ? BOARDING.hurry : [BOARDING[who]]) add(l[0], l.slice(1));
+  for (const who in BOARDING) if (who !== 'again') for (const l of who === 'hurry' || who === 'go' ? BOARDING[who] : [BOARDING[who]]) add(l[0], l.slice(1));
   for (const kind in TALKS) for (const talk of TALKS[kind]) for (const [who, ...l] of talk) for (const w of who.split('|')) add(w, l);
   for (const set of [SOLO, ROAD]) for (const who in set) for (const k in set[who]) for (const l of set[who][k]) add(who, l);
   return out;

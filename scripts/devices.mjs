@@ -68,8 +68,7 @@ if (!only || only === 'pad') {
   check('pad: pausing mid-corner keeps "Keep driving" selected', (await page.evaluate(() => document.activeElement.id)) === 'resume');
   await page.evaluate(() => (window.PAD.axes[0] = 0));
   await page.waitForTimeout(100);
-  await tap(13);
-  await tap(13);
+  for (let i = 0; i < 6 && !(await page.evaluate(() => document.activeElement.type === 'range')); i++) await tap(13);
   const vol = () => page.evaluate(() => [document.activeElement.id, +document.activeElement.value]);
   const v0 = await vol();
   await tap(14);

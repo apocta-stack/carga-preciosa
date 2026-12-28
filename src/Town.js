@@ -167,3 +167,66 @@ export function church(m, c, rng) {
   box(W, 1.1, 0.12, 0.18, 0, 4.4, 1.97);
   for (let i = 0; i < 3; i++) box('#e6c08e', 4 - i * 0.6, 0.18, 1.6 - i * 0.4, 0, 0.1 + i * 0.18, 2.8 - i * 0.2);
 }
+
+const SACK = ['#d9b27c', '#cfa36a', '#e2c08e'];
+
+/** What the town lives on. Marcala: sacks of coffee, and beans drying on woven mats. Cabañas: pine, stacked and split. */
+export function goods(m, g, town, rng) {
+  const cos = Math.cos(g.yaw);
+  const sin = Math.sin(g.yaw);
+  const at = (x, z) => [g.x + x * cos + z * sin, g.z - x * sin + z * cos];
+  const sack = (x, y, z, r = 0) => {
+    const [px, pz] = at(x, z);
+    m.add(new THREE.SphereGeometry(0.34, 9, 7), rng.pick(SACK), px, g.y + y, pz, 0, g.yaw + r + rng.range(-0.2, 0.2), 0, [1.25, 0.62, 0.8]);
+    const [kx, kz] = at(x + 0.42 * Math.cos(r), z - 0.42 * Math.sin(r));
+    m.add(new THREE.SphereGeometry(0.09, 6, 5), '#a8743f', kx, g.y + y + 0.05, kz);
+  };
+  const log = (x, y, z, r, len) => {
+    const [px, pz] = at(x, z);
+    m.add(new THREE.CylinderGeometry(r, r, len, 9), '#8f5a35', px, g.y + y, pz, Math.PI / 2, 0, -g.yaw);
+    for (const e of [-1, 1]) {
+      const [ex, ez] = at(x, z + e * (len / 2 + 0.005));
+      m.add(new THREE.CylinderGeometry(r * 0.84, r * 0.84, 0.03, 9), '#f0c98c', ex, g.y + y, ez, Math.PI / 2, 0, -g.yaw);
+    }
+  };
+  if (town === 'Marcala') {
+    if (g.kind === 'small') {
+      for (const [x, y, z] of [[0, 0.2, -0.45], [0, 0.2, 0.4], [0, 0.56, 0]]) sack(x, y, z, Math.PI / 2);
+      return;
+    }
+    // red cherries, then gold parchment: how far along each mat is
+    [['#b8432f', '#8e2f27'], ['#c98a3e', '#b0702c'], ['#ecd08c', '#d9b566']].forEach(([a, b], i) => {
+      const z = (i - 1) * 1.55;
+      const [px, pz] = at(-0.2 * g.side, z);
+      m.box('#c9a566', 2.5, 0.05, 1.35, px, g.y + 0.09, pz, 0, g.yaw, 0);
+      for (let k = 0; k < 6; k++) {
+        const [qx, qz] = at(-0.2 * g.side + (k - 2.5) * 0.38, z);
+        m.box(k % 2 ? a : b, 0.38, 0.07, 1.12, qx, g.y + 0.12, qz, 0, g.yaw, 0);
+      }
+    });
+    for (const [x, y, z] of [[1.7, 0.2, -1], [1.7, 0.2, -0.15], [1.7, 0.2, 0.7], [1.7, 0.56, -0.55], [1.7, 0.56, 0.3], [1.7, 0.9, -0.1]]) sack(x * g.side, y, z, Math.PI / 2);
+    // the rake, left where somebody was told lunch was ready
+    const [rx, rz] = at(-0.6 * g.side, 0.75);
+    m.cyl('#8a5a36', 0.03, 0.03, 1.9, rx, g.y + 0.2, rz, Math.PI / 2, 0, g.yaw + 0.6, 6);
+    return;
+  }
+  if (g.kind === 'small') {
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 4 - (i >> 1); k++) log(0, 0.1 + i * 0.19, (k - (3 - (i >> 1)) / 2) * 0.2, 0.1, 0.5);
+    return;
+  }
+  for (let row = 0; row < 3; row++) for (let k = 0; k < 4 - row; k++) log((k - (3 - row) / 2) * 0.62, 0.3 + row * 0.53, rng.range(-0.12, 0.12), rng.range(0.28, 0.31), 3.1);
+  for (const x of [-1.35, 1.35]) for (const z of [-1, 1]) {
+    const [px, pz] = at(x, z);
+    m.cyl('#6d4428', 0.06, 0.07, 1.1, px, g.y + 0.5, pz, 0, 0, 0, 6);
+  }
+  // the block, the axe, and the chips nobody sweeps
+  const [bx, bz] = at(-2 * g.side, 0.9);
+  m.cyl('#a06a40', 0.3, 0.34, 0.5, bx, g.y + 0.25, bz, 0, 0, 0, 10);
+  m.cyl('#f0c98c', 0.27, 0.27, 0.03, bx, g.y + 0.51, bz, 0, 0, 0, 10);
+  m.cyl('#d8a865', 0.025, 0.03, 0.75, bx + 0.12, g.y + 0.82, bz, 0, 0, -0.5, 6);
+  m.box('#8b93a8', 0.24, 0.12, 0.04, bx - 0.02, g.y + 0.56, bz, 0, 0, -0.5);
+  for (let i = 0; i < 9; i++) {
+    const [cx, cz] = at(-2 * g.side + rng.range(-0.8, 0.8), 0.9 + rng.range(-0.8, 0.8));
+    m.box('#f0c98c', 0.16, 0.03, 0.07, cx, g.y + 0.06, cz, 0, rng.range(0, 6), 0);
+  }
+}

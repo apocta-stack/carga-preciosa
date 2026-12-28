@@ -147,7 +147,7 @@ export const CONFIG = {
   },
 
   // after the finish line: the last words are said before the results card covers them (seconds)
-  ending: { WIN: 3.2, LOSE: 2.6, LONGEST: 9, SKIP: 1.8, SLOW: 1.2 }, // seconds in the square before the results; LONGEST = when somebody is still talking, SLOW = slow motion after losing everybody
+  ending: { WIN: 4.2, LOSE: 2.6, LONGEST: 9, SKIP: 1.8, SLOW: 1.2 }, // seconds in the square before the results; LONGEST = when somebody is still talking, SLOW = slow motion after losing everybody
 
   score: {
     ROADS_KEPT: 60, // how many roads the game remembers your best on
@@ -238,10 +238,21 @@ export const CONFIG = {
     QUIET: 5, // silence after every conversation
     SMALL_TALK_MIN: 11, // seconds before anyone starts chatting again
     SMALL_TALK_MAX: 19,
+    CHEER: 3, // good moves in a row before somebody says something nice
+    BRIDGE_FAST: 7.5, // m/s at which a bridge deserves another conversation
+    BRAKE: 5, // m/s per second: anything harder gets commented on
     FAST: 10.5, // m/s at which people start to object
   },
 
   // before leaving: people climb on. Touching the gas hurries them up.
+  arrival: {
+    BRAKE: 0.55, // how firmly the truck pulls up in the square
+    SPEED: 0.7, // m/s: slow enough to climb down
+    PAUSE: 0.2, // seconds
+    EVERY: 0.3, // seconds between one and the next
+    CLIMB_TIME: 0.55,
+    WALK: 2.4, // m/s
+  },
   boarding: {
     CLIMBERS: 4,
     WALK: 2.1, // m/s

@@ -242,6 +242,10 @@ input:focus-visible {
   --paper: var(--bad);
   color: var(--cal);
 }
+/* while people run after the truck, that matters more than applause */
+.count:has(~ .chase:not([hidden])) .claps {
+  display: none;
+}
 /* the scheduled service, also on its way */
 .bus {
   position: absolute;

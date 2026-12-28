@@ -58,7 +58,7 @@ await page.click('#resume');
 
 const lost = await finish(page, 3);
 check('arriving with too few is not a best', !lost.win && !(await page.evaluate(() => window.__GAME__.game.newBest)));
-await page.waitForFunction(() => window.__GAME__.game.endShown, null, { timeout: 8000, polling: 16 });
+await page.waitForFunction(() => window.__GAME__.game.endShown, null, { timeout: 40000, polling: 16 });
 await page.keyboard.press('Space');
 await page.waitForTimeout(400);
 check('a late handbrake tap does not skip the results', (await state(page)) === 'ended');

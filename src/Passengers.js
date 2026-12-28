@@ -14,7 +14,8 @@ import { CAST, PARTS, buildCharacter, newPose, poseRig, NAMESAKES } from './Char
  * BOARDING  climbing on before the truck leaves (Boarding.js)
  * RUNNING   chase the truck; CLIMBING over the tailgate if it goes slowly enough (Chase.js)
  */
-export const STATE = { RIDING: 'riding', SLIPPING: 'slipping', RAGDOLL: 'ragdoll', GETUP: 'getup', STANDING: 'standing', RUNNING: 'running', CLIMBING: 'climbing', BOARDING: 'boarding' };
+const BULKY = new Set(['cow', 'donkey', 'cart', 'bananas']);
+export const STATE = { RIDING: 'riding', SLIPPING: 'slipping', RAGDOLL: 'ragdoll', GETUP: 'getup', STANDING: 'standing', RUNNING: 'running', CLIMBING: 'climbing', BOARDING: 'boarding', LEAVING: 'leaving' };
 
 const V = CANNON.Vec3;
 const a1 = new V();
@@ -620,6 +621,18 @@ export class Passengers {
   }
   /** People on foot hop out of the way of the truck instead of walking through it. */
   _hopAside(pos, dt) {
+    // nobody gets up inside a cow
+    for (const it of this.crowd || []) {
+      const b = BULKY.has(it.kind) && it.active && it.body?.position;
+      if (!b) continue;
+      const dx = pos.x - b.x;
+      const dz = pos.z - b.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      if (d < 1.5 && Math.abs(pos.y - b.y) < 2.5) {
+        pos.x += (dx / d) * 2.6 * dt;
+        pos.z += (dz / d) * 2.6 * dt;
+      }
+    }
     if (this.truck.absSpeed < 1 || !this.nearTruck(pos, 0.45)) return;
     const k = (Math.sign(this.sideX) || 1) * 6 * dt;
     pos.x += this.truck.right.x * k;
@@ -645,6 +658,7 @@ export class Passengers {
         if (p.rag.done && (!p.baby || p.baby.rag.done)) this._getUp(p);
       } else if (p.state === STATE.GETUP) {
         p.upT += dt;
+        this._hopAside(p.standPos, dt);
         if (p.upT > 0.75) {
           p.state = STATE.STANDING;
           p.standT = 0;
@@ -656,6 +670,7 @@ export class Passengers {
         if (!p.gaveUp && this.fedUp(p)) {
           p.gaveUp = true;
           this.chase.quit(p);
+          this.bus.emit('quit', { p });
         } else if (!p.gaveUp && !this.over && p.standT > CONFIG.chase.COMPLAIN_TIME) {
           p.state = STATE.RUNNING;
           this.chase.begin(p);
@@ -669,6 +684,7 @@ export class Passengers {
           p.state = STATE.STANDING;
           p.gaveUp = true;
           p.standT = 99;
+          if (!this.over) this.bus.emit('quit', { p });
         }
       } else if (p.state === STATE.CLIMBING && this.chase.climb(p, dt)) {
         this.world.addBody(p.body);
@@ -714,7 +730,7 @@ export class Passengers {
       else if (p.state === STATE.RAGDOLL) {
         p.rag.render(alpha);
         if (p.baby?.rag) p.baby.rag.render(alpha);
-      } else if (p.run && (p.state === STATE.RUNNING || p.state === STATE.CLIMBING || p.state === STATE.BOARDING)) {
+      } else if (p.run && (p.state === STATE.RUNNING || p.state === STATE.CLIMBING || p.state === STATE.BOARDING || p.state === STATE.LEAVING)) {
         this.chase.pose(p, time);
         p.rig.setFace(p.state === STATE.RUNNING);
         if (p.baby) this._holdBaby(p, time);

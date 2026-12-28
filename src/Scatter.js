@@ -149,6 +149,28 @@ export function scatter(road) {
   for (const t of out.houses) {
     for (const h of t.list) out.solids.push({ x: h.x, y: h.y, z: h.z, r: 2.7, h: 3 });
     out.solids.push({ x: t.church.x, y: t.church.y, z: t.church.z, r: 3.6, h: 7 });
+    // what each town lives on, stacked where people pass: coffee at the bottom, pine at the top
+    const low = t.name === 'Marcala';
+    const free = (q, r) => out.solids.every((o) => Math.hypot(o.x - q.x, o.z - q.z) > o.r + r);
+    t.goods = [];
+    const put = (kind, s, lat, r, solid) => {
+      const p = road.pointAt(s, lat);
+      const q = { kind, x: p.x, z: p.z, y: road.heightAt(p.x, p.z), yaw: p.heading, seed: rng.next(), side: Math.sign(lat) };
+      const steep = Math.max(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => Math.abs(road.heightAt(p.x + a, p.z + b) - q.y)));
+      if (!free(q, r) || steep > 0.5) return false;
+      t.goods.push(q);
+      if (solid) out.solids.push({ x: q.x, y: q.y, z: q.z, r: solid, h: 1.2 });
+      return true;
+    };
+    const gate = low ? road.marcalaGate : road.cabanasGate;
+    const out_ = low ? 1 : -1; // away from the houses
+    for (const side of [-1, 1]) {
+      // by the walls
+      let n = 0;
+      for (let k = 0; k < 9 && n < 2; k++) if (put('small', gate - out_ * rng.range(6, 30), side * rng.range(6.2, 6.6), 0.45, 0.5)) n++;
+      // the big one, just outside the arch
+      for (let k = 0; k < 14; k++) if (put('big', gate + out_ * rng.range(5, 22), side * (road.hw[Math.round(gate)] + rng.range(3, 5)), 2, 1.5)) break;
+    }
   }
   return out;
 }

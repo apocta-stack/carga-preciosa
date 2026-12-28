@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
-import { angDiff, clamp, damp } from './util.js';
+import { angDiff, clamp, damp, lerp } from './util.js';
 import { BED } from './Truck.js';
 import { newPose, poseRig } from './Characters.js';
 
@@ -153,11 +153,22 @@ export class Chase {
         o.shR[2] = -0.12;
         o.elL[0] = o.elR[0] = -0.35;
       }
+      if (r.wave > 0) {
+        // both arms up: they made it, and they can hardly believe it
+        const up = Math.sin(time * 9 + p.phase) * 0.3;
+        o.shL[0] = lerp(o.shL[0], -2.7 + up, r.wave);
+        o.shR[0] = lerp(o.shR[0], -2.7 - up, r.wave);
+        o.shL[2] = lerp(0, 0.35, r.wave);
+        o.shR[2] = lerp(o.shR[2], -0.35, r.wave);
+        o.elL[0] = o.elR[0] = lerp(-0.35, -0.25, r.wave);
+        o.hipL[0] = o.hipR[0] = -0.12;
+        o.knL[0] = o.knR[0] = 0.24;
+      }
       if (p.type === 'mother') {
         o.shL[0] = o.shR[0] = -0.75;
         o.elL[0] = o.elR[0] = -1.35;
       }
-      o.drop = -Math.abs(Math.cos(r.step)) * 0.07 * amp;
+      o.drop = r.wave > 0 ? -Math.abs(Math.sin(time * (p.rig.dims.sc < 0.85 ? 7 : 5) + p.phase)) * (p.rig.dims.sc < 0.85 ? 0.2 : 0.07) * r.wave : -Math.abs(Math.cos(r.step)) * 0.07 * amp;
     }
     q.setFromAxisAngle(UP, r.yaw);
     poseRig(p.rig, v, q, o);

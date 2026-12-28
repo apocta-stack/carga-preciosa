@@ -231,6 +231,11 @@ export class UI {
     $('tumble').hidden = true;
     $('help').hidden = true;
     const bus = round.bus;
+    bus.on('quit', ({ p }) => {
+      if (this.demo || round.finished) return;
+      this.last.gone = 0; // redraw the marks
+      if (round.passengers.reachable >= round.target) this.tip(`${p.name} ${p.type === 'mother' ? 'have' : 'has'} had enough, and will walk`, 2.4);
+    });
     bus.on('fall', ({ p }) => {
       const c = $('count');
       c.classList.remove('bump');
@@ -541,7 +546,7 @@ export class UI {
     this.set('need', this.hopeless ? 'Too few left' : `Need ${r.target} in ${NAMES[r.direction][1]}`);
     $('hud').classList.toggle('under-way', r.time > 5 && !r.finished); // by now everybody knows where this goes
     $('routeBus').style.left = (r.busProgress * 100).toFixed(1) + '%';
-    this.set('speed', String(Math.round(r.truck.absSpeed * 3.6)));
+    this.set('speed', (r.truck.speed < -0.8 ? 'R ' : '') + Math.round(r.truck.absSpeed * 3.6));
     // an old needle: it swings, it overshoots, it trembles with the engine
     const goal = dialAngle(r.truck.absSpeed * 3.6);
     this.nv = (this.nv || 0) + ((goal - (this.na ?? goal)) * 130 - (this.nv || 0) * 13) * Math.min(dt, 0.03);
@@ -701,7 +706,7 @@ export class UI {
       const n = document.createElement('span');
       n.textContent = p.name;
       const w = document.createElement('span');
-      const spots = PLACES.filter((l) => !/hat/.test(l) || p.type === 'farmer');
+      const spots = PLACES.filter((l) => (!/hat/.test(l) || p.type === 'farmer') && ![...ul.querySelectorAll('span:last-child')].some((e) => e.textContent === l));
       w.textContent = p.chasing ? 'is still running.' : p.type === 'mother' ? 'are fine. The baby loved it.' : spots[(round.seed + i * 3) % spots.length];
       li.append(n, w);
       ul.append(li);

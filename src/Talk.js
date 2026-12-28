@@ -9,8 +9,8 @@ import { CLIPS } from './voices.js';
  *   start()  a small conversation between people who are really on board, and the driver
  * Every line leaves as one 'say' event; the interface draws the bubble and the sound plays the voice.
  */
-const RIDING = (p) => p.state === STATE.RIDING || p.state === STATE.SLIPPING;
-const whereIs = (p) => (RIDING(p) ? p.body.position : p.rig.parts.head.position);
+const RIDING = (p) => p.state === STATE.RIDING || p.state === STATE.SLIPPING || p.state === STATE.LEAVING;
+const whereIs = (p) => (RIDING(p) && p.state !== STATE.LEAVING ? p.body.position : p.rig.parts.head.position);
 
 /** How long the recording is, or a fair guess when there is none. */
 export const spoken = (who, es) => CLIPS[clipId(who, es)]?.[2] ?? 0.6 + es.length * 0.062;
@@ -18,10 +18,12 @@ export const spoken = (who, es) => CLIPS[clipId(who, es)]?.[2] ?? 0.6 + es.lengt
 export const shown = (es, en, secs) => Math.max(CONFIG.talk.READ_BASE + (es.length + en.length) * CONFIG.talk.READ_PER_LETTER, secs + CONFIG.talk.AFTER_VOICE);
 
 /** What went wrong just now is worth interrupting a silence for: these happen once or twice a drive. */
-const RARE = new Set(['moto', 'nunhit', 'donkeyhit', 'crash', 'air', 'tilt', 'recover', 'fast', 'downhill', 'horn']);
+const RARE = new Set(['moto', 'nunhit', 'donkeyhit', 'crash', 'air', 'tilt', 'recover', 'fast', 'downhill', 'horn', 'cheer', 'reverse', 'bridgefast']);
 
 /** The same words are the same joke, wherever in the script they stand. */
 const words = (talk) => talk.map((l) => l[1]).join(' / ');
+/** What a driver still says with nobody in the back. */
+const TO_NOBODY = new Set(['empty', 'recover', 'crash', 'moto', 'arrive', 'chase']);
 const LATE = new Set(['¡Ya casi llegábamos!']);
 const CHILD = new Set(['kid', 'kid2', 'mother']);
 
@@ -91,6 +93,8 @@ export class Talk {
       this.honks = [];
       this.start('horn', 0.3, 1);
     });
+    // three good moves in a row: even the back has to admit it
+    b.on('style', ({ chain }) => chain === CONFIG.talk.CHEER && this.start('cheer', 0.7, 0.9));
     b.on('rockfall', () => this.start('rockfall', 0, 0.9));
     b.on('finish', (res) => res.arrived && this.start('arrive', 0.9, 1, true));
     this.yelpT = 0;
@@ -153,7 +157,8 @@ export class Talk {
   /* ---------- conversations ---------- */
   /** Give the parts to people who are on board. A missing role means the talk cannot happen. */
   cast(talk) {
-    const here = this.r.passengers.list.filter((p) => p.state === STATE.RIDING);
+    const here = this.r.passengers.list.filter((p) => p.state === STATE.RIDING || p.state === STATE.LEAVING);
+    if (!here.length && !TO_NOBODY.has(this.casting)) return null; // no speeches to an empty truck
     const out = [];
     const parts = {};
     for (const [who, es, en] of talk) {
@@ -185,6 +190,7 @@ export class Talk {
     // when it goes wrong, the nun has first refusal
     if (['crash', 'fast', 'tilt', 'air', 'mudhole', 'arrive'].includes(kind) && this.rng.chance(0.6)) pool.sort((a, b) => +b.some((l) => l[0] === 'nun') - +a.some((l) => l[0] === 'nun'));
     pool.sort((a, b) => (this.heard.get(words(a)) || 0) - (this.heard.get(words(b)) || 0));
+    this.casting = kind;
     for (const talk of pool) {
       const lines = this.cast(talk);
       if (!lines) continue;
@@ -228,7 +234,7 @@ export class Talk {
         else {
           const rest = this.queue;
           this.queue = [];
-          this.speak(l.who, [l.es, l.en], { p: l.p, pos: l.p ? () => (RIDING(l.p) ? l.p.body.position : null) : this.cab });
+          this.speak(l.who, [l.es, l.en], { p: l.p, pos: l.p ? () => (RIDING(l.p) ? whereIs(l.p) : null) : this.cab });
           this.queue = rest;
         }
         if (!this.queue.length) {
@@ -241,7 +247,7 @@ export class Talk {
 
     const { truck: t, road, dir } = r;
     const near = !!road.bridgeAt(r.s + dir * 8, 1);
-    if (near && !this.wasBridge) this.start('bridge', 0, 0.7);
+    if (near && !this.wasBridge) t.absSpeed > CONFIG.talk.BRIDGE_FAST ? this.start('bridgefast', 0, 0.9) : this.start('bridge', 0, 0.7);
     this.wasBridge = near;
     const i = Math.max(0, Math.min(road.n - 1, Math.round(r.s + dir * 13)));
     const bend = road.kind[i] === 'h';
@@ -258,6 +264,22 @@ export class Talk {
     if (this.fastT > 1.2) {
       this.fastT = -9;
       this.start(r.dir < 0 && this.rng.chance(0.5) ? 'downhill' : 'fast', 0, 0.8);
+    }
+    this.backT = t.speed < -1.2 ? (this.backT || 0) + dt : Math.min(0, this.backT || 0);
+    if (this.backT > 1.3) {
+      this.backT = -25;
+      this.start('reverse');
+    }
+    // from fast to nothing: somebody has an opinion about that
+    this.top = Math.max(t.absSpeed, (this.top || 0) - dt * CONFIG.talk.BRAKE);
+    if (this.top - t.absSpeed > 4.5 && t.braking && r.style.t - r.style.hit.t > 2) {
+      this.top = 0;
+      this.start('brake', 0.7, 0.55);
+    }
+    this.waitT = t.absSpeed < 1 && r.passengers.running.length ? (this.waitT || 0) + dt : 0;
+    if (this.waitT > 2.2) {
+      this.waitT = -30;
+      this.start('waiting', 0, 0.8);
     }
     this.idle = t.absSpeed < 0.4 ? this.idle + dt : 0;
     if (this.idle > 6) {

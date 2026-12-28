@@ -581,7 +581,7 @@ export function buildTruckMesh({ BLUE, BLUE_D, WHITE, sign, motto } = { ...PAINT
   }
 
   if (typeof document !== 'undefined') {
-    root.add(signPlane(sign, 1.6, 0.27, '#a8281f', null, 0, BED.floor + 0.14, 2.372, 0, 'Shrikhand'));
+    root.add(signPlane(sign, 1.6, 0.27, '#fff3d0', null, 0, BED.floor + 0.14, 2.372, 0, 'Shrikhand'));
     const top = signPlane(motto, 1.4, 0.13, '#f7e9b8', null, 0, 1.055, -1.405, Math.PI, 'Shrikhand');
     root.add(top);
   }

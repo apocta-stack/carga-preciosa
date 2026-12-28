@@ -1253,8 +1253,8 @@ export class Obstacles {
     it.spill -= dt;
     it.call -= dt;
     if (it.call < 0 && it.spill <= 0 && Math.abs(ahead) < 58) {
-      it.call = this.rng.range(2.6, 3.8);
-      if (it.calls++ < 7) this.bus.emit('road', { who: 'vendor', kind: 'call', pos: it.head, loud: 1.6, side: true });
+      it.call = this.rng.range(3.6, 5.4);
+      if (it.calls++ < 4) this.bus.emit('road', { who: 'vendor', kind: 'call', pos: it.head, loud: 1.6, side: true });
     }
     this._meet(it, ahead, 'bananas', 22, 0.9);
     if (this._shoved(it, dt)) return void (it.v = 0);

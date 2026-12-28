@@ -245,8 +245,7 @@ const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile:
     const push = (i) => { PAD.buttons[i] = { pressed: true, value: 1 }; go(0.1); PAD.buttons[i] = { pressed: false, value: 0 }; go(0.1); };
     await drive();
     push(9);
-    push(13);
-    push(13);
+    for (let i = 0; i < 6 && document.activeElement.type !== 'range'; i++) push(13);
     const on = document.activeElement.type;
     push(0);
     const state = g.state;

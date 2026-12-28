@@ -13,7 +13,7 @@ const v = new THREE.Vector3();
 const q = new THREE.Quaternion();
 
 export class Boarding {
-  constructor(round) {
+  constructor(round, brief = false) {
     this.r = round;
     this.t = 0;
     this.active = true;
@@ -23,12 +23,12 @@ export class Boarding {
     const rng = round.rng;
     // one of each kind who has something to say, the nun first; a different few every time
     const talkers = rng.shuffle(P.list.filter((p, i, l) => BOARDING[p.type] && l.findIndex((o) => o.type === p.type) === i));
-    this.people = talkers.sort((a, b) => (b.type === 'nun') - (a.type === 'nun')).slice(0, B.CLIMBERS);
+    this.people = talkers.sort((a, b) => (b.type === 'nun') - (a.type === 'nun')).slice(0, brief ? 1 : B.CLIMBERS);
     this.people.forEach((p, i) => {
       round.world.removeBody(p.body);
       p.state = STATE.BOARDING;
       const at = this._spot(i % 2 ? 1.1 : -0.9, BED.zBack + 1.6 + i * 1.0, new THREE.Vector3());
-      p.run = { pos: at, yaw: this._yaw(), step: rng.range(0, 6), v: 0, calm: true, start: 1.7 + i * B.EVERY };
+      p.run = { pos: at, yaw: this._yaw(), step: rng.range(0, 6), v: 0, calm: true, start: brief ? 0.15 : 1.7 + i * B.EVERY };
       p.standYaw = p.run.yaw;
     });
     const say = (l, t, pos, p) => ({ who: l[0], line: l.slice(1), t, pos, p });
@@ -39,10 +39,11 @@ export class Boarding {
       // the second time in one evening somebody climbs on, they have something else to say
       const times = (x) => round.talk.heard.get(x[1]) || 0;
       const l = [BOARDING[p.type], ...(BOARDING.again[p.type] || [])].sort((x, y) => times(x) - times(y))[0];
-      if (l && (i < 2 || p.type === 'nun')) this.cues.push(say(l, p.run.start + 0.9, head(p), p));
+      if (l && !brief && (i < 2 || p.type === 'nun')) this.cues.push(say(l, p.run.start + 0.9, head(p), p));
     });
-    this.go = say(BOARDING.go, 0, cab);
-    this.end = Math.max(...this.people.map((p) => p.run.start), 0) + 2.6;
+    this.go = say(round.talk.pick('go', BOARDING.go, 1), 0, cab);
+    if (brief) this.cues.length = 0;
+    this.end = Math.max(...this.people.map((p) => p.run.start), 0) + (brief ? 1.9 : 2.6);
     this.cranked = false;
   }
 

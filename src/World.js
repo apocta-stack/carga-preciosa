@@ -3,7 +3,7 @@ import { Rng, Model, clamp, lerp, smooth, fbm, paint, sceneryPaint, disposeTree 
 import { look } from './toon.js';
 import { groundMaterial, hillsMaterial, waterMaterial } from './Ground.js';
 import * as F from './Flora.js';
-import { house, church } from './Town.js';
+import { house, church, goods } from './Town.js';
 import { signPlane } from './Truck.js';
 import { buildCharacter, newPose, poseRig } from './Characters.js';
 
@@ -276,6 +276,7 @@ export class World {
       const m = new Model();
       for (const h of t.list) house(m, h, this.rng);
       church(m, t.church, this.rng);
+      for (const g of t.goods) goods(m, g, t.name, this.rng);
       const up = t.name === 'Marcala' ? 1 : -1;
       const gate = up > 0 ? this.road.marcalaGate : this.road.cabanasGate;
       this._bunting(m, up > 0 ? 8 : this.road.n - 1 - 40, up > 0 ? 40 : this.road.n - 9);

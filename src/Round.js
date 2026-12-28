@@ -11,6 +11,7 @@ import { Weather } from './Weather.js';
 import { scatter } from './Scatter.js';
 import { Talk } from './Talk.js';
 import { Style } from './Style.js';
+import { Arrival } from './Arrival.js';
 import { beaten } from './Roads.js';
 import { Boarding } from './Boarding.js';
 
@@ -76,6 +77,7 @@ export class Round {
     const P = CONFIG.passengers;
     this.passengers = new Passengers({ world, road: this.road, truck: this.truck, materials: mat, group: this.group, bus: this.bus, rng: this.rng, total, nun });
     this.obstacles = new Obstacles({ world, road: this.road, dir: this.dir, truck: this.truck, materials: mat, group: this.group, bus: this.bus, seed: this.seed, only: obstacles, nunAboard: this.passengers.list.some((p) => p.type === 'nun') });
+    this.passengers.crowd = this.obstacles.items;
     this.total = this.passengers.total;
     // still a throw of the dice, but within reach: the better you know this road, the more people it asks for
     const dice = this.rng.int(P.TARGET_MIN, P.TARGET_MAX);
@@ -243,8 +245,8 @@ export class Round {
   }
 
   /** Hold the truck while the last few people climb on. */
-  board() {
-    this.boarding = new Boarding(this);
+  board(brief = false) {
+    this.boarding = new Boarding(this, brief);
   }
 
   step(dt, input) {
@@ -274,6 +276,7 @@ export class Round {
     this.obstacles.preStep(dt, this.s);
     this.world.step(dt);
     this.passengers.postStep(dt);
+    this.arrival?.step(dt);
     this.style.step(dt);
     this.talk.step(dt);
 
@@ -350,6 +353,7 @@ export class Round {
       chain: this.style.best,
       fallen: this.passengers.list.filter((p) => !isIn(p)),
     };
+    if (arrived) this.arrival = new Arrival(this);
     this.bus.emit('finish', this.result);
   }
 
