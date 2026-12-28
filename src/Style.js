@@ -1,10 +1,25 @@
-import { CONFIG } from './config.js';
+import { CONFIG, GROUP } from './config.js';
 import { clamp } from './util.js';
 
 /**
  * Watches the driving. Good moves earn applause, each worth more than the last until somebody falls out;
  * and every fall gets its reason, so the next drive can be better.
  */
+const WHAT = {
+  tree: 'Hit a tree',
+  pole: 'Hit a pole',
+  house: 'Hit a wall',
+  stone: 'Hit a rock',
+  wood: 'Hit a log',
+  bank: 'Hit the bank',
+  rail: 'Hit the bridge',
+  animal: 'Hit an animal',
+  cow: 'Hit a cow',
+  donkey: 'Hit a donkey',
+  cart: 'Hit a horse cart',
+  moto: 'Hit a motorbike',
+  bananas: 'Hit the banana truck',
+};
 const HALF = { x: 0.98, z: 2.6 };
 const SIZE = { donkey: 0.55, cow: 0.6, moto: 0.45, cart: 1, bananas: 1.25, boulder: 0.6, log: 0.3, nun: 0.3, pedestrian: 0.3, cowman: 0.3 };
 export const MOVES = {
@@ -29,15 +44,21 @@ export class Style {
     this.t = 0;
     this.pending = [];
     const { bus } = round;
-    bus.on('impact', (e) => e.dv > 0.8 && (this.hit = { t: this.t, dv: e.dv, what: e.body?.matter || (e.group ? 'thing' : '') }));
+    bus.on('impact', (e) => e.dv > 0.8 && (this.hit = { t: this.t, dv: e.dv, what: round.obstacles.items.find((o) => o.body === e.body && WHAT[o.kind])?.kind || e.body?.matter || (e.group === GROUP.GROUND ? 'bank' : e.group === GROUP.BRIDGE ? 'rail' : '') }));
     bus.on('land', ({ air }) => {
       if (air < 0.2) return;
       this.landed = { t: this.t };
       if (air > CONFIG.style.AIR) this.pending.push({ at: this.t + 1.6, from: this.t, kind: 'jump' });
     });
-    bus.on('slip', ({ p }) => (p.cause = this.cause()));
+    // asked a moment later: the bump that did it may still be on its way through the list of listeners
+    this.asked = [];
+    bus.on('slip', ({ p }) => {
+      p.cause = null;
+      p.causeT = this.t;
+      this.asked.push(p);
+    });
     bus.on('fall', ({ p }) => {
-      p.cause ||= this.cause();
+      if (!p.cause || this.t - p.causeT > 3) p.cause = this.cause(); // caught themselves then: this is another story
       this.fell = this.t;
       if (this.chain > 1) bus.emit('chainbreak', { chain: this.chain });
       this.chain = 0;
@@ -62,12 +83,13 @@ export class Style {
     const { truck, road, s } = this.r;
     const kmh = Math.round(truck.absSpeed * 3.6);
     if (truck.up.y < 0.5) return road.bridgeAt(s, 4) ? 'Off the bridge' : 'Rolled over';
-    if (this.t - this.hit.t < 1.5) return { tree: 'Hit a tree', house: 'Hit a wall', stone: 'Hit a rock', animal: 'Hit an animal', moto: 'Hit a motorbike', wood: 'Hit a log' }[this.hit.what] || 'Hit something';
+    if (this.t - this.hit.t < 2) return WHAT[this.hit.what] || 'Hit something';
     if (this.t - this.landed.t < 1.2) return `Jumped at ${Math.max(kmh, Math.round((this.fast || 0) * 3.6))} km/h`;
     const { side = 0, along = 0, jolt = 0 } = this.felt || {};
     if (jolt > 1 && jolt > side * 2.2) return `Bumps at ${kmh} km/h`;
     if (along > side && along > 0.4) return truck.braking ? 'Braked too hard' : 'Shook the truck';
-    return `Bend at ${kmh} km/h`;
+    if (!this.r.onRoad && kmh > 8) return `Off the road at ${kmh} km/h`;
+    return kmh < 14 ? 'Shook the truck' : `Bend at ${kmh} km/h`;
   }
 
   award(kind) {
@@ -85,6 +107,7 @@ export class Style {
     const { truck, road } = r;
     const S = CONFIG.style;
     this.t += dt;
+    while (this.asked.length) this.asked.pop().cause = this.cause();
     const sp = truck.absSpeed;
     this.fast = Math.max(sp, (this.fast || 0) - dt * 6);
     // what the people in the back feel, as a slow average of the worst of it
@@ -119,6 +142,7 @@ export class Style {
 
     // a tight bend taken with some speed and everybody still standing
     const hp = Math.abs(road.curv[clamp(Math.round(r.s), 0, road.n - 1)]);
+    if (!r.onRoad) this.bend = null; // lovely, but not a bend
     if (hp > S.BEND_CURVE && r.onRoad) {
       this.bend ||= { from: this.t, min: sp, s: r.s };
       this.bend.min = Math.min(this.bend.min, sp);

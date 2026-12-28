@@ -141,7 +141,7 @@ export class Round {
         p.body = new CANNON.Body({ mass: 0, material: this.materials.boulder });
         if (p.h) p.body.addShape(new CANNON.Box(new CANNON.Vec3(p.r, p.h / 2, p.r)), new CANNON.Vec3(0, p.h / 2, 0));
         else p.body.addShape(new CANNON.Sphere(p.r));
-        p.body.matter = p.r > 1 ? 'house' : p.h ? 'tree' : 'stone';
+        p.body.matter = p.r > 1 ? 'house' : p.pole ? 'pole' : p.h ? 'tree' : 'stone';
         p.body.position.set(p.x, p.y, p.z);
         setFilter(p.body, GROUP.PROP, GROUP.TRUCK | GROUP.RAGDOLL);
       }
@@ -205,15 +205,23 @@ export class Round {
       return o.kind === 'log' ? o : road.pointAt(clamp(o.s, 0, road.n - 1), o.lat);
     };
     const solid = this.obstacles.items.filter((o) => !['pedestrian', 'rockfall', 'nun', 'cowman', 'hen', 'rooster', 'iguana'].includes(o.kind) && !(o.kind === 'moto' && o.mode !== 'crashed'));
+    const clear = (q) => {
+      const p = road.pointAt(q, 0);
+      if (road.bridgeAt(q, 4.5)) return false;
+      // and room to get going: not nose to nose with the thing that just stopped you
+      if (solid.some((o) => { const c = at(o); const d = road.project(c.x, c.z); return (d.s - q) * this.dir > 0 && (d.s - q) * this.dir < CONFIG.controls.RESCUE_CLEAR && Math.abs(d.lat) < 2.6; })) return false;
+      if (road.mudholes.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.r + 3)) return false;
+      return !solid.some((o) => { const c = at(o); return Math.hypot(c.x - p.x, c.z - p.z) < 5 || (o.kind === 'log' && Math.abs(o.s - q) < 5); });
+    };
+    // a mud hole whose middle is behind you has been dealt with: no second helping
+    const hole = road.mudholes.find((m) => (s - m.s) * this.dir > -1 && (s - m.s) * this.dir < m.r + 4);
+    if (hole) {
+      const past = clamp(hole.s + this.dir * (hole.r + 4), 12, road.n - 13);
+      if (clear(past)) return past;
+    }
     for (let k = 0; k < 30; k++) {
       const q = clamp(s - this.dir * k * 2, 12, road.n - 13);
-      const p = road.pointAt(q, 0);
-      if (road.bridgeAt(q, 4.5)) continue;
-      // and room to get going: not nose to nose with the thing that just stopped you
-      if (solid.some((o) => { const c = at(o); const d = road.project(c.x, c.z); return (d.s - q) * this.dir > 0 && (d.s - q) * this.dir < CONFIG.controls.RESCUE_CLEAR && Math.abs(d.lat) < 2.6; })) continue;
-      if (road.mudholes.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.r + 3)) continue;
-      if (solid.some((o) => { const c = at(o); return Math.hypot(c.x - p.x, c.z - p.z) < 5 || (o.kind === 'log' && Math.abs(o.s - q) < 5); })) continue;
-      return q;
+      if (clear(q)) return q;
     }
     return clamp(s, 12, road.n - 13);
   }

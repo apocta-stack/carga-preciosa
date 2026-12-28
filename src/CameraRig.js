@@ -81,15 +81,16 @@ export class CameraRig {
     const tx = this.focus.x - fx * (dist + Math.max(lead, 0) * 0.5);
     const tz = this.focus.z - fz * (dist + Math.max(lead, 0) * 0.5);
     let ty = this.focus.y + height;
-    // stay above the hillside, both at the camera and halfway to the truck
+    // stay above the hillside, at the camera and all the way to the truck
     const road = r.road;
     ty = Math.max(ty, road.heightAt(tx, tz) + 3.4);
-    for (const h of [0.35, 0.65]) {
+    const most = ty + K.CLIMB; // straight above the truck there is nothing left to see
+    for (const h of [0.35, 0.65, 0.78, 0.88]) {
       const gx = lerp(tx, px, h);
       const gz = lerp(tz, pz, h);
       const g = road.heightAt(gx, gz) + 0.8;
       // height needed at the camera for the sight line to clear this point
-      ty = Math.max(ty, py + 1 + (g - py - 1) / (1 - h));
+      ty = Math.max(ty, Math.min(most, py + 1 + (g - py - 1) / (1 - h)));
     }
     this.pos.x += (tx - this.pos.x) * (this.snap ? 1 : 1 - Math.exp(-14 * dt));
     this.pos.z += (tz - this.pos.z) * (this.snap ? 1 : 1 - Math.exp(-14 * dt));

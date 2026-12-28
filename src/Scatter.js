@@ -120,7 +120,7 @@ export function scatter(road) {
     if (!q) continue;
     q.prev = last && Math.hypot(last.x - q.x, last.z - q.z) < 40 ? last : null;
     out.pole.push(q);
-    out.solids.push({ x: q.x, y: q.y - 0.3, z: q.z, r: 0.14, h: 6 });
+    out.solids.push({ x: q.x, y: q.y - 0.3, z: q.z, r: 0.14, h: 6, pole: true });
     last = q;
   }
 

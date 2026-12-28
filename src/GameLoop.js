@@ -324,7 +324,9 @@ export class GameLoop {
         this.state = 'driving';
         const job = () => this.ui.toast(`${this.round.total} in the back. Get at least ${this.round.target} to ${direction === 'up' ? 'Cabañas' : 'Marcala'}`, 3.4);
         this.board = boarding ? 1 : 0;
-        if (boarding) {
+        const same = before?.road === road && before.direction === direction;
+        if (boarding && same) this.ui.toast(TIPS[this.save.runs % TIPS.length], 3); // they know the rest
+        else if (boarding) {
           this.round.bus.on('boarded', job);
           this.ui.toast(this.save.runs < 3 ? 'Everybody is climbing on. Gas hurries them up' : TIPS[this.save.runs % TIPS.length], 3.4);
         } else job();

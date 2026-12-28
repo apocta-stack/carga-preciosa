@@ -284,7 +284,7 @@ export class UI {
     bus.on('downpour', () => this.poured++ || this.tip('¡Aguacero! The road just got slippery', 2.4));
     bus.on('rockfall', () => this.tip('¡Derrumbe! Rocks on the road', 1.8));
     bus.on('shortcut', ({ metres }) => this.tip(`¡Atajo! Skipped ${metres} m of road`, 2.4));
-    bus.on('recover', () => this.tip(round.passengers.aboard ? 'Everybody pushed. Nobody is happy.' : 'You pushed. Nobody saw it.', 2));
+    bus.on('recover', () => this.tip(round.passengers.aboard ? `Everybody pushed. Nobody is happy. ${CONFIG.score.RESCUE_COST} seconds lost` : 'You pushed. Nobody saw it.', 2));
   }
 
   /** Messages about the drive: silent while the bot drives behind the menu, and once the drive is decided. */
@@ -449,6 +449,7 @@ export class UI {
       for (const it of R.obstacles.items) if (it.active !== false && it.body?.position && it.body.world) keep(it.body.position, 34);
       for (const b of R.road.bridges) keep(R.road.pointAt(b.s - (R.dir * b.len) / 2, 0), 44);
     }
+    if (this.moveT > 0.2 && this.moveAt) placed.push({ x: this.moveAt[0], y: this.moveAt[1] - 4, w: 290, h: 72 }); // the applause
     let crown = h;
     if (crew.length) {
       const xs = crew.map((q) => q.x);
@@ -586,7 +587,10 @@ export class UI {
       // behind the truck, where there is nothing left to see
       this.moveT -= dt;
       V.set(r.truck.body.position.x, r.truck.body.position.y, r.truck.body.position.z).project(camera);
-      $('move').style.transform = `translate(${((V.x * 0.5 + 0.5) * w).toFixed(0)}px, ${Math.min(h - 70, (-V.y * 0.5 + 0.5) * h + h * 0.15).toFixed(0)}px)`;
+      const tag = w > h && $('surface').getBoundingClientRect();
+      const x = (V.x * 0.5 + 0.5) * w;
+      this.moveAt = [tag?.width && tag.top > h / 2 ? Math.min(x, tag.left - $('move').scrollWidth / 2 - 90) : x, Math.min(h - 70, (-V.y * 0.5 + 0.5) * h + h * 0.15)];
+      $('move').style.translate = `${this.moveAt[0].toFixed(0)}px ${this.moveAt[1].toFixed(0)}px`; // not transform: the pop would scale that as well
       if (this.moveT <= 0) $('move').className = '';
     }
     const s = r.truck.surface;

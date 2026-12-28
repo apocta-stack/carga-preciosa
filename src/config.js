@@ -305,6 +305,7 @@ export const CONFIG = {
     DISTANCE: 24,
     HEIGHT: 12.5, // low enough to see the valley, high enough to see into the bed
     LOOK_AHEAD: 3.6,
+    CLIMB: 13, // m the camera may rise to look over a bank that hides the truck
     BLINK: 0.35, // seconds of dark while people push the truck back on the road
     SPEED_LEAD: 0.25, // metres further ahead for every m/s
     PEEK_AT: 20, // m ahead: with touch controls the camera leans right when the road there goes under the right thumb

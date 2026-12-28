@@ -379,7 +379,7 @@ export class AudioManager {
     if (group === GROUP.RAGDOLL) return this.boing(pos, 0.5); // people bounce, they do not clang
     if (what === 'animal' || what === 'moto') return; // they speak for themselves
     if (what === 'wood') this.play('hit-wood', pos, k, { gap: 0.2, rate: 0.9 + Math.random() * 0.2 });
-    else if (what === 'tree') this.play('hit-tree', pos, k, { gap: 0.2, rate: 0.9 + Math.random() * 0.2 });
+    else if (what === 'tree' || what === 'pole') this.play('hit-tree', pos, k, { gap: 0.2, rate: 0.9 + Math.random() * 0.2 });
     else if (what === 'stone') this.play('hit-stone', pos, k, { gap: 0.2, rate: 0.85 + Math.random() * 0.25 });
     this.impact(what ? v * 0.6 : v, pos, group === GROUP.PROP);
     if (v > 3.5) this.hen(pos, true);
