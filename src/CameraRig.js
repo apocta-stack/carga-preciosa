@@ -58,7 +58,8 @@ export class CameraRig {
     if (!close && !r.finished && r.onRoad) {
       const q = r.road.pointAt(clamp(r.s + r.dir * K.INTO_AT, 0, r.road.n - 1), 0);
       const off = angDiff(Math.atan2(px - q.x, pz - q.z), this.yaw);
-      into = clamp(off * K.INTO, -K.INTO_MAX, K.INTO_MAX);
+      const most = K.INTO_MAX + (this.camera.aspect < 1 ? K.INTO_TALL.MORE : 0);
+      into = clamp(off * (this.camera.aspect < 1 ? K.INTO_TALL.PART : K.INTO), -most, most);
     }
     this.into = this.snap ? into : damp(this.into || 0, into, K.INTO_LAG, dt);
     const yaw = this.yaw + this.into + (this.camera.aspect < 1 ? K.ANGLE_TALL : K.ANGLE) * (1 - close) + orbit;
@@ -75,7 +76,10 @@ export class CameraRig {
     if (!close && !r.finished) {
       const q = r.road.pointAt(clamp(r.s + r.dir * K.PEEK_AT, 0, r.road.n - 1), 0);
       const right = (q.x - px) * -fz + (q.z - pz) * fx;
-      peek = clamp((right - 3) * K.PEEK, 0, K.PEEK_MAX);
+      // on a narrow screen only as far as the whole truck stays in the picture
+      const c = this.camera;
+      const half = Math.tan((c.fov * Math.PI) / 360) * c.aspect * Math.hypot(K.DISTANCE + K.LOOK_AHEAD, K.HEIGHT) * this.zoom;
+      peek = clamp((right - 3) * K.PEEK, 0, clamp(half - K.PEEK_KEEP, 0, K.PEEK_MAX));
     }
     this.peek = this.snap ? peek : damp(this.peek || 0, peek, 1.6, dt);
     const k = this.snap ? 1 : 1 - Math.exp(-11 * dt);

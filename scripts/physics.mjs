@@ -329,5 +329,40 @@ for (const n of ['dirt', 'mud']) {
   check('perfect when nobody fell and it was fast', drive(false), 1, 1);
   check('perfect after somebody fell out', drive(true), 0, 0);
 }
+{
+  // a phone held upright is narrow: the whole truck stays in the picture, and so does the road ahead
+  const THREE = await import('three');
+  const { CameraRig } = await import('../src/CameraRig.js');
+  const { Autopilot } = await import('../src/Autopilot.js');
+  const v = new THREE.Vector3();
+  let all = 0;
+  let cut = 0;
+  let blind = 0;
+  for (const [seed, direction] of [[8147, 'up'], [8147, 'down'], [4012, 'down']]) {
+    const r = new Round({ seed, direction });
+    if (r.boarding) r.boarding.active = false;
+    r.started = true;
+    const cam = new THREE.PerspectiveCamera(CONFIG.camera.FOV * CONFIG.camera.FOV_TALL, 390 / 844, 0.5, 900);
+    const rig = new CameraRig(cam);
+    rig.attach(r);
+    r.passengers.reseat();
+    const bot = new Autopilot(r, 0.85);
+    for (let i = 0; i < 60 * 90 && !r.finished; i++) {
+      const o = bot.update(1 / 60) || bot.out;
+      r.step(1 / 120, o);
+      r.step(1 / 120, o);
+      rig.update(1 / 60, 1, {});
+      if (i % 6) continue;
+      cam.updateMatrixWorld();
+      const { body: { position: b }, right: R, fwd: F } = r.truck;
+      all++;
+      cut += [[1.1, 2.5], [-1.1, 2.5], [1.1, -2.5], [-1.1, -2.5]].some(([x, z]) => Math.abs(v.set(b.x + R.x * x + F.x * z, b.y + 0.6, b.z + R.z * x + F.z * z).project(cam).x) > 1);
+      const q = r.road.pointAt(Math.max(0, Math.min(r.road.n - 1, r.s + r.dir * 16)), 0);
+      blind += Math.abs(v.set(q.x, r.road.heightAt(q.x, q.z), q.z).project(cam).x) > 1;
+    }
+  }
+  check('upright phone: truck partly off the screen', (100 * cut) / all, 0, 0.5, ' %');
+  check('upright phone: road 16 m ahead off the screen', (100 * blind) / all, 0, 4, ' %');
+}
 console.log(bad ? `\n${bad} physics checks FAILED` : '\nAll physics checks passed');
 process.exit(bad ? 1 : 0);

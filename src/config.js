@@ -361,6 +361,7 @@ export const CONFIG = {
     PEEK_AT: 20, // m ahead: the camera leans right when the road there goes under the dial or the right thumb
     PEEK: 0.5,
     PEEK_MAX: 5,
+    PEEK_KEEP: 3.5, // m between the middle of the truck and the edge of the screen: it leans no further than that
     SPEED_LEAD_MAX: 3,
     WINDOW_AT: 15, // m: trees and roofs in front of the truck, and of the road this far ahead, open up
     ARCH: 38, // m from a town gate: there the opening stays over the truck alone
@@ -369,8 +370,10 @@ export const CONFIG = {
     INTO: 0.6,
     INTO_MAX: 0.75, // radians
     INTO_LAG: 1.8,
+    INTO_TALL: { PART: 0.75, MORE: 0.2 }, // upright it cannot lean, so it turns further into the bend
     ANGLE_TALL: 0.12, // the same as ANGLE, for a phone held upright
     FOV: 25, // a long lens from far away reads almost isometric
+    FOV_TALL: 1.42, // times wider on a screen that is higher than wide
     ANGLE: 0.4, // three-quarter view: how far round to the side the camera sits (radians)
     YAW_LAG: 2.1,
     SHAKE: 0.55,

@@ -769,16 +769,19 @@ export class UI {
     const tl = $('endTimes');
     tl.textContent = '';
     if (res.arrived) {
+      // a neck-and-neck finish: tenths, or nobody would see who won
+      const tie = RIVALS.findIndex((r) => clock(res.par * r.at) === clock(res.time));
+      const fine = (t) => `${clock(t)}.${Math.floor((t * 10) % 10)}`;
       for (const [i, r] of RIVALS.entries()) {
         const li = document.createElement('li');
         li.className = res.beat > i ? 'got' : '';
         li.innerHTML = PACE[r.id];
-        li.append(Object.assign(document.createElement('span'), { textContent: clock(res.par * r.at) }));
+        li.append(Object.assign(document.createElement('span'), { textContent: (i === tie ? fine : clock)(res.par * r.at) }));
         li.title = r.en;
         tl.append(li);
       }
       const li = Object.assign(document.createElement('li'), { className: 'you' });
-      li.innerHTML = `You <b>${clock(res.time)}</b>`;
+      li.innerHTML = `You <b>${(tie < 0 ? clock : fine)(res.time)}</b>`;
       tl.prepend(li);
     }
     tl.hidden = !res.arrived;

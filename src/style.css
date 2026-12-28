@@ -2346,7 +2346,16 @@ body:has(#pause:not([hidden])) #toast {
     font-size: 14px;
   }
 }
-/* the narrowest phones: all four times on one line */
+/* phones upright: all four times on one line, with tenths as well */
+@media (orientation: portrait) and (max-width: 520px) {
+  #endTimes {
+    gap: 6px 8px;
+    font-size: 17px;
+  }
+  #endTimes li {
+    gap: 4px;
+  }
+}
 @media (max-width: 380px) {
   .side .ticket {
     padding-inline: 22px;

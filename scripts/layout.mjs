@@ -68,7 +68,8 @@ await page.evaluate(() => {
     const r = g.round;
     r.fell = kind === 'perfect' ? 0 : 3;
     const win = kind !== 'lost';
-    const res = { arrived: true, delivered: win ? 10 : 3, aboard: win ? 10 : 3, total: 10, target: 6, win, time: 71, par: 99, beat: win ? 3 : 0, perfect: kind === 'perfect', stars: win ? [true, true, true] : [false, false, false], saved: 8, fell: r.fell, recoveries: 1, topSpeed: 20, maxAir: 2.2, applause: 1750, chain: 5, fallen: win ? [] : r.passengers.list.slice(0, 7), record: win && kind === 'won' ? { promoted: true, licence: { en: 'Donkey licence' }, old: {}, time: 71 } : null };
+    const res = { arrived: true, delivered: win ? 10 : 3, aboard: win ? 10 : 3, total: 10, target: 6, win, time: win ? 71 : 99.4, // lost by a hair: tenths
+      par: 99, beat: win ? 3 : 0, perfect: kind === 'perfect', stars: win ? [true, true, true] : [false, false, false], saved: 8, fell: r.fell, recoveries: 1, topSpeed: 20, maxAir: 2.2, applause: 1750, chain: 5, fallen: win ? [] : r.passengers.list.slice(0, 7), record: win && kind === 'won' ? { promoted: true, licence: { en: 'Donkey licence' }, old: {}, time: 71 } : null };
     const album = kind === 'perfect' ? [] : [1, 2, 3, 4].map(() => ({ pic, name: 'Karla y el bebé', cause: 'Off the road at 58 km/h', wow: 1 }));
     g.ui.end(res, r, false, false, { road: 3040 }, album);
     document.getElementById('endRoute').textContent = 'El Atajo del Susto, road 1595, down';

@@ -6,6 +6,8 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 On an upright phone the truck left the screen on the left in right-hand bends, up to 7.6 s: the camera now leans only as far as the whole truck stays in the picture, and turns further into the bend instead (v1.6).
+- 2026-12-28 "You 1:35, the bus 1:35" and no star: a neck-and-neck finish now shows tenths (v1.6).
 - 2026-12-28 After a win on an upright phone, or with a controller, "Start screen" ran off the edge of the results card; the layout check now looks at the card on 19 screens (v1.6).
 - 2026-12-28 The stamp covered the headline of the results card when the road had a long name (v1.6).
 - 2026-12-28 On a first win "New licence!" took the place of the line saying why it was not a ¡PERFECTO! (v1.6).

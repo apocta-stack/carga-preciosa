@@ -165,7 +165,7 @@ export class GameLoop {
     this.print.resize(w * pr, h * pr);
     this.camera.aspect = w / h;
     // tall phones: widen the lens so the road ahead still fits
-    this.camera.fov = CONFIG.camera.FOV * (w < h ? 1.35 : 1);
+    this.camera.fov = CONFIG.camera.FOV * (w < h ? CONFIG.camera.FOV_TALL : 1);
     this.camera.updateProjectionMatrix();
     this._frame();
   }
