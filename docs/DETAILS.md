@@ -18,5 +18,11 @@
 - The road on the progress bar gets churned up behind the truck.
 - People do not hold a rollover against the driver. They were all there.
 - Lines nobody has heard tonight are told first.
+- At the end everybody climbs down, back row first, and waves, or walks off without a word.
+- Every road has a name somebody's uncle gave it: La Loma de los Tomates, El Atajo del Susto.
+- The first licence is for a donkey.
+- In Marcala coffee dries by the arch; in Cabañas somebody left the axe in the block.
+- Drive over a fence and it falls over. The farmer will find out.
+- Brake too hard and the passengers have a word for it.
 
 **Ideas, not built:** a rider's phone call that keeps cutting out; a chicken crate that bursts open; somebody boarding halfway up.

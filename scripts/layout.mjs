@@ -17,6 +17,7 @@ await page.goto(server.resolvedUrls.local[0] + '?scene=road&seed=7');
 await page.waitForFunction(() => window.__GAME__?.game.mainInfo, null, { timeout: 40000 });
 await page.waitForSelector('#touch:not([hidden])');
 await page.evaluate(() => { const g = window.__GAME__.game; g.frame = () => {}; g.bot = null; document.getElementById('hud').classList.remove('under-way'); });
+await page.waitForTimeout(700); // the sign slides back in
 let bad = 0;
 for (const [name, width, height] of SIZES) {
   await page.setViewportSize({ width, height });

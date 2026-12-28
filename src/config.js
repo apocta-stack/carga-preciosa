@@ -46,6 +46,8 @@ export const CONFIG = {
     TRACKS: 260, // pieces of tyre track each back wheel leaves before the first one fades
     PLOUGH_GRIP: 0.75, // on anything slipperier than this...
     PLOUGH_EASE: 0.4, // ...this share of the engine is held back at full lock
+    HOLD_GRIP: 1, // the grip of four locked wheels when parked, whatever they stand on
+    GRASS_HOLD: 7, // m/s: beside the road the handbrake stops all four wheels from this speed down: no slides into trees
     HANDBRAKE_HOLD: 3, // m/s: slower than this it stops all four wheels and holds the truck on any hill; faster, only the back ones, for slides
     FRONT_DRIVE: 0.35, // share of engine force on the front axle
     STEER_MAX: 0.56,
@@ -288,6 +290,7 @@ export const CONFIG = {
     REPLAY: { WIDTH: 0.23, MIN: 150, MAX: 340, TV: 460 }, // the picture of whoever fell: share of the screen width, then limits in pixels
     TAIL: 110, // pixels: a speech bubble further than this from its speaker says who is talking
     RESCUE_AGAIN: 2, // seconds before the next push out: nervous thumbs tap twice
+    SEE_AHEAD: 45, // m: no speech bubble covers an animal, a rock or a bridge closer than this
     CLEAR_VIEW: 5, // m/s: above this, speech bubbles keep off the road ahead
     SNAP_AT: 0.42, // seconds into a fall when its picture is taken
     PHOTOS: 12,

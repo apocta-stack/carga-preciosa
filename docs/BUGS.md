@@ -6,6 +6,12 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 Parked beside the road with the handbrake on, the truck still slid downhill into trees (v1.6).
+- 2026-12-28 Somebody climbed in and, a second later, somebody else fell out of the parked truck (v1.6).
+- 2026-12-28 Waiting beside the road for people, the truck was put back on the road unasked, sometimes far behind a shortcut (v1.6).
+- 2026-12-28 Somebody stood up in the middle of a cow (v1.6).
+- 2026-12-28 A speech bubble covered the log, or the start of the bridge, that was about to be hit (v1.6).
+- 2026-12-28 People fell seconds after the bump that shook them, so it looked like nobody's fault (v1.6).
 - 2026-12-24 Going down fast, the driver told the same joke twice within seconds (v1.5).
 - 2026-12-24 After losing everybody, the last words crawled in slow motion and the results came late, or cut them off (v1.5).
 - 2026-12-24 Somebody who gave up while climbing the side of a bridge stayed hanging in the air (v1.5).

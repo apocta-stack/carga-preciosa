@@ -176,7 +176,7 @@ export class Truck {
     this.steer += clamp(want - this.steer, -rate, rate);
     this.throttle = damp(this.throttle, input.throttle, 9, dt);
     this.handbrake = input.handbrake;
-    const hold = input.handbrake && this.absSpeed < T.HANDBRAKE_HOLD;
+    const hold = input.handbrake && this.absSpeed < (this.surface === SURF.grass ? T.GRASS_HOLD : T.HANDBRAKE_HOLD);
     const slide = input.handbrake && !hold;
 
     // throttle, brake or reverse?
@@ -294,6 +294,7 @@ export class Truck {
 
       let mu = S.grip * (1 - CONFIG.weather.RAIN_GRIP_LOSS * wet * (type === SURF.wetrock ? 0.5 : 1));
       let muLat = mu;
+      if (hold) mu = muLat = Math.max(mu, T.HOLD_GRIP); // locked wheels dig in: a parked truck stays parked, on wet grass too
       if (slide && !w.front) muLat *= T.HANDBRAKE_REAR_GRIP;
 
       const alpha = Math.atan2(vLat, Math.abs(vLong) + 0.9);

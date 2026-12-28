@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { CONFIG, GROUP } from './config.js';
-import { Bus, Rng, clamp, setFilter } from './util.js';
+import { lerp, Bus, Rng, clamp, setFilter } from './util.js';
 import { RoadGenerator } from './RoadGenerator.js';
 import { Truck } from './Truck.js';
 import { Passengers, STATE } from './Passengers.js';

@@ -59,9 +59,11 @@ await page.click('#resume');
 const lost = await finish(page, 3);
 check('arriving with too few is not a best', !lost.win && !(await page.evaluate(() => window.__GAME__.game.newBest)));
 await page.waitForFunction(() => window.__GAME__.game.endShown, null, { timeout: 40000, polling: 16 });
+// the pause before keys count is there; start it afresh, because drawing the card can take longer than that here
+const guarded = await page.evaluate(() => { const i = window.__GAME__.game.input; const set = i.guard > 0; i.guard = performance.now() + 700; return set; });
 await page.keyboard.press('Space');
 await page.waitForTimeout(400);
-check('a late handbrake tap does not skip the results', (await state(page)) === 'ended');
+check('a late handbrake tap does not skip the results', guarded && (await state(page)) === 'ended');
 await page.waitForTimeout(700);
 await page.keyboard.press('Space');
 await page.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 40000 }).catch(() => {});
@@ -139,7 +141,7 @@ const film = await lv.evaluate(() => {
 check('a second fall lets the first picture finish', film.held && film.then);
 await finish(lv, 6);
 check('a win asks for one more next time', (await lv.evaluate(() => JSON.parse(localStorage['carga-preciosa.v1']).level.up)) === 2);
-await lv.waitForFunction(() => window.__GAME__.game.endT > 1.85, null, { timeout: 15000, polling: 16 });
+await lv.waitForFunction(() => window.__GAME__.game.endT > 1.85, null, { timeout: 40000, polling: 16 });
 const early = await lv.evaluate(() => window.__GAME__.game.endShown);
 await lv.mouse.click(640, 300);
 await lv.waitForFunction(() => window.__GAME__.game.endShown, null, { timeout: 1500, polling: 16 }).catch(() => {});

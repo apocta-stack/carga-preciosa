@@ -25,6 +25,8 @@ const seated = (p) => p.evaluate(() => {
   const { round } = window.__GAME__.game;
   for (let i = 0; i < 3000 && round.boarding?.active; i++) round.step(1 / 120, { steer: 0, throttle: 0, handbrake: false });
 });
+/** Wait in the game's own time: on a slow machine it runs slower than the clock. */
+const played = async (p, secs) => { const t = await p.evaluate(() => window.__GAME__.game.round.time); await p.waitForFunction((t) => window.__GAME__.game.round.time > t, t + secs, { timeout: 30000 }).catch(() => {}); };
 const driving = async (p) => { await p.waitForFunction(() => window.__GAME__.game.state === 'driving', null, { timeout: 40000 }); await seated(p); };
 
 /* ---- gamepad ---- */
@@ -48,12 +50,12 @@ if (!only || only === 'pad') {
   await driving(page);
   check('pad: A starts the chosen direction', (await snap(page)).direction === 'down');
   await set(7, 1);
-  await page.waitForTimeout(1500);
+  await played(page, 1.4);
   const a = await snap(page);
   check('pad: right trigger drives', a.speed > 2, a.speed.toFixed(1) + ' m/s');
   await set(7, 0);
   await set(6, 1);
-  await page.waitForTimeout(900);
+  await played(page, 0.8);
   const b = await snap(page);
   check('pad: left trigger brakes', b.speed < a.speed - 1, b.speed.toFixed(1) + ' m/s');
   await set(6, 0);
@@ -140,7 +142,7 @@ for (const [name, dev] of [['landscape', 'iPhone 13 landscape'], ['portrait', 'i
   const gas = { ...(await at('up')), id: 1 };
   const left = { ...(await at('left')), id: 2 };
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [gas] });
-  await page.waitForTimeout(1300);
+  await played(page, 1.2);
   const s0 = await snap(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [gas, left] });
   await page.waitForTimeout(350);

@@ -107,7 +107,7 @@ export class UI {
     $('bestDown').textContent = t('down');
     const { road, direction } = todaysRoad();
     const known = scores.roads?.[roadKey(road, direction)];
-    $('todayName').textContent = `${roadName(road).es}, ${direction}${known?.s ? ' ' + '★'.repeat(known.s) : ''}`;
+    $('todayName').textContent = `${roadName(road).es}, ${direction}${known ? ` ${'★'.repeat(known.s)} ${clock(known.t)}` : ''}`;
     const n = Object.keys(scores.roads || {}).length;
     $('roadsHint').textContent = n ? licence(scores.points).en : 'or type a number';
   }
@@ -435,6 +435,19 @@ export class UI {
         const q = seen(R.road.pointAt(s, 0), 0.4);
         if (q && q.y > 0 && q.y < h) placed.push({ x: q.x, y: q.y - 34, w: Math.min(190, w * 0.3), h: 60 });
       }
+    }
+    // least of all the thing about to be hit, or the start of a bridge
+    if (R && !R.finished) {
+      const T = R.truck.body.position;
+      const f = R.truck.fwd;
+      const keep = (c, r) => {
+        const d = (c.x - T.x) * f.x + (c.z - T.z) * f.z;
+        if (d < 2 || d > CONFIG.controls.SEE_AHEAD || Math.abs((c.x - T.x) * f.z - (c.z - T.z) * f.x) > 9) return;
+        const q = seen(c, 0.5);
+        if (q && q.x > 0 && q.x < w && q.y > 0 && q.y < h) placed.push({ x: q.x, y: q.y - r, w: r * 2.4, h: r * 2 });
+      };
+      for (const it of R.obstacles.items) if (it.active !== false && it.body?.position && it.body.world) keep(it.body.position, 34);
+      for (const b of R.road.bridges) keep(R.road.pointAt(b.s - (R.dir * b.len) / 2, 0), 44);
     }
     let crown = h;
     if (crew.length) {

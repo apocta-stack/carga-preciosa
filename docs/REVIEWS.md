@@ -1,0 +1,36 @@
+# Reviews for v1.6
+
+Round 1 played v1.5.0 on 28 December 2026. All seven reviewers are AI players in roles, driving by hand, not real people. Real players come next: the feedback sheet is at the end.
+
+| Role | Verdict on v1.5.0 |
+|---|---|
+| Game designer | fun 7.5, mastery 5, coming back 5.5 |
+| Production editor | not yet: clarity 6, pacing 7, finish 7, humour 9, coming back 6 |
+| Player, 16, competitive | 7, "9 with my top 4" |
+| Player, 15, here for the chaos | 7.5 |
+| Player, 14, phone, no tutorials | 7.5, coming back 4 |
+| Truck-game veteran, graphics | not yet: 5 to 8 |
+| Truck-game veteran, driving | not yet: physics 7, smoothness 8.5, fun 6.5 |
+
+## What they agreed on, in order
+1. **No reason to come back.** Every road was new, so nobody could learn one, and no time was kept. → Numbered roads with names, the same road again in 2 seconds, best times, three rivals to beat, today's road, licences.
+2. **Falls that felt unfair:** from a parked truck, or seconds after the bump. → A fall now follows its cause, and says it ("Braked too hard").
+3. **Dead time:** two minutes of road after a lost drive, ten seconds of boarding on every retry. → Start over from the pause menu, short boarding on the same road.
+4. **The game took the wheel:** an unasked rescue undid shortcuts. → Only the driver asks for a rescue, except upside down.
+5. **Flat light, bare towns, a camera too high.** → Lower camera, hours of the day, moving cloud shade, haze in the valley, tyre tracks, coffee in Marcala, pine in Cabañas.
+6. **The end just stopped.** → Everybody climbs down and waves, or does not.
+7. **Nothing to show a friend.** → Photo album of the falls, with a picture to save.
+8. **The same jokes.** → About 50 new lines, and lines not yet heard go first.
+
+## Left alone on purpose
+Steering, weight, braking, surfaces, frame pacing and the comedy: the veterans asked for no change.
+
+## Not done: these change what the game is (see `SCOPE.md`)
+Unlocks (paint, hats, horns), online times, a ghost truck, saving video clips, a mini campaign of named roads.
+
+## For real players
+1. What did you want to do right after your first drive ended?
+2. Which fall felt unfair? What were you doing?
+3. When did you laugh? When did you stop laughing?
+4. What did you not understand?
+5. Out of 10: looks, driving, smoothness, fun. Would you play tomorrow?
