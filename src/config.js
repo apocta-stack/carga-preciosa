@@ -41,8 +41,8 @@ export const CONFIG = {
     TOP_SPEED: 17.5, // m/s (63 km/h) - old truck
     BRAKE_FORCE: 13500,
     BRAKE_GRIP: 0.8, // most of the grip the foot brake may use, so the truck still steers while it slows down
+    BOXED: 2.5, // s between two trees, gas and reverse both tried, before they give way
     HEAVE: 0.7, // m/s: how fast a nose dug into a slope comes up out of it, with the pedal down
-    HEAVE_REACH: 0.05, // m: the ground the truck touches lies up to 4 cm above the measured one
     STEADY: 22, // N·m per kg: keeps it upright meanwhile
     STEADY_CALM: 2.5,
     UNSTICK_FORCE: 11000, // N of help when the wheels spin and nothing moves (ramps up over a second)

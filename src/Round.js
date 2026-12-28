@@ -94,7 +94,7 @@ export class Round {
     this.flipT = 0;
     this.offT = 0;
     this.stuckT = 0;
-    this.struggle = { t: 0, x: 0, z: 0 };
+    this.struggle = { t: 0, tried: 0, x: 0, z: 0 };
     this.recoveries = 0;
     this.topSpeed = 0;
     this.maxAir = 0;
@@ -212,13 +212,15 @@ export class Round {
   _unwedge() {
     const { truck } = this;
     const b = truck.body;
+    // held in front and behind: gas and reverse both tried, and still here
+    const boxed = this.struggle.tried === 3 && this.struggle.t > CONFIG.truck.BOXED && (truck.strain || 0) > 0.9;
     for (const p of this.liveProps) {
       if (p.r > 1 || p.what === 'gate') continue;
       const x = p.x - b.position.x;
       const z = p.z - b.position.z;
       const u = Math.abs(x * truck.right.x + z * truck.right.z);
       const v = Math.abs(x * truck.fwd.x + z * truck.fwd.z);
-      if (p.loose ? u > 1.6 || v > 3.1 : ((truck.strain || 0) > 0.9 || this.stuckT > 1) && truck.absSpeed < 0.6 && u < 1.15 + p.r && v < 2.45) {
+      if (p.loose ? u > 1.6 || v > 3.1 : ((truck.strain || 0) > 0.9 || this.stuckT > 1) && truck.absSpeed < 0.6 && u < 1.15 + p.r && v < (boxed && !p.pole ? 2.7 + p.r : 2.45)) {
         p.loose = !p.loose;
         setFilter(p.body, GROUP.PROP, p.loose ? GROUP.RAGDOLL : GROUP.TRUCK | GROUP.RAGDOLL);
       }
@@ -282,6 +284,7 @@ export class Round {
     this.offT = 0;
     this.stuckT = 0;
     this.struggle.t = 0;
+    this.struggle.tried = 0;
     this.recoveries++;
     if (this.started) this.time += CONFIG.score.RESCUE_COST;
     this.bus.emit('recover', { lost });
@@ -366,8 +369,11 @@ export class Round {
     this.stuckT = Math.abs(input.throttle) > 0.4 && truck.absSpeed < 0.5 ? this.stuckT + dt : 0;
     // shuffling back and forth without getting anywhere counts as stuck too
     const sg = this.struggle;
-    if (Math.hypot(b.position.x - sg.x, b.position.z - sg.z) > 4.5) Object.assign(sg, { t: 0, x: b.position.x, z: b.position.z });
-    else if (Math.abs(input.throttle) > 0.4) sg.t += dt;
+    if (Math.hypot(b.position.x - sg.x, b.position.z - sg.z) > 4.5) Object.assign(sg, { t: 0, tried: 0, x: b.position.x, z: b.position.z });
+    else if (Math.abs(input.throttle) > 0.4) {
+      sg.t += dt;
+      if (truck.absSpeed < 0.6) sg.tried |= input.throttle > 0 ? 1 : 2;
+    }
     const need = this.flipT > 0.8 || (truck.absSpeed < CONFIG.obstacles.SCARY + 1 && (this.offT > 1.2 || this.stuckT > 2.5 || sg.t > 7));
     if (need !== this.needHelp) {
       this.needHelp = need;

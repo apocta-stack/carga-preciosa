@@ -381,13 +381,8 @@ export class Truck {
       const S = -clamp(lat / 3, -1, 1) * T.UNSTICK_FORCE * 0.8 * help;
       b.applyForce(force.set(fwd.x * F + (e.x - c.x) * S, fwd.y * F + T.MASS * 3 * help, fwd.z * F + (e.z - c.z) * S));
       // nose or tail dug into a slope: the earth holds it from both sides, so it heaves itself out
-      let deep = 0;
-      for (const [x, y, z, r] of SCRAPE) {
-        b.pointToWorldFrame(v1.set(x, y, z), v2);
-        deep = Math.max(deep, this.road.heightAt(v2.x, v2.z) + r + T.HEAVE_REACH - v2.y);
-      }
-      if (deep > 0.01) {
-        b.position.y += Math.min(deep, T.HEAVE * help * dt);
+      if (b.world.contacts.some((c) => (c.bi === b && c.bj.collisionFilterGroup === GROUP.GROUND) || (c.bj === b && c.bi.collisionFilterGroup === GROUP.GROUND))) {
+        b.position.y += T.HEAVE * help * dt;
         b.velocity.y = Math.max(b.velocity.y, 0);
         this.dug = 1;
       }
