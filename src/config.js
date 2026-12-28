@@ -310,9 +310,10 @@ export const CONFIG = {
     CLIMB: 13, // m the camera may rise to look over a bank that hides the truck
     BLINK: 0.35, // seconds of dark while people push the truck back on the road
     SPEED_LEAD: 0.25, // metres further ahead for every m/s
-    PEEK_AT: 20, // m ahead: with touch controls the camera leans right when the road there goes under the right thumb
-    PEEK: 0.35,
-    PEEK_MAX: 3,
+    HOLE_ARRIVED: 2.4, // times wider the window through roofs once the truck stands in the square
+    PEEK_AT: 20, // m ahead: the camera leans right when the road there goes under the dial or the right thumb
+    PEEK: 0.5,
+    PEEK_MAX: 5,
     SPEED_LEAD_MAX: 3,
     ANGLE_TALL: 0.12, // the same as ANGLE, for a phone held upright
     FOV: 25, // a long lens from far away reads almost isometric

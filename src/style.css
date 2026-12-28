@@ -570,6 +570,13 @@ body:has(.help:not([hidden])) #toast.low {
   opacity: 1;
   transform: translate(-50%, 0) rotate(-0.7deg);
 }
+/* left of the surface label, which has to stay readable */
+body:not(.touching) #toast.low {
+  left: auto;
+  right: max(360px, calc(50vw - 320px));
+  max-width: min(58vw, 640px);
+  transform: rotate(-0.7deg);
+}
 
 /* ---------- screens ---------- */
 .screen {

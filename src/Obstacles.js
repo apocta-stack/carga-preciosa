@@ -581,7 +581,7 @@ export class Obstacles {
   _stepAside(it, dt) {
     if (it.nudged === undefined || !it.active) return;
     const b = it.body;
-    const at = this._under(b.position.x, b.position.z, 0.75);
+    const at = this._under(b.position.x, b.position.z, it.kind === 'cow' ? 1.45 : 0.75); // a cow is long: its head can block what its middle does not
     if (it.cross > 0 && !it.ghost) {
       const q = this.road.project(b.position.x, b.position.z);
       it.s = q.s;

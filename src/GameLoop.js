@@ -50,7 +50,7 @@ export class GameLoop {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(FOG[0].clone(), CONFIG.weather.FOG_CLEAR);
     this.camera = new THREE.PerspectiveCamera(CONFIG.camera.FOV, 1, 0.5, 900);
-    this.tumbleCam = new THREE.PerspectiveCamera(38, 1.35, 0.3, 260);
+    this.tumbleCam = new THREE.PerspectiveCamera(38, 1.35, 0.3, 900); // as far as the sky, or a photo has a black one
     this.scene.add(this.camera);
 
     this.sun = new THREE.DirectionalLight('#ffffff', 1); // only says where light falls; toon.js decides its colour
@@ -609,6 +609,7 @@ export class GameLoop {
     r.info.reset();
     this.print.begin();
     r.clear();
+    seeThrough.uHole.value = damp(seeThrough.uHole.value, round.result?.arrived ? CONFIG.camera.HOLE_ARRIVED : 1, 3, dt);
     seeThrough.uTruck.value.set(t.mesh.root.position.x, t.mesh.root.position.y + 0.9, t.mesh.root.position.z).applyMatrix4(camera.matrixWorldInverse);
     r.render(scene, camera);
     this.mainInfo = { calls: r.info.render.calls, triangles: r.info.render.triangles };

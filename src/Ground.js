@@ -91,8 +91,9 @@ vec3 road(vec2 p, float px, float lat, float e, vec4 kind){
   c *= mix(vec3(1.0), vec3(1.0, 0.7, 0.5), uWet); // wet earth goes dark and red, never grey
   c = mix(c, c * vec3(0.72, 0.68, 0.74), some * step(rim, full + 0.06));
   // few pools, but clearly water: a piece of sky with a soft moving glint
-  c = mix(c, ${glsl('#93a086')}, some * step(rim, full));
-  c = mix(c, ${glsl('#cfe0cc')}, some * step(rim, full * 0.8) * step(0.62, vn(p * vec2(1.1, 3.0) + uTime * 0.5)));
+  c = mix(c, ${glsl('#6faeb0')}, some * step(rim, full));
+  float swell = fract(p.y * 1.3 + p.x * 0.4 + (vn(p * 1.3 + uTime * 0.3) - 0.5) * 0.7) - 0.5;
+  c = mix(c, ${glsl('#a5cfca')}, some * step(rim, full * 0.84) * step(abs(swell), 0.06) * step(0.42, vn(p * 1.9 + 3.0)));
   return c;
 }
 `;

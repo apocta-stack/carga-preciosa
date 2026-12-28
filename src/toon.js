@@ -16,6 +16,7 @@ export const look = {
   uLow: { value: 0 }, // height of the truck: ground far below it sinks into teal haze
   uBeam: { value: new THREE.Vector4(0, 0, 0, 1) }, // headlights: where from (xz), which way (xz)
   uBeamK: { value: 0 },
+  uHole: { value: 1 }, // how big the window onto the truck is: in the square, everybody should be seen
 };
 /** Three times of day; a road always keeps its own. */
 export const HOURS = {
@@ -65,7 +66,7 @@ float ch(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); r
 float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ch(i), ch(i + vec2(1, 0)), f.x), mix(ch(i + vec2(0, 1)), ch(i + vec2(1, 1)), f.x), f.y); }
 `;
 const REAL = `
-uniform vec3 uSunC, uShadeC, uLiftC, uTruck; uniform float uLit, uTime, uWet, uCloud, uLow, uBeamK; uniform vec4 uBeam; uniform vec2 uBands;
+uniform vec3 uSunC, uShadeC, uLiftC, uTruck; uniform float uLit, uTime, uWet, uCloud, uLow, uBeamK, uHole; uniform vec4 uBeam; uniform vec2 uBands;
 varying vec3 vViewPosition;
 varying vec3 vW; varying vec3 vO;
 struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
@@ -153,7 +154,7 @@ export function toon({ clouds = false, bands = [0.04, 0.42], see = false, round 
           if (vp.z > uTruck.z + 1.2) {
             float d = length(vp.xy / -vp.z - uTruck.xy / -uTruck.z);
             float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-            if (n >= smoothstep(0.075, 0.155, d)) discard;
+            if (n >= smoothstep(0.075 * uHole, 0.155 * uHole, d)) discard;
           }
         }`,
       );
