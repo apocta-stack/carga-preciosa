@@ -456,6 +456,7 @@ export class UI {
         if (q && q.x > 0 && q.x < w && q.y > 0 && q.y < h) placed.push({ x: q.x, y: q.y - r, w: r * 2.4, h: r * 2 });
       };
       for (const it of R.obstacles.items) if (it.active !== false && it.body?.position && it.body.world) keep(it.body.position, 34);
+      for (const m of R.road.mudholes) keep({ x: m.x, y: R.road.heightAt(m.x, m.z), z: m.z }, 36);
       for (const b of R.road.bridges) keep(R.road.pointAt(b.s - (R.dir * b.len) / 2, 0), 44);
     }
     if (this.moveT > 0.2 && this.moveAt) placed.push({ x: this.moveAt[0], y: this.moveAt[1] - 4, w: 290, h: 72 }); // the applause

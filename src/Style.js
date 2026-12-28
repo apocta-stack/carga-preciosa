@@ -83,7 +83,9 @@ export class Style {
   cause() {
     const { truck, road, s } = this.r;
     const kmh = Math.round(truck.absSpeed * 3.6);
+    const deck = road.bridgeAt(s, 1);
     if (truck.up.y < 0.5) return road.bridgeAt(s, 4) ? 'Off the bridge' : 'Rolled over';
+    if (deck && (Math.abs(this.r.lat) > CONFIG.bridge.HALF_WIDTH - 0.3 || truck.body.position.y < road.pointAt(deck.s, 0).y - 0.3)) return 'Off the bridge'; // a wheel over the edge will do
     if (this.t - this.hit.t < 2) return WHAT[this.hit.what] || 'Hit something';
     if (this.t - this.landed.t < 1.2) return `Jumped at ${Math.max(kmh, Math.round((this.fast || 0) * 3.6))} km/h`;
     const { side = 0, along = 0, jolt = 0 } = this.felt || {};
@@ -94,7 +96,7 @@ export class Style {
     if (v < 14) return 'Shook the truck';
     const i = Math.round(s);
     let bent = 0;
-    for (let k = -12; k <= 12; k += 3) bent = Math.max(bent, Math.abs(road.curv[clamp(i + k, 0, road.n - 1)]));
+    if (!deck) for (let k = -12; k <= 12; k += 3) bent = Math.max(bent, Math.abs(road.curv[clamp(i + k, 0, road.n - 1)]));
     return bent > CONFIG.style.BENT ? `Bend at ${v} km/h` : `Swerved at ${v} km/h`;
   }
 
