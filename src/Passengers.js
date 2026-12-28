@@ -347,6 +347,7 @@ export class Passengers {
     const tb = t.body;
     tb.quaternion.conjugate(iq);
     let stress = 0;
+    this.restT = t.absSpeed < P.SAFE_SPEED && t.up.y > 0.6 ? (this.restT || 0) + dt : 0;
     this.stagger -= dt;
 
     for (const p of this.list) {
@@ -401,16 +402,17 @@ export class Passengers {
         p.wobbleCd = this.rng.range(3.5, 8);
         this.bus.emit('wobble', { p, pos: b.position });
       }
+      // the truck stopped in time: whoever was about to go grabs the rail
+      if (p.state === STATE.RIDING && t.absSpeed < P.SAFE_SPEED && t.up.y > 0.6) p.stability = Math.max(p.stability, 0.15);
       if (p.state === STATE.RIDING && (p.stability <= 0 || t.up.y < 0.42)) {
         // one at a time, unless the truck is on its side
         if (this.stagger <= 0 || t.up.y < 0.42) this._slip(p, a3);
         else p.stability = 0.01;
       }
-      // the truck stopped in time: whoever was about to go grabs the rail
-      if (p.state === STATE.RIDING && t.absSpeed < P.SAFE_SPEED && t.up.y > 0.6) p.stability = Math.max(p.stability, 0.15);
 
       const slipping = p.state === STATE.SLIPPING;
-      const hold = slipping ? P.SLIP_GRIP : 0.4 + 0.6 * p.stability;
+      const parked = this.restT > P.REST; // with nothing shaking them, both hands on the rail are enough
+      const hold = slipping ? P.SLIP_GRIP : parked ? 1.25 : 0.4 + 0.6 * p.stability;
 
       // grip: a spring from the feet to the spot on the bed, which gives way when overloaded
       b.quaternion.vmult(a4.set(0, -h, 0), a4); // feet relative to body
@@ -477,7 +479,8 @@ export class Passengers {
       const outX = Math.abs(relV.x) > BED.x + 0.2;
       const outZ = relV.z > BED.zBack + 0.16 || (relV.z < BED.zFront - 0.25 && relV.y > 0.9);
       const lost = relV.y < BED.floor - 0.05 || relV.y > 3.4 || Math.abs(relV.x) > 2 || relV.z > 4 || relV.z < -3;
-      if (outX || outZ || lost) {
+      if ((outX || outZ) && parked && !lost && !slipping) this._seat(p); // elbowed off a parked truck? No: they squeeze back in
+      else if (outX || outZ || lost) {
         this._fall(p, relV);
         continue;
       }

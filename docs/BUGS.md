@@ -6,6 +6,19 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 The banana truck and the horse cart shoved a parked truck aside at up to 17 km/h when they pulled over (v1.6).
+- 2026-12-28 A cow standing up again under the truck held it or tipped it (v1.6).
+- 2026-12-28 The drive was lost while the screen said "7 running. Wait!" and the truck waited (v1.6).
+- 2026-12-28 Right hairpins hid the road ahead, on phones most of all (v1.6).
+- 2026-12-28 People fell off a parked truck on a tilted wet bank (v1.6).
+- 2026-12-28 With the truck in the river under a bridge, runners stood on the planks above and said "Climbing back in" (v1.6).
+- 2026-12-28 Hanging off a bridge offered no way out (v1.6).
+- 2026-12-28 "Too many went home" stayed on screen over a fresh, full truck (v1.6).
+- 2026-12-28 Falls that happened close together were missing from the photos (v1.6).
+- 2026-12-28 "Bienvenidos a Marcala" floated over the square without its board (v1.6).
+- 2026-12-28 The picture of a fall covered the road in right-hand bends (v1.6).
+- 2026-12-28 Phone: the surface label hid the next bridge, and Back fell off the bottom of My roads (v1.6).
+- 2026-12-28 Hitting a sack in town said "Hit a tree"; honking while parked got "Slow down!" (v1.6).
 - 2026-12-28 Puddles in the rain looked like grey boulders (v1.6).
 - 2026-12-28 Saved photos with the horizon in them had a black sky (v1.6).
 - 2026-12-28 The road went under the speedometer in right-hand bends (v1.6).

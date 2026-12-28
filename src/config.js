@@ -102,6 +102,7 @@ export const CONFIG = {
     AIR_DRAIN: 0.7, // per second while the bed drops away under their feet
     RECOVERY: 0.22, // stability regained per second when calm
     SLIDE_DRAIN: 0.35, // per second while their feet slide in a bend or a jolt
+    REST: 0.4, // seconds of standing still after which nobody can fall any more; a crash throws them before that
     SAFE_SPEED: 1.5, // m/s: nobody falls off a truck that has stopped
     PARKED_TILT: 0.72, // how far a parked truck may lean before people really slide off it (sideways pull, in g)
     MAX_DRAIN: 1.1, // most stability anyone can lose per second, however wild the ride
