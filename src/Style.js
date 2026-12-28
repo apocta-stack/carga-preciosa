@@ -48,7 +48,12 @@ export class Style {
     this.t = 0;
     this.pending = [];
     const { bus } = round;
-    bus.on('impact', (e) => e.dv > 0.8 && (this.hit = { t: this.t, dv: e.dv, what: round.obstacles.items.find((o) => o.body === e.body && WHAT[o.kind])?.kind || e.body?.matter || (e.group === GROUP.GROUND ? 'bank' : e.group === GROUP.BRIDGE ? 'rail' : '') }));
+    bus.on('impact', (e) => {
+      if (e.dv <= 0.8) return;
+      const what = round.obstacles.items.find((o) => o.body === e.body && WHAT[o.kind])?.kind || e.body?.matter || (e.group === GROUP.GROUND ? 'bank' : e.group === GROUP.BRIDGE ? 'rail' : '');
+      if (what === 'bank' && this.hit.what && this.hit.what !== 'bank' && this.t - this.hit.t < 1) return; // thrown into the ground by a trunk: it was the trunk
+      this.hit = { t: this.t, dv: e.dv, what };
+    });
     bus.on('fence', ({ v, leaf }) => !leaf && v > 3 && this.t - this.hit.t > 0.6 && (this.hit = { t: this.t, dv: 1, what: 'fence' }));
     bus.on('land', ({ air }) => {
       if (air < 0.2) return;

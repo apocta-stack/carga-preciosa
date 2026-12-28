@@ -6,6 +6,7 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 "Hit the bank" when a trunk had thrown the truck into it (v1.6).
 - 2026-12-28 Off the road at 40 km/h the ground alone stopped the truck dead in 84 of 178 tries, and it tipped onto its nose in the air: now 9 of 178, rollovers 18 to 1 (v1.6).
 - 2026-12-28 On a slow phone, the tap on Pause could also press a setting on the card (v1.6).
 - 2026-12-28 The letters of a joke sign floated when its board faded (v1.6).

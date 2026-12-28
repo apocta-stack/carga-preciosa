@@ -87,6 +87,7 @@ What they still wanted, and what happened:
 | second visit | physics: not yet | 8 | 7 | 8 | 9 |
 | third visit | approve all four, no must-fix | 8 | 8 | 8 | 10 |
 | Veteran, driving: final build | approve all four, no must-fix | 9 | 8.5 | 9 | 9 |
+| Veteran, driving: again, with the new off-road physics | approve all four, no must-fix | 9 | 9 | 9 | 9 |
 | Veteran, graphics: final build | approve all four, no must-fix | 9 | 8.5 | 8.5 | 9 |
 
 - Trees glued the truck, once for 25 seconds. → Trunks let it slide past, a tail in a slope is noticed by touch, and trees that box it in front and behind give way. A player who tries everything is free in 1.7 s (median), 9 in 10 within 4.6 s; the slowest took about 12.
