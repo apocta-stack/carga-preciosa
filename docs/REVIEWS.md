@@ -22,6 +22,25 @@ Round 1 played v1.5.0 on 28 December 2026. All seven reviewers are AI players in
 7. **Nothing to show a friend.** → Photo album of the falls, with a picture to save.
 8. **The same jokes.** → About 50 new lines, and lines not yet heard go first.
 
+## Round 2, on the first v1.6 build
+| Role | Verdict | Looks | Physics | Smoothness | Fun |
+|---|---|---|---|---|---|
+| Truck-game veteran, driving | approve looks, physics, smoothness; fun waits for one bug | 9 | 8.5 | 9 | 8 |
+| Truck-game veteran, graphics | "with it in, I approve" | 8 | 7 | 7 | 8 |
+| Game designer | not yet: two must-fixes | 8.5 | 7 | not judged | 8.5 |
+
+What they still wanted, and what happened:
+- "My roads" did nothing after a drive. → Fixed.
+- Falls named the wrong cause. → Fixed: crash, bridge, bend, swerve, edge and braking are told apart.
+- The truck stopped under the arch, hidden. → It stops in the square.
+- Gas and full lock ploughed straight on. → The driver eases off at full lock; the turn is about 10% tighter at 22 km/h.
+- Too few left, and no quick way out. → T starts the road over.
+- No feeling of getting better on the way. → The gap to your own best shows at each quarter.
+- Applause paid more for picking people up than for not losing them. → The other way round now.
+- Cold cloud shade, grass like needles, hard headlights, two towns that looked alike. → All four redone.
+
+A reward for sliding with the handbrake was tried and taken out: in the test it hardly ever paid.
+
 ## Left alone on purpose
 Steering, weight, braking, surfaces, frame pacing and the comedy: the veterans asked for no change.
 

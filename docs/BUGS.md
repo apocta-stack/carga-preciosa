@@ -6,6 +6,14 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 "My roads" did nothing after the first drive until the page was reloaded (v1.6).
+- 2026-12-28 After a crash, or a fall from a bridge, the picture said "Bend at 28 km/h" (v1.6).
+- 2026-12-28 "Lovely bend!" while the truck was leaving the road (v1.6).
+- 2026-12-28 After a rescue the truck stood right in front of the same mud hole (v1.6).
+- 2026-12-28 The truck arrived and stopped under the arch, where nobody could see it (v1.6).
+- 2026-12-28 Reversing off a bank, the truck hung on its belly (v1.6).
+- 2026-12-28 Today's road showed a time of 0:00 after a lost drive (v1.6).
+- 2026-12-28 Escape did not close a photo or "My roads" (v1.6).
 - 2026-12-28 Parked beside the road with the handbrake on, the truck still slid downhill into trees (v1.6).
 - 2026-12-28 Somebody climbed in and, a second later, somebody else fell out of the parked truck (v1.6).
 - 2026-12-28 Waiting beside the road for people, the truck was put back on the road unasked, sometimes far behind a shortcut (v1.6).
