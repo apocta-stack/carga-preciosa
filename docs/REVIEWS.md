@@ -47,6 +47,20 @@ What they still wanted, and what happened:
 
 A reward for sliding with the handbrake was tried and taken out: in the test it hardly ever paid.
 
+## Round 3
+| Role | Verdict | Looks | Physics | Smoothness | Fun |
+|---|---|---|---|---|---|
+| Truck-game veteran, driving | approve all four, nothing left that must be fixed | 9 | 8.5 | 9 | 8.5 |
+| Truck-game veteran, graphics | approve three; looks wait for the puddles | 8 | 8 | 8 | 9 |
+
+The reviewers are AI players in these roles. They have no real screen in front of them, so smoothness is measured from camera data and pictures.
+
+What they still wanted, and what happened:
+- Puddles that looked like boulders, photos with a black sky. → Both fixed.
+- Right-hand bends went under the speedometer. → The camera leans into them: the road 15 m ahead is hidden 3% of the time, it was 13%.
+- Roofs in front of the arrival. → They open wider once the truck stands in the square.
+- Something to aim for after three stars. → ¡PERFECTO!: everybody aboard and faster than the banana truck.
+
 ## Left alone on purpose
 Steering, weight, braking, surfaces, frame pacing and the comedy: the veterans asked for no change.
 
