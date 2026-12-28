@@ -118,7 +118,7 @@ export class GameLoop {
     const pair = (o, max) => ({ up: num(o?.up, max), down: num(o?.down, max) });
     const out = { ...kept, ...pair(kept, CONFIG.passengers.TOTAL_MAX), runs: num(kept.runs, 1e9), stars: pair(kept.stars, 3), level: pair(kept.level, CONFIG.passengers.TARGET_LEVELS), points: num(kept.points, 1e6), roads: {} };
     for (const [k, v] of Object.entries(kept.roads || {}).slice(-CONFIG.score.ROADS_KEPT)) {
-      if (/^[1-9]\d{0,3}[ud]$/.test(k) && v && typeof v === 'object') out.roads[k] = { n: num(v.n, 10), of: num(v.of, 10), t: clamp(+v.t || 0, 0, 3600), s: num(v.s, 3), b: num(v.b, RIVALS.length), a: num(v.a, 1e6), l: num(v.l, CONFIG.passengers.TARGET_LEVELS), at: num(v.at, 1e14), q: Array.isArray(v.q) ? v.q.slice(0, 3).map((t) => clamp(+t || 0, 0, 3600)) : [] };
+      if (/^[1-9]\d{0,3}[ud]$/.test(k) && v && typeof v === 'object') out.roads[k] = { n: num(v.n, 10), of: num(v.of, 10), t: clamp(+v.t || 0, 0, 3600), s: num(v.s, 3), b: num(v.b, RIVALS.length), p: num(v.p, 1), a: num(v.a, 1e6), l: num(v.l, CONFIG.passengers.TARGET_LEVELS), at: num(v.at, 1e14), q: Array.isArray(v.q) ? v.q.slice(0, 3).map((t) => clamp(+t || 0, 0, 3600)) : [] };
     }
     for (const k of ['music', 'sfx']) if (!(typeof kept[k] === 'number' && kept[k] >= 0 && kept[k] <= 1)) delete out[k];
     for (const k of ['lessShake', 'print']) if (typeof kept[k] !== 'boolean') delete out[k];
@@ -389,12 +389,12 @@ export class GameLoop {
     const { road, direction, level } = this.trip;
     const key = roadKey(road, direction);
     const old = this.save.roads[key] || { n: 0, of: 0, t: 0, s: 0, b: 0, a: 0 };
-    const time = res.win ? +res.time.toFixed(1) : 0;
-    const now = { n: Math.max(old.n, res.delivered), of: res.total, t: old.t && time ? Math.min(old.t, time) : old.t || time, s: Math.max(old.s, stars), b: Math.max(old.b, res.beat), a: Math.max(old.a, res.applause), l: level, at: Date.now() };
+    const time = res.win ? Math.floor(res.time * 10) / 10 : 0; // never a second more than the ticket says
+    const now = { n: Math.max(old.n, res.delivered), of: res.total, t: old.t && time ? Math.min(old.t, time) : old.t || time, s: Math.max(old.s, stars), b: Math.max(old.b, res.beat), p: Math.max(old.p || 0, +res.perfect), a: Math.max(old.a, res.applause), l: level, at: Date.now() };
     now.q = time && (!old.t || time < old.t) ? this.ui.splits.slice() : old.q || []; // the quarters of the fastest drive
     const before = licence(this.save.points);
     // stars, and one more for each rival after the bus
-    const worth = (r) => r.s + Math.max(0, r.b - 1);
+    const worth = (r) => r.s + Math.max(0, r.b - 1) + (r.p || 0);
     this.save.points += Math.max(0, worth(now) - worth(old));
     delete this.save.roads[key];
     this.save.roads[key] = now; // the newest last
@@ -481,6 +481,7 @@ export class GameLoop {
       // T is next to R: a drive that can still be won asks twice
       if (this.state === 'driving' && !this.ui.hopeless && !(this.time - this.overAt < 3)) {
         this.overAt = this.time;
+        this.ui.toastT = 0; // an answer cannot wait in line behind the name of the road
         return this.ui.toast('Press T again to start this road over', 2.4);
       }
       this.overAt = -9;

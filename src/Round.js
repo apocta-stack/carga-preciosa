@@ -356,6 +356,7 @@ export class Round {
       time: this.time,
       par: this.par,
       beat: arrived && aboard >= this.target ? beaten(this.time, this.par) : 0,
+      perfect: arrived && aboard === this.passengers.total && beaten(this.time, this.par) >= CONFIG.score.PERFECT_BEATS,
       stars: arrived && aboard >= this.target ? [true, aboard === this.total, this.time <= this.par] : [false, false, false],
       saved: this.saved,
       recoveries: this.recoveries,

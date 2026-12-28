@@ -563,6 +563,9 @@ body.touching #toast.low {
   bottom: 12px;
   max-width: min(44vw, 640px);
 }
+body:not(.touching) .help {
+  left: calc(50% - 60px); /* clear of the surface label */
+}
 body:has(.help:not([hidden])) #toast.low {
   bottom: 92px;
 }
@@ -930,6 +933,13 @@ kbd {
 #roadList .tm {
   text-align: right;
   white-space: nowrap;
+}
+#roadList .st.perfect {
+  color: var(--teja);
+  outline: 2px solid;
+  outline-offset: 3px;
+  border-radius: 2px;
+  rotate: -2deg;
 }
 #roadList .rv svg {
   width: 27px;

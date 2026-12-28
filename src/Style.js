@@ -116,7 +116,12 @@ export class Style {
     const { truck, road } = r;
     const S = CONFIG.style;
     this.t += dt;
-    while (this.asked.length) this.asked.pop().cause = this.cause();
+    if (this.asked.length) {
+      // one bump, one reason, however many it takes
+      if (this.t - (this.whyT ?? -9) > S.ONE_BUMP) this.why = this.cause();
+      this.whyT = this.t;
+      while (this.asked.length) this.asked.pop().cause = this.why;
+    }
     const sp = truck.absSpeed;
     this.fast = Math.max(sp, (this.fast || 0) - dt * 6);
     // the highest speed of the last second and a half

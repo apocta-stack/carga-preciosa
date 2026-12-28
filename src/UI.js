@@ -130,6 +130,7 @@ export class UI {
       cell('nm', roadName(road).es);
       cell('to', dir === 'up' ? 'up to Cabañas' : 'down to Marcala');
       cell('st', '★'.repeat(r.s) + '☆'.repeat(3 - r.s));
+      if (r.p) Object.assign(b.lastChild, { title: '¡Perfecto!', className: 'st perfect' });
       cell('tm', r.t ? `${r.n} of ${r.of}, ${clock(r.t)}` : r.n ? `${r.n} of ${r.of}` : 'not yet');
       const rival = RIVALS[r.b - 1]; // the fastest one left behind on this road
       if (rival) {
@@ -697,17 +698,19 @@ export class UI {
       : alone
         ? 'The truck arrived. Nobody else did.'
       : rec?.promoted
-        ? `New licence! ${rec.licence.en}.`
+        ? `New licence! ${rec.licence.en}.${rec.faster ? ` ${clock(rec.old.t)} before, ${clock(rec.time)} now.` : ''}`
       : rec?.faster
         ? `Your fastest on this road: ${clock(rec.old.t)} before, ${clock(rec.time)} now.`
+      : res.perfect
+        ? `${res.saved ? 'Everybody' : 'Not one person fell out'}, and faster than ${RIVALS[CONFIG.score.PERFECT_BEATS - 1].en}. ${res.saved ? 'Frame this ticket.' : 'Nobody will believe you.'}`
+      : res.win && res.aboard === res.total
+        ? `Everybody! Do it faster than ${RIVALS[CONFIG.score.PERFECT_BEATS - 1].en} for a ¡PERFECTO!`
       : isBest
         ? 'New best delivery this way!'
-        : res.aboard === res.total && !res.saved
-          ? 'Not one person fell out. Nobody will believe you.'
           : res.win
             ? WINS[(this.wins = (this.wins ?? round.seed) + 1) % WINS.length]
             : `${res.target - res.aboard === 1 ? 'One' : res.target - res.aboard} more and it would have counted.`;
-    $('endStamp').textContent = res.win ? 'ENTREGADO' : 'INCOMPLETO';
+    $('endStamp').textContent = res.perfect ? '¡PERFECTO!' : res.win ? 'ENTREGADO' : 'INCOMPLETO';
     $('end').classList.toggle('won', !!res.win);
     const st = $('endStars');
     st.textContent = '';
