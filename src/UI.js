@@ -455,6 +455,15 @@ export class UI {
       crown = Math.min(...crew.map((q) => q.y)) - 6;
       placed.push({ x: (Math.min(...xs) + Math.max(...xs)) / 2, y: crown, w: Math.max(...xs) - Math.min(...xs) + 24, h: Math.max(...crew.map((q) => q.y)) - crown });
     }
+    // looking back at the runners puts the truck where the message was: then the message goes to the bottom, until it has been read
+    const box = $('toast');
+    if (!(this.toastT > 0)) this.low = false;
+    else if (!this.low && crew.length && w > h) {
+      const q = box.getBoundingClientRect();
+      const xs = crew.map((c) => c.x);
+      this.low = q.bottom + 8 > crown - 14 && q.top < crown + 60 && q.left < Math.max(...xs) + 20 && q.right > Math.min(...xs) - 20;
+    }
+    box.classList.toggle('low', !!this.low);
     const tb = this.round?.truck.body.position;
     // the newest words sit closest to the people; what was said before moves up, so an answer is read after its question
     for (const b of this.bubbles.slice().reverse()) {
@@ -538,6 +547,7 @@ export class UI {
     this.pips.forEach((e, i) => {
       const p = on[i];
       e.classList.toggle('out', !p);
+      e.classList.toggle('home', !p && i >= r.passengers.reachable); // gone home: nobody to wait for
       e.classList.toggle('wob', !!p && p.stability < 0.4);
       if (p) e.style.setProperty('--c', p.rig.def.color);
     });
@@ -557,6 +567,7 @@ export class UI {
       this.tip('Too many went home. Finish with style!', 3, true, () => r.passengers.aboard > 0);
     }
     this.set('need', this.hopeless ? 'Too few left' : `Need ${r.target} in ${NAMES[r.direction][1]}`);
+    $('hud').classList.toggle('there', !!r.result?.arrived); // the dial has nothing more to say
     $('hud').classList.toggle('under-way', r.time > 5 && !r.finished); // by now everybody knows where this goes
     $('routeBus').style.left = (r.busProgress * 100).toFixed(1) + '%';
     this.set('speed', (r.truck.speed < -0.8 ? 'R ' : '') + Math.round(r.truck.absSpeed * 3.6));

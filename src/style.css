@@ -289,6 +289,12 @@ input:focus-visible {
   opacity: 0.38;
   background: currentColor;
 }
+.pips i.home {
+  transform: none;
+  opacity: 0.75;
+  border-radius: 0;
+  background: linear-gradient(45deg, transparent 43%, currentColor 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, currentColor 43% 57%, transparent 57%);
+}
 .pips b {
   width: 3px;
   margin: -5px -3.5px;
@@ -417,7 +423,7 @@ input:focus-visible {
   position: absolute;
   z-index: 3;
   left: 50%;
-  bottom: 118px;
+  bottom: 26px;
   transform: translateX(-50%);
   background: var(--maiz);
   color: var(--ink);
@@ -522,8 +528,24 @@ input:focus-visible {
   transition: opacity 0.2s, transform 0.2s;
   pointer-events: none;
 }
+#hud.there .dash,
+#hud.there .hud-top {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
 #toast.wait {
   visibility: hidden;
+}
+body #toast.low {
+  top: auto;
+  bottom: 26px;
+}
+body.touching #toast.low {
+  bottom: 12px;
+  max-width: min(44vw, 640px);
+}
+body:has(.help:not([hidden])) #toast.low {
+  bottom: 92px;
 }
 #toast.on {
   opacity: 1;
@@ -1211,6 +1233,7 @@ kbd {
   color: var(--monte);
 }
 .ticket-top {
+  padding-right: 128px;
   color: var(--tierra);
 }
 .card .ticket-en {

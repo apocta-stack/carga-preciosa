@@ -88,7 +88,7 @@ if (!only || only === 'pad') {
   await page.waitForTimeout(300);
   check('pad: another controller takes over when touched', await page.evaluate(() => window.__GAME__.game.input.padId === 1 && window.__GAME__.game.input.state.throttle > 0.5));
   await page.evaluate(() => { window.PAD.connected = window.PAD2.connected = false; });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.__GAME__.game.state === 'paused', null, { timeout: 5000 }).catch(() => {});
   check('pad: a controller that goes to sleep pauses the drive', (await snap(page)).state === 'paused' && (await page.textContent('#pauseWhy')).includes('controller'));
   await page.evaluate(() => { window.PAD.connected = true; });
   await tap(0);

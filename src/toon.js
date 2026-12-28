@@ -123,22 +123,24 @@ export function toon({ clouds = false, bands = [0.04, 0.42], see = false, round 
       .replace('#include <alphatest_fragment>', `${albedo ? `{ ${albedo} }` : ''}\n#include <alphatest_fragment>`)
       .replace(
         'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
-        `float lit = clamp(reflectedLight.directDiffuse.r, 0.0, 1.0) * uLit;
+        `float lit = clamp(reflectedLight.directDiffuse.r, 0.0, 1.0) * uLit, cloud = 0.0;
         ${
           clouds
             ? `{ vec2 cp = vW.xz * 0.034 + uTime * vec2(0.03, 0.017) + vW.y * 0.03;
           float cl = cn(cp) * 0.72 + cn(cp * 3.1) * 0.2 + cn(cp * 11.0) * 0.08;
-          lit *= 1.0 - 0.55 * uCloud * smoothstep(0.66, 0.672, cl); }`
+          cloud = uCloud * smoothstep(0.66, 0.672, cl); }`
             : ''
         }
         vec3 flatC = diffuseColor.rgb;
         vec3 shadeC = flatC * uShadeC + uLiftC * (0.12 + dot(flatC, vec3(0.3, 0.59, 0.11)));
         vec3 outgoingLight = mix(shadeC, flatC * uSunC, lit) + totalEmissiveRadiance;
+        // under a cloud earth stays brown and only the green goes cool: a grey road would read as pavement
+        outgoingLight *= mix(vec3(1.0), mix(vec3(0.6, 0.79, 0.84), vec3(0.83, 0.75, 0.68), smoothstep(0.0, 0.12, flatC.r - flatC.g)), cloud);
         // the valley below: five flat steps of haze
         outgoingLight = mix(outgoingLight, vec3(0.28, 0.62, 0.66), 0.75 * floor(clamp((uLow - vW.y - 3.0) / 22.0, 0.0, 1.0) * 5.0) / 5.0);
         if (uBeamK > 0.0) { vec2 d = vW.xz - uBeam.xy; float a = dot(d, uBeam.zw); float s = abs(dot(d, vec2(-uBeam.w, uBeam.z)));
-          float k = step(0.0, a) * step(s, 0.75 + a * 0.24) * (a < 6.0 ? 0.3 : a < 11.0 ? 0.18 : a < 15.0 ? 0.08 : 0.0);
-          outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.35, 1.2, 0.85), k * uBeamK); }
+          float k = 0.34 * smoothstep(0.0, 1.0, a) * (1.0 - smoothstep(3.0, 17.0, a)) * (1.0 - smoothstep(0.62, 1.0, s / (0.8 + a * 0.27)));
+          outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.35, 1.28, 1.05), k * uBeamK); }
         ${alpha}`,
       );
     if (round) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(vNormal);');

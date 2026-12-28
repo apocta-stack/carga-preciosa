@@ -62,9 +62,17 @@ export class CameraRig {
     const run = !close && sp < 5 && !r.finished ? r.passengers.running.filter((p) => p.run.d > 1.5 && p.run.d < 25).length : 0;
     this.back = this.snap ? 0 : damp(this.back || 0, run ? 1 : 0, run ? 2.6 : 3.2, dt);
     const lead = lerp(K.LOOK_AHEAD, -3.4, this.back) * (1 - close) + clamp(sp * K.SPEED_LEAD, 0, K.SPEED_LEAD_MAX) * (1 - close);
+    // two thumbs cover the bottom right: when the road goes there, look that way first
+    let peek = 0;
+    if (this.thumbs && !close && !r.finished) {
+      const q = r.road.pointAt(clamp(r.s + r.dir * K.PEEK_AT, 0, r.road.n - 1), 0);
+      const right = (q.x - px) * -fz + (q.z - pz) * fx;
+      peek = clamp((right - 3) * K.PEEK, 0, K.PEEK_MAX);
+    }
+    this.peek = this.snap ? peek : damp(this.peek || 0, peek, 1.6, dt);
     const k = this.snap ? 1 : 1 - Math.exp(-11 * dt);
-    this.focus.x += (px + fx * lead - this.focus.x) * k;
-    this.focus.z += (pz + fz * lead - this.focus.z) * k;
+    this.focus.x += (px + fx * lead - fz * this.peek - this.focus.x) * k;
+    this.focus.z += (pz + fz * lead + fx * this.peek - this.focus.z) * k;
     this.focus.y += (py + 0.6 - this.focus.y) * (this.snap ? 1 : 1 - Math.exp(-7 * dt));
 
     const wide = 1 + this.back * 0.16;

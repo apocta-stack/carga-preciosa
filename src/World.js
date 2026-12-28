@@ -274,7 +274,7 @@ export class World {
     this.crowd = [];
     for (const t of this.round.scatter.houses) {
       const m = new Model();
-      for (const h of t.list) house(m, h, this.rng);
+      for (const h of t.list) house(m, h, this.rng, t.name !== 'Marcala');
       church(m, t.church, this.rng);
       for (const g of t.goods) goods(m, g, t.name, this.rng);
       const up = t.name === 'Marcala' ? 1 : -1;

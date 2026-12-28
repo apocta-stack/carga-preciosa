@@ -11,7 +11,8 @@ Inspired by *Truckful*: style only, never its assets, characters, names or level
 - **People:** big heads, big eyes, one clear hat or colour each. All built in code; none is based on a real person.
 - **Camera:** three-quarter view through a long lens, low enough to see the valley (lower since v1.6). The whole bed is always visible, and the camera never swings on its own.
 - **Light:** each drive has its hour: morning, noon or late afternoon. Cloud shade moves over the hills; far valleys fade into haze. Rain pools are teal, on brown road.
-- **Towns:** Marcala lives on coffee (sacks, beans drying on mats), Cabañas on pine (log stacks, a chopping block).
+- **Towns:** Marcala has warm walls under clay tiles and lives on coffee (sacks, beans drying on mats). Cabañas has cool walls under mossy wooden shingles and lives on pine (log stacks, a chopping block).
+- **Cloud shade** turns grass cool but leaves the road brown.
 - **Interface:** things from the road, not app buttons: a punched paper ticket with a rubber stamp, a green road sign on posts, painted boards with a lilac edge, a round speedometer, instant photos for the falls, and the truck's own wheel, pedals and lever as touch controls. No glassy circles, no soft grey shadows. Spanish for the characters, with English underneath.
 - **Print:** slight colour fringe and grain, with a switch to turn it off.
 

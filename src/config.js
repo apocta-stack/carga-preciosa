@@ -249,6 +249,9 @@ export const CONFIG = {
   // before leaving: people climb on. Touching the gas hurries them up.
   arrival: {
     BRAKE: 0.55, // how firmly the truck pulls up in the square
+    STOP: 17, // m past the arch
+    DECEL: 3.4, // m/s2
+    ROLL: 5, // m/s: whoever crawls in rolls on at least this fast
     SPEED: 0.7, // m/s: slow enough to climb down
     PAUSE: 0.2, // seconds
     EVERY: 0.3, // seconds between one and the next
@@ -304,6 +307,9 @@ export const CONFIG = {
     LOOK_AHEAD: 3.6,
     BLINK: 0.35, // seconds of dark while people push the truck back on the road
     SPEED_LEAD: 0.25, // metres further ahead for every m/s
+    PEEK_AT: 20, // m ahead: with touch controls the camera leans right when the road there goes under the right thumb
+    PEEK: 0.35,
+    PEEK_MAX: 3,
     SPEED_LEAD_MAX: 3,
     ANGLE_TALL: 0.12, // the same as ANGLE, for a phone held upright
     FOV: 25, // a long lens from far away reads almost isometric

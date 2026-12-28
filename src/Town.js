@@ -2,9 +2,19 @@ import * as THREE from 'three';
 import { Shards } from './Flora.js';
 
 /** Buildings: coloured plaster falling off adobe brick, and roofs where no two tiles agree. */
-const WALLS = ['#f7dc8c', '#f2895a', '#7fc4a0', '#6fb6d6', '#f7a58f', '#f6efd6', '#e8c15a', '#9fce7c'];
-const TRIM = ['#c9402f', '#1f7a78', '#2f5f9a', '#a34c2a', '#2f8055'];
-const TILES = ['#d9583a', '#c84a35', '#e87046', '#f08d52', '#b33f38', '#d9583a', '#c84a35', '#8f9a45', '#5f8f5a'];
+// Marcala: warm walls under clay tiles. Cabañas, up in the pines: cool walls under wooden shingles with moss on them.
+const LOW = {
+  walls: ['#f7dc8c', '#f2895a', '#f7a58f', '#f6efd6', '#e8c15a', '#f4b86a', '#ee9a77'],
+  trim: ['#c9402f', '#1f7a78', '#a34c2a', '#c9402f', '#2f8055'],
+  tiles: ['#d9583a', '#c84a35', '#e87046', '#f08d52', '#b33f38', '#d9583a', '#c84a35', '#8f9a45', '#5f8f5a'],
+  under: '#7e3a30',
+};
+const HIGH = {
+  walls: ['#6fb6d6', '#7fc4a0', '#f1f2e4', '#8fb8e0', '#9fce9c', '#c4dfe0', '#f1f2e4'],
+  trim: ['#2f5f9a', '#1f7a78', '#34598a', '#7a4630', '#2f8055'],
+  tiles: ['#96603f', '#83503a', '#a9724a', '#744536', '#b98558', '#8a5a40', '#6f8a52', '#83503a'],
+  under: '#55332a',
+};
 const BRICK = ['#c4583a', '#b04a35', '#d56d45'];
 const M = new THREE.Matrix4();
 
@@ -31,7 +41,7 @@ function peel(box, rng, x0, x1, y0, y1, face, f) {
   }
 }
 
-function roof(m, h, at, rng, rise, base) {
+function roof(m, h, at, rng, rise, base, { tiles: TILES, under } = LOW) {
   const slope = Math.atan2(rise, h.d / 2);
   const L = Math.hypot(rise, h.d / 2) + 0.5;
   const W = h.w + 0.7;
@@ -45,7 +55,7 @@ function roof(m, h, at, rng, rise, base) {
       const [px, pz] = at(x, z);
       m.add(g, col, px, h.y + y, pz, 0, h.yaw, 0);
     };
-    piece(new THREE.BoxGeometry(W, 0.08, L), '#7e3a30', 0, L / 2, 0.02);
+    piece(new THREE.BoxGeometry(W, 0.08, L), under, 0, L / 2, 0.02);
     const cols = Math.round(W / 0.4);
     const rows = Math.round(L / 0.44);
     const tile = new THREE.BoxGeometry(0.37, 0.07, 0.5);
@@ -62,15 +72,16 @@ function roof(m, h, at, rng, rise, base) {
   }
 }
 
-export function house(m, h, rng) {
+export function house(m, h, rng, high = false) {
   // local -z faces the street
   const at = local(h);
   const box = (col, w, hh, d, x, y, z) => {
     const [px, pz] = at(x, z);
     m.add(new THREE.BoxGeometry(w, hh, d), col, px, h.y + y, pz, 0, h.yaw, 0);
   };
-  const wall = WALLS[(h.color * WALLS.length) | 0];
-  const trim = TRIM[(h.roof * TRIM.length) | 0];
+  const S = high ? HIGH : LOW;
+  const wall = S.walls[(h.color * S.walls.length) | 0];
+  const trim = S.trim[(h.roof * S.trim.length) | 0];
   box(wall, h.w, h.h + 1.2, h.d, 0, h.h / 2 - 0.6, 0);
   box(trim, h.w + 0.06, 0.7, h.d + 0.06, 0, 0.2, 0);
   const rise = 1.2;
@@ -79,7 +90,7 @@ export function house(m, h, rng) {
   gable.translate(0, 0, -(h.w - 0.1) / 2);
   gable.rotateY(Math.PI / 2);
   m.add(gable, wall, h.x, h.y + h.h, h.z, 0, h.yaw, 0);
-  roof(m, h, at, rng, rise, h.h);
+  roof(m, h, at, rng, rise, h.h, S);
   // rafters poking out under the eaves
   for (let i = 0; i < 7; i++) for (const sd of [-1, 1]) box('#8a4a36', 0.1, 0.1, 0.5, (i / 6 - 0.5) * (h.w - 0.4), h.h - 0.06, sd * (h.d / 2 + 0.18));
 

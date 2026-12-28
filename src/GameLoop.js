@@ -199,6 +199,7 @@ export class GameLoop {
     this.cheer = 0;
     this.endT = 0;
     this.bot = null;
+    this.rolled = null;
     this.round.bus.on('fall', ({ p }) => {
       // a mother and her baby lying apart is no joke in a close-up: that one happens at a distance
       if (p.baby) return this._rumble(0.7, 160);
@@ -518,7 +519,12 @@ export class GameLoop {
       const v = this.round.truck.speed;
       if (!this.bot) this.bot = new Autopilot(this.round, 0.95);
       const o = this.bot.update(h);
-      return { steer: this.round.result?.arrived ? o.steer : 0, throttle: v > 0.5 ? -CONFIG.arrival.BRAKE : 0, handbrake: v < 0.6 };
+      const A = CONFIG.arrival;
+      if (!this.round.result?.arrived) return { steer: 0, throttle: v > 0.5 ? -A.BRAKE : 0, handbrake: v < 0.6 };
+      // always the same place, past the arch and before the church, so the arch is never in front of everybody
+      const left = A.STOP - (this.round.s - this.round.finishS) * this.round.dir;
+      const want = left > 0.4 ? Math.min(Math.sqrt(2 * A.DECEL * left), Math.max(A.ROLL, this.rolled ??= v)) : 0;
+      return { steer: o.steer, throttle: want ? clamp((want - v) * 0.7, -1, 0.5) : v > 0.5 ? -A.BRAKE : 0, handbrake: !want && v < 0.6 };
     }
     return input;
   }
@@ -533,7 +539,7 @@ export class GameLoop {
     const title = this.state === 'title';
     // while people climb on, look at them; then swing round to the road
     this.board = damp(this.board || 0, round.boarding?.active && !title ? 1 : 0, 2.6, dt);
-    this.rig.update(dt, this.alpha, this.board > 0.01 ? { close: 0.62 * this.board, orbit: 0.6 * this.board } : title ? { orbit: 2.2 + Math.sin(this.time * 0.13) * 0.4, close: 0.3, low: 1, tall: this.w < this.h } : this.state === 'ended' ? { close: 0.25, low: Math.min(0.62, this.endT * 0.2), orbit: round.dir * -0.4 * Math.min(1, this.endT / 3) } : {});
+    this.rig.update(dt, this.alpha, this.board > 0.01 ? { close: 0.62 * this.board, orbit: 0.6 * this.board } : title ? { orbit: 2.2 + Math.sin(this.time * 0.13) * 0.4, close: 0.3, low: 1, tall: this.w < this.h } : this.state === 'ended' ? { close: round.result?.arrived ? 0.4 : 0.25, low: Math.min(0.62, this.endT * 0.2), orbit: round.dir * -0.4 * Math.min(1, this.endT / 3) } : {});
     // the title camera sits low in the trees: skip whatever is right against the lens
     const near = title ? 5 : 0.5;
     if (camera.near !== near) {

@@ -32,12 +32,14 @@ vec3 turf(vec2 p, float px, float far){
     c = mix(c, crop, on);
     c = mix(c, ${glsl('#4f9a55')}, on * (1.0 - smoothstep(0.012, 0.02, f.x)));
   }
-  // single strokes
-  vec2 q = p * vec2(4.6, 1.7) + vec2(p.y * 0.6, 0.0);
-  vec2 g = floor(q), k = fract(q);
+  // single blades: long, tapering, leaning a different way in every patch
+  float lean = (h21(floor(p * 0.16 + (vn(p * 0.3) - 0.5) * 0.8)) - 0.5) * 1.5 + 0.5;
+  vec2 r = vec2(p.x * cos(lean) - p.y * sin(lean), p.x * sin(lean) + p.y * cos(lean)) * vec2(5.2, 0.78);
+  r.y += h21(vec2(floor(r.x), 3.0)) * 7.0;
+  vec2 g = floor(r), k = fract(r);
   float h = h21(g);
-  float mark = step(0.66, h) * step(abs(k.x - 0.5), 0.17) * step(abs(k.y - 0.5), 0.2 + 0.28 * h21(g + 5.0)) * near;
-  c = mix(c, c * (h > 0.83 ? vec3(1.28, 1.2, 1.05) : vec3(0.66, 0.84, 0.86)), mark);
+  float mark = step(0.68, h) * step(abs(k.x - 0.5), 0.24 * (1.0 - k.y)) * step(0.12, k.y) * step(k.y, 0.5 + 0.45 * h21(g + 5.0)) * near;
+  c = mix(c, c * (h > 0.85 ? vec3(1.28, 1.2, 1.05) : vec3(0.7, 0.86, 0.87)), mark);
   return c;
 }
 `;
@@ -89,8 +91,8 @@ vec3 road(vec2 p, float px, float lat, float e, vec4 kind){
   c *= mix(vec3(1.0), vec3(1.0, 0.7, 0.5), uWet); // wet earth goes dark and red, never grey
   c = mix(c, c * vec3(0.72, 0.68, 0.74), some * step(rim, full + 0.06));
   // few pools, but clearly water: a piece of sky with a soft moving glint
-  c = mix(c, ${glsl('#6fb5b4')}, some * step(rim, full));
-  c = mix(c, ${glsl('#d7efe0')}, some * step(rim, full * 0.8) * step(0.62, vn(p * vec2(1.1, 3.0) + uTime * 0.5)));
+  c = mix(c, ${glsl('#93a086')}, some * step(rim, full));
+  c = mix(c, ${glsl('#cfe0cc')}, some * step(rim, full * 0.8) * step(0.62, vn(p * vec2(1.1, 3.0) + uTime * 0.5)));
   return c;
 }
 `;
