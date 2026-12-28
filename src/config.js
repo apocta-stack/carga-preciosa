@@ -324,6 +324,7 @@ export const CONFIG = {
     PLOUGH: { STEER: 0.75, FOR: 0.8 }, // share of full lock and seconds before the game says why it does not turn
     TELL_LOST: 35, // m: put back further than this, the game says why
     SEE_AHEAD: 45, // m: no speech bubble covers an animal, a rock or a bridge closer than this
+    HUSH: 2, // m/s lost in a crash: applause on the screen goes away
     CLEAR_VIEW: 5, // m/s: above this, speech bubbles keep off the road ahead
     SNAP_AT: 0.5, // seconds into a fall: from here on its picture is taken, as soon as they stop going up...
     SNAP_LATEST: 1.3, // ...or now at the latest
@@ -346,6 +347,7 @@ export const CONFIG = {
     PEEK_MAX: 5,
     SPEED_LEAD_MAX: 3,
     WINDOW_AT: 15, // m: trees and roofs in front of the truck, and of the road this far ahead, open up
+    ARCH: 38, // m from a town gate: there the opening stays over the truck alone
     WINDOW_AHEAD: 1.7, // how much narrower that opening is at its far end
     INTO_AT: 16, // m ahead: the camera turns part of the way (INTO) towards where the road is there
     INTO: 0.6,

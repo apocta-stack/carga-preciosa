@@ -2306,6 +2306,14 @@ body:has(#pause:not([hidden])) #toast {
   }
 }
 
+/* on a low card the headline needs the room */
+@media (max-height: 640px) {
+  #end.perfect .stamp {
+    top: 6px;
+    right: 14px;
+    font-size: 20px;
+  }
+}
 /* the golden stamp is bigger: below the name of the road, not on it */
 @media (min-height: 641px) {
   #end.perfect .stamp {

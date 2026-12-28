@@ -175,7 +175,7 @@ export class Style {
     } else if (this.bend && (this.bend.out = (this.bend.out || 0) + dt) > 0.7) {
       const q = this.bend;
       this.bend = null;
-      if (Math.abs(r.s - q.s) > S.BEND_LONG && q.min > S.BEND_SPEED && this.slipped < q.from && r.passengers.aboard > 0) this.pending.push({ at: this.t + 0.4, from: q.from, kind: 'bend' });
+      if (Math.abs(r.s - q.s) > S.BEND_LONG && q.min > S.BEND_SPEED && this.slipped < q.from && r.passengers.aboard > 0) this.pending.push({ at: this.t + 0.8, from: q.from, kind: 'bend' });
     }
 
     // things that were nearly hit

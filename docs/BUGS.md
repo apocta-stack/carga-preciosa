@@ -6,6 +6,10 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 The opening over the road ate the name of the town on its arch (v1.6).
+- 2026-12-28 Photos of falls through a gate post or a branch (v1.6).
+- 2026-12-28 "¡Qué curva!" over a crash into a tree (v1.6).
+- 2026-12-28 The PERFECTO stamp touched the headline (v1.6).
 - 2026-12-28 A log that had rolled over could be driven through as if it were air (v1.6).
 - 2026-12-28 A banana plant or a small tree under the truck held it for ever (v1.6).
 - 2026-12-28 Nose down on a steep bank, nobody could climb in and no rescue was offered for 19 seconds (v1.6).

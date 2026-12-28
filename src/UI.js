@@ -279,6 +279,7 @@ export class UI {
       if (!this.demo) this.taught = true;
     });
     bus.on('back', () => this.set('need', ''));
+    bus.on('impact', ({ dv }) => dv > CONFIG.controls.HUSH && (this.moveT = Math.min(this.moveT || 0, 0.01))); // no applause over a crash
     bus.on('bus', () => this.tip({ bus: 'The bus just passed you. It has seats.', bananas: 'The banana truck would be ahead of you by now', moto: 'The motorbike would be ahead of you by now', you: 'You were faster last time' }[this.pace?.id || 'bus'], 2.6));
     const claps = $('claps');
     claps.hidden = true;

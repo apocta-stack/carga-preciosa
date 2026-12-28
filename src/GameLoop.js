@@ -641,7 +641,9 @@ export class GameLoop {
     seeThrough.uTruck.value.set(t.mesh.root.position.x, t.mesh.root.position.y + 0.9, t.mesh.root.position.z).applyMatrix4(camera.matrixWorldInverse);
     // and onto the road ahead, for as long as somebody is driving on it
     const A = CONFIG.camera;
-    this.ahead = damp(this.ahead || 0, this.state === 'driving' && round.onRoad ? 1 : 0, 3, dt);
+    // (not at the arches: the name of the town is there to be read)
+    const arch = Math.min(Math.abs(round.s - round.road.marcalaGate), Math.abs(round.s - round.road.cabanasGate)) < A.ARCH;
+    this.ahead = damp(this.ahead || 0, this.state === 'driving' && round.onRoad && !arch ? 1 : 0, 3, dt);
     const at = round.road.pointAt(clamp(round.s + round.dir * A.WINDOW_AT * this.ahead, 0, round.road.n - 1), 0);
     seeThrough.uAhead.value.set(at.x, at.y + 0.4, at.z).applyMatrix4(camera.matrixWorldInverse).lerp(seeThrough.uTruck.value, 1 - this.ahead);
     r.render(scene, camera);
@@ -772,31 +774,51 @@ export class GameLoop {
     const l = Math.hypot(v.x, v.z) || 1;
     const side = (T.side ||= new THREE.Vector3());
     const flip = (g.x - at.x) * -v.z + (g.z - at.z) * v.x < 0 ? Math.PI : 0;
-    for (const [far, up] of [[4.6, 1.7], [3.8, 3], [3, 4.6]]) {
+    // best with nothing in the picture beside them either; if there is no such place, as long as they can be seen
+    for (const wide of [true, false]) for (const [far, up] of [[4.6, 1.7], [3.8, 3], [3, 4.6]]) {
       for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 2.2, -2.2, Math.PI]) {
         const a = Math.atan2(v.x / l, -v.z / l) + flip + turn;
         T.pos.set(g.x + Math.cos(a) * far, g.y + up, g.z + Math.sin(a) * far);
         T.pos.y = Math.max(T.pos.y, this.round.road.heightAt(T.pos.x, T.pos.z) + 1.1);
-        if (!this._open(T.pos, g)) continue;
+        if (!this._open(T.pos, g) || (wide && !this._roomy(T.pos, g))) continue;
         side.set(T.pos.x - g.x, up, T.pos.z - g.z);
         return true;
       }
     }
     return false;
   }
+  /** Is there air to the left and right of the line from `from` to `to` as well? */
+  _roomy(from, to) {
+    const { road } = this.round;
+    const dx = from.x - to.x;
+    const dz = from.z - to.z;
+    const l = Math.hypot(dx, dz) || 1;
+    const A = (this.edgeA ||= new THREE.Vector3());
+    const B = (this.edgeB ||= new THREE.Vector3());
+    for (const o of [1, -1]) {
+      A.set(from.x + (dz / l) * o * 0.5, from.y, from.z - (dx / l) * o * 0.5);
+      B.set(to.x + (dz / l) * o * 1.1, Math.max(to.y, road.heightAt(to.x, to.z) + 0.6), to.z - (dx / l) * o * 1.1);
+      if (!this._open(A, B, true)) return false;
+    }
+    return true;
+  }
   /** Can `from` see `to`, past the ground, the trees, the houses, the truck and everybody on it? */
-  _open(from, to) {
+  _open(from, to, things) {
     const { road, scatter, passengers } = this.round;
     const V = (this.probe ||= new THREE.Vector3());
     const len = from.distanceTo(to);
     const near = [];
     for (const [kind, r, low, high] of LEAVES) for (const o of scatter[kind]) if (Math.abs(o.x - to.x) < 9 && Math.abs(o.z - to.z) < 9) near.push([o, r * o.s, o.y + low * o.s, o.y + high * o.s]);
+    for (const o of scatter.solids) if (o.what === 'gate') near.push([o, 0.9, o.y, o.y + 6]);
+    const gates = [road.marcalaGate, road.cabanasGate].map((s) => [road.pointAt(s, 0), road.hw[Math.round(s)] + 1]).filter(([q]) => Math.hypot(q.x - to.x, q.z - to.z) < 14);
     for (const o of scatter.solids) if (o.r > 1 && Math.abs(o.x - to.x) < 12 && Math.abs(o.z - to.z) < 12) near.push([o, o.r * 1.42, o.y, o.y + (o.h || o.r) + 1.5]);
     for (let d = 0.9; d <= len; d += 0.35) {
       V.lerpVectors(to, from, d / len);
-      if (V.y < road.heightAt(V.x, V.z) + 0.12 || passengers.nearTruck(V, 0.35)) return false;
+      if (V.y < road.heightAt(V.x, V.z) + 0.12 || (!things && passengers.nearTruck(V, 0.35))) return false;
+      // the board across the road, between its posts
+      if (gates.some(([q, hw]) => { const x = V.x - q.x, z = V.z - q.z, along = x * Math.sin(q.heading) + z * Math.cos(q.heading); return Math.abs(along) < 0.6 && x * x + z * z < hw * hw && V.y - q.y > 3; })) return false;
       if (near.some(([o, r, low, high]) => V.y > low && V.y < high && (o.x - V.x) ** 2 + (o.z - V.z) ** 2 < r * r)) return false;
-      if (d > 1.4 && passengers.list.some((p) => { const q = p.rig.parts.head.position; return q.distanceToSquared(V) < 0.5; })) return false;
+      if (!things && d > 1.4 && passengers.list.some((p) => { const q = p.rig.parts.head.position; return q.distanceToSquared(V) < 0.5; })) return false;
     }
     return true;
   }
