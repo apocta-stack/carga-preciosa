@@ -6,6 +6,9 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 After a win on an upright phone, or with a controller, "Start screen" ran off the edge of the results card; the layout check now looks at the card on 19 screens (v1.6).
+- 2026-12-28 The stamp covered the headline of the results card when the road had a long name (v1.6).
+- 2026-12-28 On a first win "New licence!" took the place of the line saying why it was not a ¡PERFECTO! (v1.6).
 - 2026-12-28 Diving off the first bend, dropping all ten and picking them up below was the fastest ¡PERFECTO!: now nobody may ever fall out for one (v1.6).
 - 2026-12-28 Under a bridge the truck could not be seen: the planks now open a window (v1.6).
 - 2026-12-28 "Hit the bank" when a trunk had thrown the truck into it (v1.6).

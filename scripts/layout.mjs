@@ -54,6 +54,67 @@ for (const [name, width, height] of SIZES) {
   console.log(hits.length ? 'FAIL' : 'PASS', `${name} ${width}x${height}`, hits.join('; '));
   if (out) await page.screenshot({ path: `${out}/lay-${width}x${height}.png` });
 }
+/* ---- the results card: a won, a perfect and a lost drive, with the longest texts ---- */
+await page.evaluate(() => {
+  const g = window.__GAME__.game;
+  for (const id of ['hud', 'touch']) document.getElementById(id).hidden = true;
+  const pic = document.createElement('canvas');
+  pic.width = 264;
+  pic.height = 198;
+  const c = pic.getContext('2d');
+  c.fillStyle = '#7a4';
+  c.fillRect(0, 0, 264, 198);
+  window.card = (kind) => {
+    const r = g.round;
+    r.fell = kind === 'perfect' ? 0 : 3;
+    const win = kind !== 'lost';
+    const res = { arrived: true, delivered: win ? 10 : 3, aboard: win ? 10 : 3, total: 10, target: 6, win, time: 71, par: 99, beat: win ? 3 : 0, perfect: kind === 'perfect', stars: win ? [true, true, true] : [false, false, false], saved: 8, fell: r.fell, recoveries: 1, topSpeed: 20, maxAir: 2.2, applause: 1750, chain: 5, fallen: win ? [] : r.passengers.list.slice(0, 7), record: win && kind === 'won' ? { promoted: true, licence: { en: 'Donkey licence' }, old: {}, time: 71 } : null };
+    const album = kind === 'perfect' ? [] : [1, 2, 3, 4].map(() => ({ pic, name: 'Karla y el bebé', cause: 'Off the road at 58 km/h', wow: 1 }));
+    g.ui.end(res, r, false, false, { road: 3040 }, album);
+    document.getElementById('endRoute').textContent = 'El Atajo del Susto, road 1595, down';
+    document.getElementById('end').hidden = false;
+  };
+});
+for (const [name, width, height, pad] of [...SIZES, ['computer, small', 1280, 720], ['computer', 1536, 864], ['television', 1920, 1080], ['controller', 1280, 720, true], ['controller, television', 1920, 1080, true]]) {
+  await page.setViewportSize({ width, height });
+  for (const kind of ['won', 'perfect', 'lost']) {
+    await page.evaluate(([k, pad]) => {
+      Object.defineProperty(window.__GAME__.game.input, 'padActive', { configurable: true, get: () => !!pad, set() {} });
+      document.body.classList.toggle('on-pad', !!pad);
+      window.card(k);
+    }, [kind, pad]);
+    await page.waitForTimeout(500);
+    const hits = await page.evaluate(() => {
+      const hits = [];
+      const card = document.querySelector('#end .card').getBoundingClientRect();
+      const words = (el) => { // where the letters are, not the box around them
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        return [...r.getClientRects()];
+      };
+      const over = (p, q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 9; // a leaning stamp has an empty corner, and a line of words some air
+      const stamp = document.getElementById('endStamp').getBoundingClientRect();
+      for (const id of ['endRoute', 'endTitle', 'endEnglish', 'endOf', 'endStars', 'endTimes', 'endLine', 'endPhotos']) if (words(document.getElementById(id)).some((q) => over(stamp, q))) hits.push(`the stamp is on ${id}`);
+      for (const b of document.querySelectorAll('#end .btn')) {
+        const q = b.getBoundingClientRect();
+        if (q.width && (q.right > card.right - 6 || q.left < card.left + 6)) hits.push(`"${b.textContent}" runs off the card`);
+        if (q.width && q.height < 40) hits.push(`"${b.textContent}" is too low for a thumb: ${Math.round(q.height)}`);
+      }
+      for (const li of document.querySelectorAll('#endTimes li, #endStars li')) if (Math.max(...words(li).map((q) => q.right)) > card.right - 8) hits.push(`"${li.textContent}" runs off the card`);
+      const el = document.querySelector('#end .card');
+      const last = Math.max(...[...document.querySelectorAll('#end .btn')].map((b) => b.getBoundingClientRect().bottom));
+      if (last > innerHeight + 1 && getComputedStyle(el).overflowY === 'visible' && getComputedStyle(document.getElementById('end')).overflowY === 'visible') hits.push('the buttons are below the screen');
+      const seen = document.querySelector('#end .row').getBoundingClientRect().top;
+      if (document.getElementById('endTimes').getBoundingClientRect().bottom > seen + 4) hits.push('the times are behind the buttons');
+      return hits.concat(last > innerHeight + 1 ? [`(scroll ${Math.round(last - innerHeight)})`] : []);
+    });
+    if (pad && !(await page.evaluate(() => document.body.classList.contains('on-pad')))) hits.push('the controller mode went off again');
+    const real = hits.filter((h) => h[0] !== '(');
+    if (real.length) bad++;
+    console.log(real.length ? 'FAIL' : 'PASS', `results card, ${kind}, ${name} ${width}x${height}`, hits.join('; '));
+    if (out) await page.screenshot({ path: `${out}/card-${kind}-${width}x${height}${pad ? '-pad' : ''}.png` });
+  }
+}
 await browser.close();
 await server.close();
 process.exit(bad ? 1 : 0);

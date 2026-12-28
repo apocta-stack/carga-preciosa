@@ -1143,16 +1143,16 @@ kbd {
   flex-wrap: nowrap;
   gap: 16px;
 }
+.on-pad #end .row {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
 .on-pad .btn {
   padding-inline: 12px;
   white-space: nowrap;
 }
 .on-pad .btn.quiet {
   padding-inline: 4px;
-}
-.on-pad .stamp {
-  top: 10px;
-  right: 20px;
 }
 .on-pad .btn:focus-visible {
   transform: scale(1.05);
@@ -1268,10 +1268,10 @@ kbd {
     radial-gradient(circle at 0 10px, #0000 6.5px, #000 7px) 0 0 / 51% 20px repeat-y,
     radial-gradient(circle at 100% 10px, #0000 6.5px, #000 7px) 100% 0 / 51% 20px repeat-y;
 }
+/* the words flow around it: whatever the road is called, it never lands on them */
 .stamp {
-  position: absolute;
-  top: 20px;
-  right: 24px;
+  float: right;
+  margin: 6px -8px 17px 14px;
   padding: 1px 9px 2px;
   border: 3px solid;
   outline: 1.5px solid;
@@ -1289,14 +1289,17 @@ kbd {
   background: #ffe9a3;
   font-size: 26px;
   padding: 3px 12px 4px;
+  margin: 12px -8px 20px 14px;
   opacity: 1;
   outline-width: 2.5px;
+}
+#endTitle {
+  clear: right;
 }
 .won .stamp {
   color: var(--monte);
 }
 .ticket-top {
-  padding-right: 128px;
   color: var(--tierra);
 }
 .card .ticket-en {
@@ -1826,8 +1829,8 @@ body:has(#pause:not([hidden])) #toast {
   .side .row {
     position: sticky;
     bottom: 0;
-    flex-wrap: nowrap;
-    gap: 9px;
+    flex-wrap: wrap;
+    gap: 4px 9px;
     margin: 0;
     padding: 8px 0 14px;
     background: var(--cal);
@@ -1841,7 +1844,6 @@ body:has(#pause:not([hidden])) #toast {
     padding-inline: 0;
   }
   .stamp {
-    top: 8px;
     font-size: 15px;
     transform: rotate(-6deg);
   }
@@ -1911,7 +1913,7 @@ body:has(#pause:not([hidden])) #toast {
     justify-content: center;
   }
   .side .card {
-    max-height: 62%;
+    max-height: 74%;
   }
   .side .score b {
     font-size: 60px;
@@ -1933,10 +1935,7 @@ body:has(#pause:not([hidden])) #toast {
   .ticket {
     padding: 16px 26px 0;
   }
-  /* leaning the other way, it stays clear of the end of the headline */
   .stamp {
-    top: 9px;
-    right: 18px;
     font-size: 15px;
     transform: rotate(-6deg);
   }
@@ -2249,8 +2248,19 @@ body:has(#pause:not([hidden])) #toast {
   }
 }
 
-/* the results on a low screen: the photos go beside the numbers */
+/* the results on a low screen: the photos go beside the numbers, the buttons stay on one line */
 @media (orientation: landscape) and (max-height: 640px) {
+  .side .ticket {
+    width: min(540px, 100%);
+  }
+  #end .row {
+    flex-wrap: nowrap;
+  }
+  #end .btn {
+    padding-inline: 10px;
+    font-size: 19px;
+    white-space: nowrap;
+  }
   .ticket:has(.photos:not([hidden])) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 128px;
@@ -2263,6 +2273,12 @@ body:has(#pause:not([hidden])) #toast {
   }
   .ticket:has(.photos:not([hidden])) > :is(.row, .stats) {
     grid-column: 1 / -1;
+  }
+  .ticket:has(.photos:not([hidden])) > .stamp {
+    position: absolute;
+    top: 14px;
+    right: 24px;
+    margin: 0;
   }
   .ticket .photos:not([hidden]) {
     grid-column: 2;
@@ -2289,12 +2305,16 @@ body:has(#pause:not([hidden])) #toast {
   #pause .row {
     flex-wrap: wrap;
   }
-  .side .stamp {
-    top: 88px;
-    right: 18px;
+  .side .card {
+    max-height: 82%;
   }
   .side .row {
-    gap: 7px;
+    flex-wrap: wrap;
+    gap: 2px 7px;
+    padding-bottom: 6px;
+  }
+  .side .btn.quiet {
+    min-height: 42px;
   }
   .side .btn {
     padding-inline: 9px;
@@ -2309,21 +2329,8 @@ body:has(#pause:not([hidden])) #toast {
 /* on a low card the headline needs the room */
 @media (max-height: 640px) {
   #end.perfect .stamp {
-    top: 6px;
-    right: 14px;
+    margin-top: 4px;
     font-size: 20px;
-  }
-}
-/* the golden stamp is bigger: below the name of the road, not on it */
-@media (min-height: 641px) {
-  #end.perfect .stamp {
-    top: 106px;
-    right: 18px;
-  }
-}
-@media (min-width: 1500px) and (min-height: 800px) {
-  #end.perfect .stamp {
-    top: 122px;
   }
 }
 
@@ -2337,5 +2344,15 @@ body:has(#pause:not([hidden])) #toast {
     top: calc(var(--top) + 104px);
     padding: 1px 10px 2px;
     font-size: 14px;
+  }
+}
+/* the narrowest phones: all four times on one line */
+@media (max-width: 380px) {
+  .side .ticket {
+    padding-inline: 22px;
+  }
+  #endTimes {
+    gap: 6px;
+    font-size: 15px;
   }
 }

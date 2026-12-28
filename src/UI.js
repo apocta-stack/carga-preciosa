@@ -728,6 +728,7 @@ export class UI {
     $('endRoute').textContent = drive ? `${roadName(drive.road).es}, road ${drive.road}, ${round.dir > 0 ? 'up' : 'down'}` : `${a} to ${b}`;
     const rec = res.record;
     const alone = res.arrived && !res.aboard;
+    const dive = res.win && res.fell && res.aboard === res.total && res.beat >= CONFIG.score.PERFECT_BEATS; // perfect but for the falls
     const [title, english] = !res.arrived || alone ? pick(ALL_GONE) : res.win ? (res.aboard === res.total ? ['¡Llegaron todos!', 'Everybody made it!'] : pick(WIN_TITLES)) : pick(LOSE_TITLES);
     $('endTitle').textContent = title;
     $('endEnglish').textContent = english;
@@ -738,8 +739,8 @@ export class UI {
       : alone
         ? 'The truck arrived. Nobody else did.'
       : rec?.promoted
-        ? `New licence! ${rec.licence.en}.${rec.faster ? ` ${clock(rec.old.t)} before, ${clock(rec.time)} now.` : ''}`
-      : res.win && res.fell && res.aboard === res.total && res.beat >= CONFIG.score.PERFECT_BEATS
+        ? `New licence! ${rec.licence.en}.${dive ? ' For a ¡PERFECTO! nobody may fall out.' : rec.faster ? ` ${clock(rec.old.t)} before, ${clock(rec.time)} now.` : ''}`
+      : dive
         ? `Everybody, and fast! For a ¡PERFECTO! they also have to stay in the truck.`
       : rec?.faster
         ? `Your fastest on this road: ${clock(rec.old.t)} before, ${clock(rec.time)} now.`
