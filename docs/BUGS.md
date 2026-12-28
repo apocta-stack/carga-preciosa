@@ -3,7 +3,7 @@
 One line each, newest first, written as what was seen.
 
 ## Open
-- (none known)
+- 2026-12-28 To check on a real screen: a possible short hitch when somebody falls, because the fall photo is read back from the graphics card. Not seen, and cannot be judged without a graphics card.
 
 ## Fixed
 - 2026-12-28 On an upright phone the truck left the screen on the left in right-hand bends, up to 7.6 s: the camera now leans only as far as the whole truck stays in the picture, and turns further into the bend instead (v1.6).

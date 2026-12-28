@@ -27,7 +27,7 @@ const open = async (url) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.errs = [];
   page.on('pageerror', (e) => page.errs.push(e.message));
-  // "GPU stall due to ReadPixels" is the browser talking about our own screenshots
+  // "GPU stall due to ReadPixels": our own screenshots, and the game's fall photos (playtest.mjs counts those)
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall due to ReadPixels/.test(m.text()) && page.errs.push(m.text().slice(0, 160)));
   await page.goto(url);
   return page;
