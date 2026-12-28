@@ -41,6 +41,9 @@ export const CONFIG = {
     TOP_SPEED: 17.5, // m/s (63 km/h) - old truck
     BRAKE_FORCE: 13500,
     BRAKE_GRIP: 0.8, // most of the grip the foot brake may use, so the truck still steers while it slows down
+    HEAVE: 0.7, // m/s: how fast a nose dug into a slope comes up out of it, with the pedal down
+    STEADY: 22, // N·m per kg: keeps it upright meanwhile
+    STEADY_CALM: 2.5,
     UNSTICK_FORCE: 11000, // N of help when the wheels spin and nothing moves (ramps up over a second)
     HANDBRAKE_REAR_GRIP: 0.45,
     FENCE: 0.94, // share of its speed the truck keeps each time it breaks a piece of fence
@@ -148,6 +151,7 @@ export const CONFIG = {
     BOARD_SPEED: 4.6, // m/s: slower than this and they can jump in
     CLIMB_TIME: 0.6,
     STABILITY: 0.6, // how steady they are once back in
+    UPRIGHT: 0.7, // how level the truck must stand for anybody to climb in; tilted more than this, a rescue is offered instead
     REST_WIND: 0.3, // how fast runners tire while the truck stands and waits for them
     EMPTY_WAIT: 40, // seconds more, as long as it stands still and people are running to it
     EMPTY_TIME: 16, // seconds an empty truck may wait before the run is over
@@ -220,7 +224,7 @@ export const CONFIG = {
     PULL_OVER: 1.1, // m/s sideways
     BACK_UP: 2.4, // m/s: the banana truck, honked at nose to nose
     BACK_TIME: 3.5, // seconds
-    HUMP: { HIGH: 0.3, WIDE: 0.75 }, // m: a fallen trunk under the wheels
+    HUMP: { HIGH: 0.3, WIDE: 0.75, PRESS: 0.09, LIES: 0.16, ROOT: 1 }, // m: a fallen trunk under the wheels
     PLANT: 0.9, // speed kept when a banana plant snaps
   },
 

@@ -6,6 +6,10 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 The truck dug its nose or tail into a slope beside the road and neither gas nor reverse moved it (v1.6).
+- 2026-12-28 A fallen trunk hung in the air and went through the cab at the height of the riders (v1.6).
+- 2026-12-28 No "Stuck? R" while the truck lay on its side (v1.6).
+- 2026-12-28 "Hit a stack of goods" for firewood (v1.6).
 - 2026-12-28 The opening over the road ate the name of the town on its arch (v1.6).
 - 2026-12-28 Photos of falls through a gate post or a branch (v1.6).
 - 2026-12-28 "¡Qué curva!" over a crash into a tree (v1.6).

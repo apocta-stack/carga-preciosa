@@ -20,6 +20,9 @@ const ray1 = new CANNON.Vec3();
 const force = new CANNON.Vec3();
 const rel = new CANNON.Vec3();
 
+// what scrapes the mountain first: nose, tail and belly (x, y, z, radius); the belly is high enough to back off the edge of the road
+const SCRAPE = [-1, 1].flatMap((sx) => [[sx * 0.72, 0.02, -2.38, 0.24], [sx * 0.74, 0.02, 2.3, 0.24], [sx * 0.76, 0.14, -0.1, 0.22]]);
+
 export class Truck {
   constructor({ world, road, bus, materials, env }) {
     this.world = world;
@@ -55,10 +58,8 @@ export class Truck {
       s.collisionFilterMask = GROUP.GROUND | GROUP.BRIDGE;
       body.addShape(s, new CANNON.Vec3(x, y, z));
     };
+    for (const [x, y, z, r] of SCRAPE) ball(r, x, y, z);
     for (const sx of [-1, 1]) {
-      ball(0.24, sx * 0.72, 0.02, -2.38);
-      ball(0.24, sx * 0.74, 0.02, 2.3);
-      ball(0.22, sx * 0.76, 0.14, -0.1); // the belly: high enough to back off the edge of the road
       ball(0.2, sx * 0.66, 0.96, -0.5);
       ball(0.2, sx * 0.66, 0.96, -1.2);
       ball(0.14, sx * 0.9, 0.5, 2.2);
@@ -379,6 +380,25 @@ export class Truck {
       const e = this.road.pointAt(this.roadS, 1);
       const S = -clamp(lat / 3, -1, 1) * T.UNSTICK_FORCE * 0.8 * help;
       b.applyForce(force.set(fwd.x * F + (e.x - c.x) * S, fwd.y * F + T.MASS * 3 * help, fwd.z * F + (e.z - c.z) * S));
+      // nose or tail dug into a slope: the earth holds it from both sides, so it heaves itself out
+      let deep = 0;
+      for (const [x, y, z, r] of SCRAPE) {
+        b.pointToWorldFrame(v1.set(x, y, z), v2);
+        deep = Math.max(deep, this.road.heightAt(v2.x, v2.z) + r - v2.y);
+      }
+      if (deep > 0.01) {
+        b.position.y += Math.min(deep, T.HEAVE * help * dt);
+        b.velocity.y = Math.max(b.velocity.y, 0);
+        this.dug = 1;
+      }
+    }
+    // out of the hole, not onto its side: for a second it is kept from rolling
+    if (this.dug > 0) {
+      this.dug -= dt;
+      const roll = (up.x * fwd.z - up.z * fwd.x) * T.STEADY * T.MASS - b.angularVelocity.dot(fwd) * T.STEADY_CALM * T.MASS;
+      b.torque.x += fwd.x * roll;
+      b.torque.y += fwd.y * roll;
+      b.torque.z += fwd.z * roll;
     }
     // the log along the edge of a bridge rubs each wheel back toward the planks
     this.rubbing = 0;

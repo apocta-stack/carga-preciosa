@@ -21,7 +21,6 @@ const WHAT = {
   bananas: 'Hit the banana truck',
   bus: 'Hit the bus',
   gate: 'Hit the town gate',
-  goods: 'Hit a stack of goods',
 };
 const HALF = { x: 0.98, z: 2.6 };
 const SIZE = { donkey: 0.55, cow: 0.6, moto: 0.45, cart: 1, bananas: 1.25, boulder: 0.6, log: 0.3, nun: 0.3, pedestrian: 0.3, cowman: 0.3 };
@@ -93,7 +92,7 @@ export class Style {
     if (deck && (Math.abs(this.r.lat) > CONFIG.bridge.HALF_WIDTH - 0.3 || truck.body.position.y < road.pointAt(deck.s, 0).y - 0.3)) return 'Off the bridge'; // a wheel over the edge will do
     const near = this.t - (this.deckT ?? -9) < 4 && road.bridgeAt(s, 6);
     if (near && truck.body.position.y < road.pointAt(near.s, 0).y - 0.6) return 'Off the bridge';
-    if (this.t - this.hit.t < 2) return WHAT[this.hit.what] || 'Hit something';
+    if (this.t - this.hit.t < 2) return this.hit.what === 'goods' ? (s > road.n / 2 ? 'Hit the firewood' : 'Hit the coffee') : WHAT[this.hit.what] || 'Hit something';
     if (this.t - this.landed.t < 1.2) return `Jumped at ${Math.max(kmh, Math.round((this.fast || 0) * 3.6))} km/h`;
     const { side = 0, along = 0, jolt = 0 } = this.felt || {};
     if (jolt > 1 && jolt > side * 2.2) return `Bumps at ${kmh} km/h`;

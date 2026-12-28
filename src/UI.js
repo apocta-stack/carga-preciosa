@@ -311,7 +311,10 @@ export class UI {
     bus.on('recover', ({ lost }) => {
       this.toastT = 0; // what was said before the push is old news
       this.queue.length = 0;
-      if (lost > CONFIG.controls.TELL_LOST) this.tip('Back to where you left the road. A shortcut counts once you are on the road again', 3.4);
+      if (lost > CONFIG.controls.TELL_LOST) {
+        this.tip(this.toldBack ? 'Back to where you left the road' : 'Back to where you left the road. A shortcut counts once you are on the road again', this.toldBack ? 1.6 : 3);
+        this.toldBack = true;
+      }
       else this.tip(round.passengers.aboard ? `Everybody pushed. Nobody is happy. ${CONFIG.score.RESCUE_COST} seconds lost` : 'You pushed. Nobody saw it.', 2);
     });
   }
@@ -593,7 +596,7 @@ export class UI {
     if (chasing) {
       const near = Math.min(...chasers.map((p) => (p.state === STATE.CLIMBING ? 0 : p.run.d)));
       const slow = r.truck.absSpeed < CONFIG.chase.BOARD_SPEED;
-      this.set('chase', !slow ? `${chasing} running behind you${this.hopeless ? '' : '. Slow down!'}` : near < 4 ? (r.truck.up.y <= 0.7 ? 'Nobody can climb in like this' : 'Climbing back in…') : `${chasing} running, ${Math.round(near / 5) * 5 || 5} m away${this.hopeless ? '' : '. Wait!'}`);
+      this.set('chase', !slow ? `${chasing} running behind you${this.hopeless ? '' : '. Slow down!'}` : near < 4 ? (r.truck.up.y <= CONFIG.chase.UPRIGHT ? 'Nobody can climb in like this' : 'Climbing back in…') : `${chasing} running, ${Math.round(near / 5) * 5 || 5} m away${this.hopeless ? '' : '. Wait!'}`);
     }
     if (label !== this.last.chase + $('chase').hidden) this._clear();
     // no pretending: once too many have gone home, say so, and let the player enjoy the rest

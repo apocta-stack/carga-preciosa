@@ -452,7 +452,7 @@ export class GameLoop {
     this.audio.update(this.round, this.camera, this.state === 'driving' || this.state === 'ended');
     this.ui.update(this.state === 'paused' ? 0 : dt, this.camera, this.w, this.h);
     if (this.state === 'driving') {
-      const waiting = this.round.truck.up.y > 0.35 && this.round.passengers.coming; // the message is: wait
+      const waiting = this.round.truck.up.y > CONFIG.chase.UPRIGHT && this.round.passengers.coming; // the message is: wait
       this.ui.help(this.round.needHelp && !waiting, this.round.truck.up.y < 0.35, this.input.padActive);
       // some browsers only start sound from a key, a click or a tap, never from a controller
       this.muteT = this.input.padActive && this.audio.ctx && this.audio.ctx.state !== 'running' ? (this.muteT || 0) + dt : 0;

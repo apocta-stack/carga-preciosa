@@ -204,22 +204,52 @@ export class Obstacles {
     b.velocity.z += (t.right.z * side - b.velocity.z) * 0.2;
   }
 
+  /** The weight of the truck takes a trunk that was leaning on the bank down to the ground, before anybody sees it at window height. */
+  _pressDown(it) {
+    const b = it.body;
+    const q = b.quaternion;
+    const H = CONFIG.obstacles.HUMP;
+    const k = 1 - Math.exp(-1 / 120 / H.PRESS);
+    const A = (this._pa ||= new THREE.Vector3());
+    const B = (this._pb ||= new THREE.Vector3());
+    const D = (this._pd ||= new THREE.Vector3());
+    const Q = (this._pq ||= new THREE.Quaternion());
+    A.set(0, 0, 1).applyQuaternion(Q.set(q.x, q.y, q.z, q.w)); // along the trunk
+    const l = Math.hypot(A.x, A.z) || 1;
+    const p = this.truck.body.position;
+    const at = clamp(((p.x - b.position.x) * A.x + (p.z - b.position.z) * A.z) / l, -it.half, it.half); // where the truck is on it
+    const g = (d) => this.road.heightAt(b.position.x + (A.x / l) * d, b.position.z + (A.z / l) * d);
+    const slope = (g(at + 2) - g(at - 2)) / 4;
+    B.set(A.x / l, slope, A.z / l).normalize();
+    D.copy(A).lerp(B, k).normalize();
+    Q.setFromUnitVectors(A, D);
+    const n = new THREE.Quaternion(q.x, q.y, q.z, q.w).premultiply(Q);
+    q.set(n.x, n.y, n.z, n.w);
+    b.position.y += (g(at) + H.LIES - slope * at - b.position.y) * k;
+    b.aabbNeedsUpdate = true;
+    it.pressT -= 1 / 120;
+  }
+
   /** A log wedged under the belly stops being a jack: the truck grinds over it. */
   _rollOver(it) {
     const t = this.truck;
-    if (!it.under) {
-      if ((t.strain || 0) < 0.5 || !this.world.contacts.some((c) => (c.bi === it.body && c.bj === t.body) || (c.bj === it.body && c.bi === t.body))) return;
-      it.under = true;
-      t.hump = it; // from here on the wheels climb over it
-      setFilter(it.body, GROUP.PROP, ~GROUP.TRUCK);
-    } else {
-      it.body.pointToLocalFrame(t.body.position, this._lp || (this._lp = new CANNON.Vec3()));
-      // measured across the trunk whichever way up it has rolled, or past either end
-      if (Math.hypot(this._lp.x, this._lp.y) < 3.4 && Math.abs(this._lp.z) < it.half + 3) return;
-      it.under = false;
-      if (t.hump === it) t.hump = null;
-      setFilter(it.body, GROUP.PROP, -1);
+    if (it.pressed) {
+      // it lies in the road now, half sunk in: a hard bump for every truck that comes along
+      const m = it.body.pointToLocalFrame(t.body.position, this._lp || (this._lp = new CANNON.Vec3()));
+      const here = Math.hypot(m.x, m.y) < 5 && Math.abs(m.z) < it.half + 3;
+      if (here) t.hump = it;
+      else if (t.hump === it) t.hump = null;
+      if (here && it.pressT > 0) this._pressDown(it);
+      return;
     }
+    if ((t.strain || 0) < 0.5 || !this.world.contacts.some((c) => (c.bi === it.body && c.bj === t.body) || (c.bj === it.body && c.bi === t.body))) return;
+    it.pressed = true;
+    it.pressT = CONFIG.obstacles.HUMP.PRESS * 6;
+    it.still = false;
+    it.body.type = CANNON.Body.KINEMATIC;
+    it.body.velocity.set(0, 0, 0);
+    it.body.angularVelocity.set(0, 0, 0);
+    setFilter(it.body, GROUP.PROP, GROUP.RAGDOLL);
   }
 
   log(s) {
@@ -228,11 +258,11 @@ export class Obstacles {
     const side = this._uphillSide(s);
     // fell from the uphill side, leaves a truck-and-a-bit gap on the cliff side
     const tip = -side * (hw - 3.05);
-    const root = side * (hw + 3);
+    const root = side * (hw + CONFIG.obstacles.HUMP.ROOT); // flat on the road: further up the bank it would hang in the air
     const a = this.road.pointAt(s, root);
     const b = this.road.pointAt(s + rng.range(-1.2, 1.2), tip);
-    const ya = this.road.heightAt(a.x, a.z) + 0.3;
-    const yb = this.road.heightAt(b.x, b.z) + 0.24;
+    const ya = this.road.heightAt(a.x, a.z) + 0.2;
+    const yb = this.road.heightAt(b.x, b.z) + 0.2;
     const len = Math.hypot(a.x - b.x, a.z - b.z, ya - yb);
     const m = new Model();
     m.cyl('#7a5233', 0.2, 0.3, len, 0, 0, 0, Math.PI / 2, 0, 0, 10);
@@ -898,7 +928,7 @@ export class Obstacles {
           if (it.kind === 'log' && it.still && near && b.sleepState === CANNON.Body.AWAKE && b.velocity.lengthSquared() > 0.5) it.still = false;
           if (near && it.kind === 'boulder') this._squirt(b, it.r, it);
           if (near && it.kind === 'log') this._rollOver(it);
-          if (near && !it.still) {
+          if (near && !it.still && !it.pressed) {
             const h = this.road.heightAt(b.position.x, b.position.z);
             if (b.position.y < h - 0.3) b.position.y = h + it.r;
           }

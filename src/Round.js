@@ -360,13 +360,13 @@ export class Round {
     const deck = road.bridgeAt(p.s, 1);
     this.hung = truck.up.y < 0.75 || (!!deck && (truck.grounded < 2 || b.position.y < road.pointAt(p.s).y - 0.6));
     // (sliding slowly down a bank on its side or its nose is no driving either)
-    this.offT = (!onRoad || this.hung) && truck.absSpeed < (this.hung ? 3 : 1.2) ? this.offT + dt : this.hung ? Math.max(0, this.offT - dt) : 0;
+    this.offT = (!onRoad || this.hung) && truck.absSpeed < (this.hung ? 3 : 1.2) ? Math.min(this.offT + dt, 1.6) : this.hung ? Math.max(0, this.offT - dt) : 0;
     this.stuckT = Math.abs(input.throttle) > 0.4 && truck.absSpeed < 0.5 ? this.stuckT + dt : 0;
     // shuffling back and forth without getting anywhere counts as stuck too
     const sg = this.struggle;
     if (Math.hypot(b.position.x - sg.x, b.position.z - sg.z) > 4.5) Object.assign(sg, { t: 0, x: b.position.x, z: b.position.z });
     else if (Math.abs(input.throttle) > 0.4) sg.t += dt;
-    const need = this.flipT > 0.8 || this.offT > 1.2 || this.stuckT > 2.5 || sg.t > 7;
+    const need = this.flipT > 0.8 || (truck.absSpeed < CONFIG.obstacles.SCARY + 1 && (this.offT > 1.2 || this.stuckT > 2.5 || sg.t > 7));
     if (need !== this.needHelp) {
       this.needHelp = need;
       this.bus.emit('help', { need });

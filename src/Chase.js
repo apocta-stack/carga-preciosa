@@ -87,7 +87,7 @@ export class Chase {
       this.shoutT = 1.8;
       this.say(p, 'shout');
     }
-    if (d < C.REACH && Math.abs(v.y - r.pos.y) < 2.2 && truck.absSpeed < C.BOARD_SPEED && truck.up.y > 0.7) {
+    if (d < C.REACH && Math.abs(v.y - r.pos.y) < 2.2 && truck.absSpeed < C.BOARD_SPEED && truck.up.y > C.UPRIGHT) {
       r.from = r.pos.clone();
       r.from.y += p.rig.dims.stand;
       r.climb = 0;
