@@ -118,6 +118,7 @@ export class Round {
       this.propGrid.get(k).push(p);
     }
     this.liveProps = new Set();
+    this.push = 1; // the way the driver last tried to go
     this.propT = 0;
   }
   _updateProps() {
@@ -234,6 +235,8 @@ export class Round {
       const v = Math.abs(x * truck.fwd.x + z * truck.fwd.z);
       if (p.loose ? u > 1.6 || v > 3.1 : ((truck.strain || 0) > 0.9 || this.stuckT > 1) && truck.absSpeed < 0.6 && u < 1.15 + p.r && v < (boxed && !p.pole ? 2.7 + p.r : 2.45)) {
         p.loose = !p.loose;
+        // it goes over the way the truck pushes, and comes back up when the truck has passed (World.js draws it)
+        if (p.tree) this.bus.emit('bow', { tree: p.tree, down: p.loose, x: truck.fwd.x * this.push, z: truck.fwd.z * this.push });
         setFilter(p.body, GROUP.PROP, p.loose ? GROUP.RAGDOLL : GROUP.TRUCK | GROUP.RAGDOLL);
       }
     }
@@ -382,6 +385,7 @@ export class Round {
     else if ((!onRoad || this.hung) && slow) this.offT = Math.min(this.offT + dt * (this.hung || Math.abs(input.throttle) > 0.1 ? 1 : CONFIG.controls.PARKED), 1.6);
     else this.offT = this.hung ? Math.max(0, this.offT - dt) : 0;
     this.stuckT = Math.abs(input.throttle) > 0.4 && truck.absSpeed < 0.5 ? this.stuckT + dt : 0;
+    if (Math.abs(input.throttle) > 0.1) this.push = Math.sign(input.throttle);
     // shuffling back and forth without getting anywhere counts as stuck too
     const sg = this.struggle;
     if (Math.hypot(b.position.x - sg.x, b.position.z - sg.z) > 4.5) Object.assign(sg, { t: 0, tried: 0, x: b.position.x, z: b.position.z });

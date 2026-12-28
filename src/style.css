@@ -2317,7 +2317,13 @@ body:has(#pause:not([hidden])) #toast {
 /* the golden stamp is bigger: below the name of the road, not on it */
 @media (min-height: 641px) {
   #end.perfect .stamp {
-    top: 92px;
+    top: 106px;
+    right: 18px;
+  }
+}
+@media (min-width: 1500px) and (min-height: 800px) {
+  #end.perfect .stamp {
+    top: 122px;
   }
 }
 

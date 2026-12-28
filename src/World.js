@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Rng, Model, clamp, lerp, smooth, fbm, paint, sceneryPaint, disposeTree } from './util.js';
+import { CONFIG } from './config.js';
 import { look } from './toon.js';
 import { groundMaterial, hillsMaterial, waterMaterial } from './Ground.js';
 import * as F from './Flora.js';
@@ -9,6 +10,10 @@ import { buildBus } from './Fauna.js';
 import { buildCharacter, newPose, poseRig } from './Characters.js';
 
 /** Everything you look at but do not drive: ground, trees, streams, two towns. */
+const T = new THREE.Matrix4();
+const T2 = new THREE.Matrix4();
+const T3 = new THREE.Matrix4();
+
 export class World {
   constructor(round) {
     this.road = round.road;
@@ -179,6 +184,8 @@ export class World {
     rail.box('#a8744f', 0.055, 0.02, 0.96, 0, -0.03, 0);
     this._instances(rail.geometry(), rails, { sink: 0 });
     const gone = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.bowed = new Map();
+    this.round.bus.on('bow', (e) => this._bow(e));
     this.round.bus.on('fence', ({ parts }) => {
       for (const [m, i] of parts.flat()) {
         m.setMatrixAt(i, gone);
@@ -377,8 +384,50 @@ export class World {
     hair.forEach((h, i) => i < jokes.length && !r.bridgeAt(h - dir * 9, 14) && put(h - dir * 9, jokes[i], i % 2 ? '#f6f0dd' : '#f3c623'));
   }
 
+  /** A tree that lets the truck by lies down in front of it, thin, and springs up again behind it. */
+  _bow({ tree, down, x, z }) {
+    if (!tree.keep?.length) return;
+    let b = this.bowed.get(tree);
+    if (!b) {
+      if (!down) return;
+      b = { at: 0, v: 0, was: tree.keep.map(([m, i]) => { const M = new THREE.Matrix4(); m.getMatrixAt(i, M); return M; }) };
+      this.bowed.set(tree, b);
+    }
+    b.down = down;
+    if (!down) return;
+    const l = Math.hypot(x, z) || 1;
+    b.axis = new THREE.Vector3(z / l, 0, -x / l);
+    const { road } = this.round;
+    const climb = Math.atan2(road.heightAt(tree.x + (x / l) * 3, tree.z + (z / l) * 3) - tree.y, 3);
+    b.far = clamp(Math.PI / 2 - climb - 0.1, 0.4, 1.9);
+  }
+  _bowTrees(dt) {
+    const B = CONFIG.scenery.BOW;
+    for (const [tree, b] of this.bowed) {
+      // a spring, in small steps so that a slow frame can't make it jump
+      for (let left = dt; left > 0; left -= 1 / 120) {
+        const h = Math.min(left, 1 / 120);
+        const w = b.down ? B.DOWN : B.UP;
+        b.v += ((b.down ? 1 : 0) - b.at) * w * w * h - 2 * (b.down ? 1 : B.DAMP) * w * b.v * h;
+        b.at += b.v * h;
+      }
+      const done = !b.down && Math.abs(b.at) < 0.004 && Math.abs(b.v) < 0.02;
+      const thin = 1 - B.THIN * clamp(b.at, 0, 1);
+      T.makeTranslation(tree.x, tree.y, tree.z).multiply(T2.makeRotationAxis(b.axis, done ? 0 : b.at * b.far)).multiply(T2.makeTranslation(-tree.x, -tree.y, -tree.z));
+      tree.keep.forEach(([m, i], k) => {
+        T2.copy(b.was[k]);
+        if (!done) T2.premultiply(T).multiply(T3.makeScale(thin, 1, thin));
+        m.setMatrixAt(i, T2);
+        m.instanceMatrix.needsUpdate = true;
+      });
+      if (done) this.bowed.delete(tree);
+    }
+  }
+
   /* ---------- per frame ---------- */
   update(time, wet, truckS) {
+    if (this.bowed.size) this._bowTrees(clamp(time - (this.drawn ?? time), 0, 0.1));
+    this.drawn = time;
     look.uTime.value = time;
     look.uWet.value = wet;
     if (this.round.busIn && !this.bus) {

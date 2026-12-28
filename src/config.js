@@ -78,6 +78,7 @@ export const CONFIG = {
   },
 
   weather: {
+    LOOKS_WET: 0.4, // wetness above which the label under the speed says wet
     RAIN_GRIP_LOSS: 0.28, // grip lost at full wetness
     RAIN_MUD_DRAG: 0.25,
     DRY: 0.3, // share of roads where it does not rain at all
@@ -88,6 +89,9 @@ export const CONFIG = {
     FOG_STORM: 0.0062,
   },
 
+  scenery: {
+    BOW: { DOWN: 9, UP: 6, DAMP: 0.35, THIN: 0.6 }, // a tree that lets the truck by: how fast it goes over and comes up (1/s), how much it swings after, how thin it lies
+  },
   passengers: {
     TOTAL_MIN: 8,
     TOTAL_MAX: 10,
@@ -220,6 +224,7 @@ export const CONFIG = {
   // the horn: who hears it, and what it is good for
   /** Others on the road make room at walking pace; they never shove the truck. */
   obstacles: {
+    BUSY_AHEAD: 60, // m: no advice in the middle of the screen with traffic this near
     SCARY: 3, // m/s: slower than this, people on foot do not shout at the truck
     PRAY: 24, // seconds between two prayers of the nun on the road
     PULL_OVER: 1.1, // m/s sideways

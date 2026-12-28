@@ -33,10 +33,12 @@ export function scatter(road) {
       const roll = rng.next();
       if (roll < 0.35 + high * 0.55) {
         out.pine.push(it);
-        out.solids.push({ x, y: y - 0.3, z, r: 0.2 * it.s, h: 5 });
+        it.keep = [];
+        out.solids.push({ x, y: y - 0.3, z, r: 0.2 * it.s, h: 5, tree: it });
       } else if (roll < 0.86) {
         out.broad.push(it);
-        out.solids.push({ x, y: y - 0.3, z, r: 0.22 * it.s, h: 3.4 });
+        it.keep = [];
+        out.solids.push({ x, y: y - 0.3, z, r: 0.22 * it.s, h: 3.4, tree: it });
       } else {
         out.banana.push(it);
         it.keep = []; // all leaf and water: it snaps instead of stopping a truck

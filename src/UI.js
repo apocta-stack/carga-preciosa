@@ -298,7 +298,9 @@ export class UI {
     });
     bus.on('chainbreak', () => (claps.textContent = `Applause ${round.style.points.toLocaleString('en')}`));
     bus.on('wobble', () => {
-      if (this.demo || this.taughtHold) return;
+      // not while something comes the other way: the words would lie on it. The next wobble will do
+      const ahead = (o) => ['bananas', 'moto', 'cart'].includes(o.kind) && (o.s - round.s) * round.dir > 0 && Math.abs(o.s - round.s) < CONFIG.obstacles.BUSY_AHEAD;
+      if (this.demo || this.taughtHold || round.obstacles.items.some(ahead)) return;
       this.taughtHold = true;
       this.tip('Watch the arc under the speed: that is how well they are holding on', 3.4, true);
     });
@@ -645,7 +647,7 @@ export class UI {
       this.tip('The front wheels are ploughing. Less gas, and it turns', 2.8);
     }
     const s = r.truck.surface;
-    const wet = r.weather.rain > 0.12;
+    const wet = r.weather.rain > 0.12 || r.weather.wetness > CONFIG.weather.LOOKS_WET; // the road stays wet after the rain
     if (this.last.surf !== s || this.last.wet !== wet) {
       this.last.surf = s;
       this.last.wet = wet;

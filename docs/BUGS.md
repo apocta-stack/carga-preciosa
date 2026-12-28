@@ -6,6 +6,10 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 A tree that gave way stood through the cab for a second: it now goes down under the truck and springs up behind it (v1.6).
+- 2026-12-28 "Dry dirt" among puddles after the rain had stopped (v1.6).
+- 2026-12-28 The advice about the arc lay over the oncoming banana truck (v1.6).
+- 2026-12-28 The golden stamp touched the last letter of "¡Llegaron todos!" (v1.6).
 - 2026-12-28 Backing off a tree with open grass ahead, its trunk passed through the truck (v1.6).
 - 2026-12-28 "Stuck? R" while parked for somebody who was running (v1.6).
 - 2026-12-28 R at 11 km/h seemed to do nothing: the message left as soon as the truck stood (v1.6).
