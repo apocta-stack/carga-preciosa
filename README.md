@@ -51,7 +51,7 @@ Change a number, save, and the page reloads. Then run `npm run balance`.
 | To make it... | Change | Now |
 |---|---|---|
 | easier to keep people in | `passengers.GRIP_STRENGTH` up | 0.95 |
-| more forgiving in corners | `passengers.TILT_THRESHOLD` up, `TILT_DRAIN` down | 0.44 / 1.28 |
+| more forgiving in corners | `passengers.TILT_THRESHOLD` up, `TILT_DRAIN` down | 0.44 / 1.8 |
 | more forgiving over bumps | `passengers.JOLT_THRESHOLD` up, `JOLT_DRAIN` down | 1.15 / 1.5 |
 | lose people one by one, not all at once | `passengers.STAGGER` up | 0.8 s |
 | **ragdoll sooner or later** | `passengers.MAX_DRAIN` (most balance lost per second), `SLIP_SAVE_TIME` | 1.1 / 1.25 s |
@@ -70,7 +70,7 @@ Change a number, save, and the page reloads. Then run `npm run balance`.
 | more traffic, rocks, mud holes | `events` | |
 | more or fewer surprises per drive | `events.SPECIALS`, `SPECIAL_GAP` (metres between two) | 2 to 4 / 85 |
 | one surprise more often than another | `events.WEIGHTS` | |
-| more or less variety from drive to drive | `events.AGAIN` (1 = pure chance) | 0.15 |
+| more or less variety from drive to drive | `events.CHOICE` (1 = pure chance) | 6 |
 | speech bubbles that stay longer | `talk.READ_BASE`, `READ_PER_LETTER`, `AFTER_VOICE` | 1.3 / 0.052 / 1.3 s |
 | quieter passengers | `talk.QUIET`, `SMALL_TALK_MIN / MAX` up | 5 / 11 to 19 s |
 | a quicker start | `boarding.CLIMBERS`, `EVERY` down | 4 / 1.6 s |

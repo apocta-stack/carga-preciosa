@@ -61,6 +61,24 @@ What they still wanted, and what happened:
 - Roofs in front of the arrival. → They open wider once the truck stands in the square.
 - Something to aim for after three stars. → ¡PERFECTO!: everybody aboard and faster than the banana truck.
 
+## Rounds 4 and 5
+| Role | Verdict | Looks | Physics | Smoothness | Fun |
+|---|---|---|---|---|---|
+| Truck-game veteran, driving (round 4) | approve all four, no must-fix | 9 | 8.5 | 9 | 9 |
+| Truck-game veteran, graphics (round 5) | approve all four, no must-fix | 9 | 8 | 8.5 | 9 |
+| Production editor (round 5) | release; two things keep physics from an 8 | 9 | 7 | 8 | 9 |
+| Player, 14, phone (round 4) | approve all four | 9.5 | 8 | 8 | 9 |
+| Player, 17, breaks things (round 5) | approve three; smoothness waits for one bug | 9 | 9 | 8 | 10 |
+
+What they still wanted, and what happened:
+- No "Stuck? R" while the truck lay on its side. → Fixed.
+- A trunk went through the cab at the height of the riders. → Trunks lie flat, and are a hard bump under the wheels.
+- The truck stood pinned on the grass, nose in a slope. → It heaves itself out: of 80 rough exits, 3 end pinned, it was 19.
+- Trees and gate posts in front of the road ahead. → The see-through opening reaches 15 m ahead of the truck.
+- Gate posts were air, banana plants held the truck. → Posts are solid, plants bend and snap.
+- Wheels spinning on the spot looked dead. → They throw earth.
+- Rain on every road. → About three in ten stay dry.
+
 ## Left alone on purpose
 Steering, weight, braking, surfaces, frame pacing and the comedy: the veterans asked for no change.
 
