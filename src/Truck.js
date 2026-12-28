@@ -187,8 +187,8 @@ export class Truck {
       else {
         const cap = Math.min(T.ENGINE_FORCE, T.ENGINE_POWER / Math.max(1, sp));
         drive = cap * input.throttle * clamp((T.TOP_SPEED - sp) / 2.5, 0, 1);
-        // full lock in mud: the driver eases off by himself, or the front wheels only plough
-        if (CONFIG.surfaces[SURFACE_NAMES[this.surface]].grip < T.PLOUGH_GRIP && sp > 2) drive *= 1 - T.PLOUGH_EASE * clamp((Math.abs(input.steer) - 0.5) * 2, 0, 1);
+        // at full lock the driver eases off by himself, or the front wheels only plough straight on
+        if (sp > 2) drive *= 1 - T.PLOUGH_EASE * clamp((Math.abs(input.steer) - 0.5) * 2, 0, 1);
       }
     } else if (input.throttle < -0.02) {
       if (this.speed > 0.8) brake = T.BRAKE_FORCE * -input.throttle;

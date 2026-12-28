@@ -107,7 +107,7 @@ export class UI {
     $('bestDown').textContent = t('down');
     const { road, direction } = todaysRoad();
     const known = scores.roads?.[roadKey(road, direction)];
-    $('todayName').textContent = `${roadName(road).es}, ${direction}${known ? ` ${'★'.repeat(known.s)} ${clock(known.t)}` : ''}`;
+    $('todayName').textContent = `${roadName(road).es}, ${direction}${known ? ` ${'★'.repeat(known.s)}${known.t ? ' ' + clock(known.t) : ''}` : ''}`;
     const n = Object.keys(scores.roads || {}).length;
     $('roadsHint').textContent = n ? licence(scores.points).en : 'or type a number';
   }
@@ -150,6 +150,7 @@ export class UI {
     this.where = { n, name: roadName(n) };
     $('routeBus').innerHTML = PACE[pace.id];
     this.pace = pace;
+    this.oldSplits = known?.q;
     const best = known?.t ? ` Your best: ${known.n} of ${known.of} in ${clock(known.t)}.` : '';
     this.toast(`${this.where.name.es}, road ${n}.${best || ` ${this.where.name.en}, they call it.`}`, 3.4);
   }
@@ -213,6 +214,9 @@ export class UI {
   }
 
   attach(round) {
+    this.splits = []; // when this drive passed each quarter of the road
+    this.gapT = 0;
+    $('gap').classList.remove('on');
     this.round = round;
     const b = NAMES[round.direction][1];
     $('destName').textContent = b;
@@ -570,7 +574,7 @@ export class UI {
     // no pretending: once too many have gone home, say so, and let the player enjoy the rest
     if (!this.hopeless && !r.finished && r.passengers.reachable < r.target) {
       this.hopeless = true;
-      this.tip('Too many went home. Finish with style!', 3, true, () => r.passengers.aboard > 0);
+      this.tip(['Too many went home. Finish with style, or press T to start over', 'Too many went home. Finish with style!'][document.body.matches('.touching, .on-pad') ? 1 : 0], 4, true, () => r.passengers.aboard > 0);
     }
     this.set('need', this.hopeless ? 'Too few left' : `Need ${r.target} in ${NAMES[r.direction][1]}`);
     $('hud').classList.toggle('there', !!r.result?.arrived); // the dial has nothing more to say
@@ -620,6 +624,21 @@ export class UI {
       this.last.pr = pr;
       $('routeFill').style.width = pr;
       $('routeTruck').style.left = pr;
+    }
+    // at every quarter of the road: how this compares with your own best
+    if (this.gapT > 0 && (this.gapT -= dt) <= 0) $('gap').classList.remove('on');
+    const marks = CONFIG.score.QUARTERS;
+    if (this.splits.length < marks.length && r.progress >= marks[this.splits.length] && !r.finished && !this.demo) {
+      const old = this.oldSplits?.[this.splits.length];
+      this.splits.push(+r.time.toFixed(1));
+      if (old) {
+        const d = r.time - old;
+        const g = $('gap');
+        g.textContent = `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1)} s`;
+        g.classList.toggle('behind', d > 0);
+        g.classList.add('on');
+        this.gapT = 3;
+      }
     }
   }
 
@@ -758,6 +777,7 @@ export class UI {
     const s = Math.floor(res.time % 60);
     $('endStats').textContent = `${Math.round(round.road.climb)} m ${round.dir > 0 ? 'up' : 'down'} in ${m}:${String(s).padStart(2, '0')}, top speed ${Math.round(res.topSpeed * 3.6)} km/h${res.maxAir > 0.3 ? `, ${res.maxAir.toFixed(1)} s in the air` : ''}${res.saved ? `, ${res.saved} climbed back in` : ''}${res.recoveries ? `, pushed out ${res.recoveries}×` : ''}.${res.applause ? ` Applause ${res.applause.toLocaleString('en')}${rec?.loudest ? ', your most here' : ''}.` : ''}`;
     $('swap').textContent = res.win ? 'Drive back' : 'New road';
+    $('fresh').hidden = !res.win;
     // delivered: on to the next. Not delivered: the same road owes you one.
     $('again').classList.toggle('main', !res.win);
     $('swap').classList.toggle('main', !!res.win);

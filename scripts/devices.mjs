@@ -211,11 +211,10 @@ for (const [name, dev] of [['landscape', 'iPhone 13 landscape'], ['portrait', 'i
   await page.evaluate(() => window.__GAME__.game.input.touch.clear());
   // a controller takes the drawn controls away, a finger brings them back
   await page.evaluate(() => window.__GAME__.game.input.use('pad'));
-  await page.waitForTimeout(400);
-  const gone = !(await page.locator('#touch').isVisible());
+  const drawn = (state) => page.locator('#touch').waitFor({ state, timeout: 5000 }).then(() => true, () => false); // however slowly this machine draws
+  const gone = await drawn('hidden');
   await page.touchscreen.tap(wh.x + wh.width / 2, wh.y - 20);
-  await page.waitForTimeout(400);
-  check(`${name}: a controller hides the drawn controls and a tap brings them back`, gone && (await page.locator('#touch').isVisible()));
+  check(`${name}: a controller hides the drawn controls and a tap brings them back`, gone && (await drawn('visible')));
   await page.keyboard.press('KeyH');
   await page.waitForTimeout(300);
   check(`${name}: a real keyboard brings the key hints`, !(await page.locator('#touch').isVisible()) && !(await page.evaluate(() => document.body.classList.contains('touching'))));

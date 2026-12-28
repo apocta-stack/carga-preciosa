@@ -49,6 +49,7 @@ async function boot() {
   $('again').onclick = () => game.again();
   // delivered: the same people never come back, but the truck has to. Not delivered: another road, same way.
   $('swap').onclick = () => game.start(game.round.result?.win === (game.round.direction === 'up') ? 'down' : 'up');
+  $('fresh').onclick = () => game.start(game.round.direction);
   $('restart').onclick = () => game.restart();
   $('goToday').onclick = () => game.today();
   $('goRoads').onclick = () => ui.roads(game.save);

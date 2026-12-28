@@ -192,6 +192,25 @@ input:focus-visible {
   margin-left: -16px;
   overflow: visible;
 }
+.gap {
+  position: absolute;
+  top: -9px;
+  left: calc(100% + 28px); /* beside the town at the end of the bar */
+  padding: 0 8px 1px;
+  background: var(--monte);
+  color: var(--cal);
+  font-size: 20px;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.gap.behind {
+  background: var(--teja);
+}
+.gap.on {
+  opacity: 1;
+}
 .count {
   position: absolute;
   top: var(--top);
@@ -1609,6 +1628,11 @@ body:has(#pause:not([hidden])) #toast {
 }
 
 @media (max-width: 900px), (max-height: 520px) {
+  .gap {
+    top: 26px;
+    left: 50%;
+    translate: -50% 0;
+  }
   .hud-top {
     left: auto;
     right: var(--pad-r);

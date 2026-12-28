@@ -23,7 +23,7 @@
       <div class="hud-top">
         <div class="dest" id="dest"><span id="destName">Cabañas</span></div>
         <div class="route" aria-hidden="true">
-          <div class="bar"><i id="routeFill"></i><span id="routeBus" class="bus"><svg viewBox="0 0 30 20"><rect x="1" y="2" width="27" height="13" rx="3" fill="#ffc21f" stroke="#2a2440" stroke-width="2"/><path d="M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM22 5h4v4h-4z" fill="#bfeef2"/><circle cx="8" cy="16" r="3" fill="#2a2440"/><circle cx="22" cy="16" r="3" fill="#2a2440"/></svg></span><svg id="routeTruck" class="me" viewBox="0 0 32 18"><path d="M1 5 h15 v-2 q0 -2 2 -2 h5 l4 5 h2 q2 0 2 2 v6 h-30z" fill="#5ab4d6" stroke="#2a2440" stroke-width="2" stroke-linejoin="round"/><path d="M19 3 h3 l3 4 h-6z" fill="#fffbe9"/><circle cx="8" cy="14" r="3.2" fill="#2a2440"/><circle cx="24" cy="14" r="3.2" fill="#2a2440"/></svg></div>
+          <div class="bar"><i id="routeFill"></i><span id="routeBus" class="bus"><svg viewBox="0 0 30 20"><rect x="1" y="2" width="27" height="13" rx="3" fill="#ffc21f" stroke="#2a2440" stroke-width="2"/><path d="M4 5h4v4H4zM10 5h4v4h-4zM16 5h4v4h-4zM22 5h4v4h-4z" fill="#bfeef2"/><circle cx="8" cy="16" r="3" fill="#2a2440"/><circle cx="22" cy="16" r="3" fill="#2a2440"/></svg></span><svg id="routeTruck" class="me" viewBox="0 0 32 18"><path d="M1 5 h15 v-2 q0 -2 2 -2 h5 l4 5 h2 q2 0 2 2 v6 h-30z" fill="#5ab4d6" stroke="#2a2440" stroke-width="2" stroke-linejoin="round"/><path d="M19 3 h3 l3 4 h-6z" fill="#fffbe9"/><circle cx="8" cy="14" r="3.2" fill="#2a2440"/><circle cx="24" cy="14" r="3.2" fill="#2a2440"/></svg><b id="gap" class="gap"></b></div>
         </div>
       </div>
       <div class="count" id="count" role="status">
@@ -142,6 +142,7 @@
           <span><kbd>Space</kbd> handbrake</span>
           <span><kbd>H</kbd> horn</span>
           <span><kbd>R</kbd> get rescued</span>
+          <span><kbd>T</kbd> start this road over</span>
           <span><kbd>M</kbd> mute</span>
           <span><kbd>Esc</kbd> pause</span>
           <span class="more">Slow down before curves. If people fall out, stop and wait.</span>
@@ -166,7 +167,7 @@
       <div class="card sign">
         <h2>Paused</h2>
         <p id="pauseWhy">Everyone is stretching their legs.</p>
-        <div class="row"><button class="btn main" id="resume">Keep driving</button><button class="btn" id="restart">Start this road over</button><button class="btn quiet" id="quit">Start screen</button></div>
+        <div class="row"><button class="btn main" id="resume">Keep driving</button><button class="btn" id="restart" title="T">Start this road over</button><button class="btn quiet" id="quit">Start screen</button></div>
         <div class="pause-keys" id="pauseKeys"></div>
         <label class="opt"><span>Music</span><input type="range" id="volMusic" min="0" max="1" step="0.05" /></label>
         <label class="opt"><span>Sounds</span><input type="range" id="volSfx" min="0" max="1" step="0.05" /></label>
@@ -188,7 +189,7 @@
         <div class="photos" id="endPhotos"></div>
         <ul id="endFallen"></ul>
         <p class="stats" id="endStats"></p>
-        <div class="row"><button class="btn main" id="again">Same road again</button><button class="btn" id="swap">New road</button><button class="btn quiet" id="menu">Start screen</button></div>
+        <div class="row"><button class="btn main" id="again">Same road again</button><button class="btn" id="swap">New road</button><button class="btn quiet" id="fresh">New road</button><button class="btn quiet" id="menu">Start screen</button></div>
       </div>
     </div>
 

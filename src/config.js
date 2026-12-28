@@ -44,8 +44,7 @@ export const CONFIG = {
     HANDBRAKE_REAR_GRIP: 0.45,
     FENCE: 0.94, // share of its speed the truck keeps each time it breaks a piece of fence
     TRACKS: 260, // pieces of tyre track each back wheel leaves before the first one fades
-    PLOUGH_GRIP: 0.75, // on anything slipperier than this...
-    PLOUGH_EASE: 0.4, // ...this share of the engine is held back at full lock
+    PLOUGH_EASE: 0.7, // share of the engine held back at full lock, so the front wheels turn instead of ploughing on
     HOLD_GRIP: 1, // the grip of four locked wheels when parked, whatever they stand on
     GRASS_HOLD: 7, // m/s: beside the road the handbrake stops all four wheels from this speed down: no slides into trees
     HANDBRAKE_HOLD: 3, // m/s: slower than this it stops all four wheels and holds the truck on any hill; faster, only the back ones, for slides
@@ -154,6 +153,7 @@ export const CONFIG = {
   score: {
     ROADS_KEPT: 60, // how many roads the game remembers your best on
     TODAY_LEVEL: 2, // the road of the day asks the same of everybody: 4 people, plus this, plus a dice
+    QUARTERS: [0.25, 0.5, 0.75], // of the road: where the gap to your own best is shown
     RESCUE_COST: 5, // seconds on the clock each time everybody has to push
     BUS_SPEED: 5.4, // m/s: average speed of the bus you are racing (sets the third star)
   },
@@ -163,9 +163,9 @@ export const CONFIG = {
     CHAIN: 5,
     CLOSE: 50,
     BRIDGE: 100,
-    BEND: 50,
+    BEND: 100,
     JUMP: 100,
-    SCOOP: 100,
+    SCOOP: 50, // less than not losing them
     SHORTCUT: 150,
     GAP: 0.7, // metres: a near miss
     CLOSE_SPEED: 6.5, // m/s: slower than this is just parking

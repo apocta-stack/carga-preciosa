@@ -15,7 +15,7 @@ const DRIVE = {
   ArrowRight: 'right',
   Space: 'brake',
 };
-const ACTIONS = { KeyH: 'horn', KeyR: 'recover', KeyM: 'mute', KeyP: 'pause', Escape: 'pause', Enter: 'confirm' };
+const ACTIONS = { KeyH: 'horn', KeyR: 'recover', KeyT: 'over', KeyM: 'mute', KeyP: 'pause', Escape: 'pause', Enter: 'confirm' };
 
 export class Input {
   constructor() {

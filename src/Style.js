@@ -41,6 +41,7 @@ export class Style {
     this.hit = { t: -9 };
     this.landed = { t: -9 };
     this.fell = -9;
+    this.slipped = -9; // somebody lost their footing, whether they fell or not
     this.t = 0;
     this.pending = [];
     const { bus } = round;
@@ -54,7 +55,7 @@ export class Style {
     this.asked = [];
     bus.on('slip', ({ p }) => {
       p.cause = null;
-      p.causeT = this.t;
+      p.causeT = this.slipped = this.t;
       this.asked.push(p);
     });
     bus.on('fall', ({ p }) => {
@@ -132,7 +133,7 @@ export class Style {
       const q = this.pending[i];
       if (this.t < q.at) continue;
       this.pending.splice(i, 1);
-      if (this.fell < q.from && this.hit.t < q.from && truck.up.y > 0.7) this.award(q.kind);
+      if (Math.max(this.fell, this.slipped) < q.from && r.onRoad && this.hit.t < q.from && truck.up.y > 0.7) this.award(q.kind);
     }
 
     // a whole bridge without losing anybody
@@ -157,7 +158,7 @@ export class Style {
     } else if (this.bend && (this.bend.out = (this.bend.out || 0) + dt) > 0.7) {
       const q = this.bend;
       this.bend = null;
-      if (Math.abs(r.s - q.s) > S.BEND_LONG && q.min > S.BEND_SPEED && this.fell < q.from && this.hit.t < q.from && r.passengers.aboard > 0) this.award('bend');
+      if (Math.abs(r.s - q.s) > S.BEND_LONG && q.min > S.BEND_SPEED && this.slipped < q.from && r.passengers.aboard > 0) this.pending.push({ at: this.t + 0.4, from: q.from, kind: 'bend' });
     }
 
     // things that were nearly hit

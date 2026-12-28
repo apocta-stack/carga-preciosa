@@ -118,7 +118,7 @@ export class GameLoop {
     const pair = (o, max) => ({ up: num(o?.up, max), down: num(o?.down, max) });
     const out = { ...kept, ...pair(kept, CONFIG.passengers.TOTAL_MAX), runs: num(kept.runs, 1e9), stars: pair(kept.stars, 3), level: pair(kept.level, CONFIG.passengers.TARGET_LEVELS), points: num(kept.points, 1e6), roads: {} };
     for (const [k, v] of Object.entries(kept.roads || {}).slice(-CONFIG.score.ROADS_KEPT)) {
-      if (/^[1-9]\d{0,3}[ud]$/.test(k) && v && typeof v === 'object') out.roads[k] = { n: num(v.n, 10), of: num(v.of, 10), t: clamp(+v.t || 0, 0, 3600), s: num(v.s, 3), b: num(v.b, RIVALS.length), a: num(v.a, 1e6), l: num(v.l, CONFIG.passengers.TARGET_LEVELS), at: num(v.at, 1e14) };
+      if (/^[1-9]\d{0,3}[ud]$/.test(k) && v && typeof v === 'object') out.roads[k] = { n: num(v.n, 10), of: num(v.of, 10), t: clamp(+v.t || 0, 0, 3600), s: num(v.s, 3), b: num(v.b, RIVALS.length), a: num(v.a, 1e6), l: num(v.l, CONFIG.passengers.TARGET_LEVELS), at: num(v.at, 1e14), q: Array.isArray(v.q) ? v.q.slice(0, 3).map((t) => clamp(+t || 0, 0, 3600)) : [] };
     }
     for (const k of ['music', 'sfx']) if (!(typeof kept[k] === 'number' && kept[k] >= 0 && kept[k] <= 1)) delete out[k];
     for (const k of ['lessShake', 'print']) if (typeof kept[k] !== 'boolean') delete out[k];
@@ -391,6 +391,7 @@ export class GameLoop {
     const old = this.save.roads[key] || { n: 0, of: 0, t: 0, s: 0, b: 0, a: 0 };
     const time = res.win ? +res.time.toFixed(1) : 0;
     const now = { n: Math.max(old.n, res.delivered), of: res.total, t: old.t && time ? Math.min(old.t, time) : old.t || time, s: Math.max(old.s, stars), b: Math.max(old.b, res.beat), a: Math.max(old.a, res.applause), l: level, at: Date.now() };
+    now.q = time && (!old.t || time < old.t) ? this.ui.splits.slice() : old.q || []; // the quarters of the fastest drive
     const before = licence(this.save.points);
     // stars, and one more for each rival after the bus
     const worth = (r) => r.s + Math.max(0, r.b - 1);
@@ -431,7 +432,8 @@ export class GameLoop {
     this.audio.update(this.round, this.camera, this.state === 'driving' || this.state === 'ended');
     this.ui.update(this.state === 'paused' ? 0 : dt, this.camera, this.w, this.h);
     if (this.state === 'driving') {
-      this.ui.help(this.round.needHelp, this.round.truck.up.y < 0.35, this.input.padActive);
+      const waiting = this.round.truck.up.y > 0.35 && this.round.passengers.running.length > 0; // the message is: wait
+      this.ui.help(this.round.needHelp && !waiting, this.round.truck.up.y < 0.35, this.input.padActive);
       // some browsers only start sound from a key, a click or a tap, never from a controller
       this.muteT = this.input.padActive && this.audio.ctx && this.audio.ctx.state !== 'running' ? (this.muteT || 0) + dt : 0;
       if (this.muteT > 1.5 && !this.askedSound) {
@@ -440,7 +442,7 @@ export class GameLoop {
       }
       // Rescue works when stuck or standing still, so that is when it shows
       this.stoodT = this.round.truck.absSpeed < 1.5 && this.round.started && !this.round.boarding?.active ? (this.stoodT || 0) + dt : 0;
-      this.ui.rescue(this.round.needHelp || this.stoodT > CONFIG.controls.RESCUE_AFTER, this.round.needHelp, this.round.truck.up.y < 0.35);
+      this.ui.rescue(this.round.needHelp || this.stoodT > CONFIG.controls.RESCUE_AFTER, this.round.needHelp && !waiting, this.round.truck.up.y < 0.35);
     }
     if (this.state === 'ended') {
       this.endT += dt;
@@ -467,13 +469,24 @@ export class GameLoop {
       if (this.state === 'driving') this.pause('The controller went to sleep. Wake it, or use the keys.');
       return;
     }
+    const top = ['photo', 'roads'].map((id) => document.getElementById(id)).find((e) => !e.hidden);
+    if (top && (a === 'back' || a === 'pause')) return document.getElementById(top.id === 'photo' ? 'photoClose' : 'roadsBack').click();
     if (a === 'back') {
       if (this.state === 'paused') this.resume();
       return;
     }
     // a button that has the focus wins (gamepad A does what Enter does)
     if (a === 'confirm' && this.ui.press()) return;
-    if (a === 'mute') {
+    if (a === 'over' && ['driving', 'paused', 'ended'].includes(this.state) && !this.round.boarding?.active) {
+      // T is next to R: a drive that can still be won asks twice
+      if (this.state === 'driving' && !this.ui.hopeless && !(this.time - this.overAt < 3)) {
+        this.overAt = this.time;
+        return this.ui.toast('Press T again to start this road over', 2.4);
+      }
+      this.overAt = -9;
+      if (this.state === 'paused') this.audio.pause(false);
+      this.again();
+    } else if (a === 'mute') {
       this.audio.setMuted(!this.audio.muted);
       this.ui.toast(this.audio.muted ? 'Sound off' : 'Sound on', 1.1);
     } else if (this.state === 'driving') {
