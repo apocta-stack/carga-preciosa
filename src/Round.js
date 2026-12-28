@@ -98,6 +98,7 @@ export class Round {
     this.maxAir = 0;
     this.par = Math.abs(this.finishS - this.startS) / CONFIG.score.BUS_SPEED; // seconds the bus takes
     this.emptyT = 0;
+    this.waitedT = 0;
     this.saved = 0;
     this.bus.on('back', () => this.saved++);
     this.style = new Style(this);
@@ -141,7 +142,7 @@ export class Round {
         p.body = new CANNON.Body({ mass: 0, material: this.materials.boulder });
         if (p.h) p.body.addShape(new CANNON.Box(new CANNON.Vec3(p.r, p.h / 2, p.r)), new CANNON.Vec3(0, p.h / 2, 0));
         else p.body.addShape(new CANNON.Sphere(p.r));
-        p.body.matter = p.r > 1 ? 'house' : p.pole ? 'pole' : p.h ? 'tree' : 'stone';
+        p.body.matter = p.r > 1 ? 'house' : p.pole ? 'pole' : p.goods ? 'goods' : p.h ? 'tree' : 'stone';
         p.body.position.set(p.x, p.y, p.z);
         setFilter(p.body, GROUP.PROP, GROUP.TRUCK | GROUP.RAGDOLL);
       }
@@ -233,6 +234,7 @@ export class Round {
   recover() {
     if (this.finished || this.boarding?.active) return;
     const s = this._clearSpot(this.safeS - this.dir * 3);
+    const lost = (this.s - s) * this.dir;
     this._placeTruck(s);
     this.safeS = s;
     this.s = s;
@@ -243,7 +245,7 @@ export class Round {
     this.struggle.t = 0;
     this.recoveries++;
     if (this.started) this.time += CONFIG.score.RESCUE_COST;
-    this.bus.emit('recover', {});
+    this.bus.emit('recover', { lost });
   }
 
   /** The scheduled bus left at the same moment, and it has seats. (Or whoever is next to beat here: see GameLoop.) */
@@ -313,7 +315,10 @@ export class Round {
     const floor = road.heightAt(b.position.x, b.position.z);
     if (b.position.y < floor - 1.5) b.position.y = floor + 1;
     this.flipT = truck.up.y < 0.35 ? this.flipT + dt : 0;
-    this.offT = !onRoad && truck.absSpeed < 1.2 ? this.offT + dt : 0;
+    // hanging off a bridge or lying under it counts as off the road, even right in the middle of it
+    const deck = road.bridgeAt(p.s, 1);
+    this.hung = truck.up.y < 0.75 || (!!deck && (truck.grounded < 2 || b.position.y < road.pointAt(p.s).y - 0.6));
+    this.offT = (!onRoad || this.hung) && truck.absSpeed < 1.2 ? this.offT + dt : 0;
     this.stuckT = Math.abs(input.throttle) > 0.4 && truck.absSpeed < 0.5 ? this.stuckT + dt : 0;
     // shuffling back and forth without getting anywhere counts as stuck too
     const sg = this.struggle;
@@ -330,13 +335,33 @@ export class Round {
     else {
       const { passengers } = this;
       this.emptyT = passengers.aboard === 0 ? this.emptyT + dt : 0;
+      // standing still for people who are on their way, as the game asks: that time does not count
+      if (!this.emptyT) this.waitedT = 0;
+      else if (truck.absSpeed < CONFIG.chase.BOARD_SPEED && passengers.running.length) this.waitedT = Math.min(this.waitedT + dt, CONFIG.chase.EMPTY_WAIT);
       if (this.emptyT > 0 && this.emptyT <= dt) this.bus.emit('empty', {});
-      if (this.emptyT > 0.4 && (!passengers.hopeful || (this.emptyT > CONFIG.chase.EMPTY_TIME && !passengers.running.some((p) => p.run.climb >= 0)))) this._finish(false);
+      if (this.emptyT > 0.4 && (!passengers.hopeful || (this.emptyT - this.waitedT > CONFIG.chase.EMPTY_TIME && !passengers.running.some((p) => p.run.climb >= 0)))) this._finish(false);
     }
+    if (!this.busIn && this.time > this.par && Math.abs(this.finishS - this.s) > CONFIG.arrival.BUS_SEEN) this._parkBus();
     if (!this.busPassed && this.started && this.busProgress > this.progress + 0.02 && this.time > 6) {
       this.busPassed = true;
       this.bus.emit('bus', {});
     }
+  }
+
+  /** The bus was faster: it stands in the square, as buses do. */
+  _parkBus() {
+    const A = CONFIG.arrival;
+    const p = this.road.pointAt(this.finishS + this.dir * A.BUS_AT, A.BUS_LAT);
+    const yaw = p.heading + (this.dir > 0 ? 0 : Math.PI);
+    const y = this.road.heightAt(p.x, p.z);
+    this.busIn = { x: p.x, y, z: p.z, yaw };
+    const b = new CANNON.Body({ mass: 0, material: this.materials.boulder });
+    b.addShape(new CANNON.Box(new CANNON.Vec3(1.1, 1.3, 3.4)), new CANNON.Vec3(0, 1.4, 0));
+    b.matter = 'bus';
+    b.position.set(p.x, y, p.z);
+    b.quaternion.setFromEuler(0, yaw, 0);
+    setFilter(b, GROUP.PROP, GROUP.TRUCK | GROUP.RAGDOLL);
+    this.world.addBody(b);
   }
 
   _finish(arrived) {

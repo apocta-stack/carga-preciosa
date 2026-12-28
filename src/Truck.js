@@ -123,6 +123,7 @@ export class Truck {
     this.fwd = new CANNON.Vec3(0, 0, -1);
     this.right = new CANNON.Vec3(1, 0, 0);
     this.surface = SURF.packed;
+    this.asked = { steer: 0, throttle: 0 };
     this.rpm = 0;
     this.time = 0;
     this.airTime = 0;
@@ -176,6 +177,7 @@ export class Truck {
     this.steer += clamp(want - this.steer, -rate, rate);
     this.throttle = damp(this.throttle, input.throttle, 9, dt);
     this.handbrake = input.handbrake;
+    this.asked = input;
     const hold = input.handbrake && this.absSpeed < (this.surface === SURF.grass ? T.GRASS_HOLD : T.HANDBRAKE_HOLD);
     const slide = input.handbrake && !hold;
 
@@ -589,7 +591,7 @@ export function buildTruckMesh({ BLUE, BLUE_D, WHITE, sign, motto } = { ...PAINT
   return { root, wheels, steering, hen, body };
 }
 
-export function signPlane(text, w, h, color, bg, x, y, z, ry = 0, font = 'Barlow Condensed', weight = 700) {
+export function signPlane(text, w, h, color, bg, x, y, z, ry = 0, font = 'Barlow Condensed', weight = 700, see = false) {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = Math.round((1024 * h) / w);
@@ -613,7 +615,7 @@ export function signPlane(text, w, h, color, bg, x, y, z, ry = 0, font = 'Barlow
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  const mat = toon({ map: t, transparent: !bg, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mat = toon({ map: t, see, transparent: !bg, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   mat.userData.own = true;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   m.position.set(x, y, z);

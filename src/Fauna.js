@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Model } from './util.js';
-import { buildTruckMesh } from './Truck.js';
+import { buildTruckMesh, signPlane } from './Truck.js';
 
 /** Code-made animals and traffic for the roadside. Everything faces +Z and stands on y = 0. */
 const group = (m, x = 0, y = 0, z = 0) => {
@@ -304,4 +304,41 @@ export function buildBananaTruck(rng) {
   t.root.add(load);
   // a striped sunshade nobody asked for
   return { root, wheels: t.wheels, load, seat: new THREE.Vector3(0, 1.98, -1.0) };
+}
+
+/** The scheduled bus: it left when you did, and here it stands. Faces +Z from the ground. */
+export function buildBus() {
+  const m = new Model();
+  const RED = '#d8452f', CREAM = '#fbeecb', TEAL = '#2f8f8a', DARK = '#2a2440', GLASS = '#35566b';
+  const L = 6.6, W = 2.2;
+  m.rbox(CREAM, W, 1.5, L - 1.1, 0.16, 0, 1.75, -0.45); // the box people sit in
+  m.rbox(RED, W + 0.04, 0.62, L - 1.1, 0.08, 0, 0.98, -0.45);
+  m.rbox(TEAL, W + 0.06, 0.14, L - 1.14, 0.03, 0, 1.34, -0.45);
+  m.rbox(RED, W - 0.3, 0.74, 1.35, 0.16, 0, 1.0, L / 2 - 0.55); // the long nose
+  m.rbox(CREAM, W - 0.2, 0.12, L - 1.3, 0.05, 0, 2.54, -0.45);
+  for (const x of [-1, 1]) {
+    for (let i = 0; i < 6; i++) m.rbox(GLASS, 0.05, 0.62, 0.66, 0.04, x * (W / 2 + 0.005), 1.92, 1.62 - i * 0.82);
+    m.rbox(TEAL, 0.32, 0.24, 1.0, 0.1, x * (W / 2 - 0.22), 0.86, L / 2 - 0.7); // mudguards
+    m.sphere('#fff3c4', 0.14, x * 0.68, 1.06, L / 2 + 0.12, [1, 1, 0.5]);
+    for (const z of [L / 2 - 0.75, -L / 2 + 1.15]) {
+      m.cyl(DARK, 0.45, 0.45, 0.3, x * (W / 2 - 0.12), 0.45, z, 0, 0, Math.PI / 2, 16);
+      m.cyl('#e9dcc0', 0.2, 0.2, 0.32, x * (W / 2 - 0.12), 0.45, z, 0, 0, Math.PI / 2, 10);
+    }
+  }
+  m.rbox(GLASS, W - 0.35, 0.66, 0.05, 0.04, 0, 1.98, L / 2 - 1.0);
+  m.rbox(GLASS, W - 0.7, 0.55, 0.05, 0.04, 0, 1.95, -L / 2 + 0.09);
+  m.rbox('#c9c2b0', 1.0, 0.42, 0.06, 0.03, 0, 0.98, L / 2 + 0.13); // grille
+  for (const z of [L / 2 + 0.2, -L / 2 - 0.02]) m.rbox('#d9d2bf', W, 0.16, 0.14, 0.05, 0, 0.56, z);
+  // the roof rack, with half a market on it
+  for (const x of [-0.9, 0.9]) m.rbox(DARK, 0.05, 0.05, 4.4, 0.01, x, 2.84, -0.7);
+  for (const z of [-2.9, -1.4, 0.1, 1.5]) m.rbox(DARK, 1.85, 0.05, 0.05, 0.01, 0, 2.84, z);
+  m.rbox('#e0b33c', 0.8, 0.5, 0.7, 0.12, -0.4, 2.9, -2.2, 0, 0.2);
+  m.rbox('#7a4fa3', 0.7, 0.42, 0.9, 0.14, 0.42, 2.86, -1.6, 0, -0.15);
+  m.rbox('#4f9a55', 0.9, 0.36, 0.6, 0.12, -0.3, 2.84, -0.7, 0, 0.4);
+  m.sphere('#d98a4a', 0.34, 0.45, 2.94, -0.4, [1.2, 0.8, 1]);
+  const g = new THREE.Group();
+  g.add(m.mesh());
+  g.add(signPlane('EL PUNTUAL', 1.7, 0.3, '#fff3d0', '#8f2a1c', 0, 2.4, L / 2 - 0.96, 0, 'Shrikhand'));
+  g.add(signPlane('EL PUNTUAL', 1.7, 0.3, '#8f2a1c', null, 0, 1.42, -L / 2 + 0.07, Math.PI, 'Shrikhand'));
+  return g;
 }

@@ -167,10 +167,17 @@ export class GameLoop {
     // tall phones: widen the lens so the road ahead still fits
     this.camera.fov = CONFIG.camera.FOV * (w < h ? 1.35 : 1);
     this.camera.updateProjectionMatrix();
+    this._frame();
+  }
+
+  /** The picture of whoever fell: `aside` = small, on the left, because the road is on the right. */
+  _frame(aside = false) {
+    const { w, h } = this;
     const R = CONFIG.controls.REPLAY;
     const tv = this.input.padActive && w >= 1500 && h >= 800; // a controller and a big screen: seen from a sofa
-    const pw = Math.round(clamp(w * R.WIDTH, R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.MIN, h * 0.42) : h < 700 ? h * 0.265 : tv ? R.TV : R.MAX));
-    const font = clamp(pw * 0.07, 15, tv ? 31 : 22);
+    let pw = Math.round(clamp(w * R.WIDTH, h < CONFIG.controls.CRAMPED ? R.SMALL : R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.SMALL, h * 0.34) : h < 700 ? h * 0.265 : tv ? R.TV : R.MAX));
+    if (aside) pw = Math.round(pw * R.ASIDE);
+    const font = clamp(pw * 0.07, aside ? 13 : 15, tv ? 31 : 22);
     this.pipCap = Math.round(font * 3.45 + 5); // the white strip under the picture: what happened, and why
     this.pip.style.setProperty('--cap', this.pipCap + 'px');
     this.pip.style.fontSize = font + 'px';
@@ -198,11 +205,14 @@ export class GameLoop {
     this.pip.hidden = true;
     this.cheer = 0;
     this.endT = 0;
+    this.honked = false;
     this.bot = null;
     this.rolled = null;
+    this.shots = [];
     this.round.bus.on('fall', ({ p }) => {
       // a mother and her baby lying apart is no joke in a close-up: that one happens at a distance
       if (p.baby) return this._rumble(0.7, 160);
+      this.shots.push({ p, t: 0 });
       // long enough to see what happened, then the latest one
       if (this.tumble.p && this.tumble.t < CONFIG.controls.REPLAY_HOLD) this.tumble.next = p;
       else this._film(p);
@@ -233,6 +243,13 @@ export class GameLoop {
 
   _film(p) {
     Object.assign(this.tumble, { p, t: 0, next: null });
+    // the picture goes where the road does not: left of the screen when the next bend is on the right
+    const { road, s, dir } = this.round;
+    const q = road.pointAt(clamp(s + dir * CONFIG.controls.REPLAY_ROAD, 0, road.n - 1), 0);
+    const x = (this.spot ||= new THREE.Vector3()).set(q.x, q.y, q.z).project(this.camera).x;
+    const aside = x > 0.1 && !document.body.classList.contains('touching');
+    this.pip.classList.toggle('left', aside);
+    this._frame(aside);
   }
 
   /** The bot behind the menu shakes nobody's hands. */
@@ -373,6 +390,7 @@ export class GameLoop {
     this.input.driving = false;
     this.input.clear();
     this.endT = 0;
+    this.honked = false;
     this.ui.help(false);
     const d = this.round.direction;
     this.newBest = res.win && res.delivered > (this.save[d] || 0);
@@ -446,6 +464,10 @@ export class GameLoop {
     }
     if (this.state === 'ended') {
       this.endT += dt;
+      if (!this.honked && this.round.result.arrived && !this.round.busIn && this.endT > CONFIG.arrival.BUS_LATE) {
+        this.honked = true;
+        if (this.round.time < this.round.par) this.audio.horn(0.35); // the bus, on its way
+      }
       const E = CONFIG.ending;
       if (this.endT > E.SLOW) this.slow = 1; // or the last words crawl behind their own voice
       // the last word stays until it has been read, not only until it has been said
@@ -500,7 +522,10 @@ export class GameLoop {
           this.pushedAt = this.time;
           this.stoodT = 0;
           this.round.recover();
-        } else this.ui.toast('Stop first, then get pushed out', 1.6);
+        } else {
+          this.ui.toastT = 0;
+          this.ui.toast('Stop first, then get pushed out', 1.6, true, () => this.round.truck.absSpeed > 1);
+        }
       }
       else if (a === 'pause') this.pause();
     } else if (this.state === 'paused') {
@@ -606,7 +631,7 @@ export class GameLoop {
     this.fx.update(dt, camera, f, round.weather.rain, this.quality);
 
     const r = this.renderer;
-    this._snap();
+    this._snap(dt);
     r.info.reset();
     this.print.begin();
     r.clear();
@@ -620,16 +645,28 @@ export class GameLoop {
 
   /** Picture-in-picture replaying the latest person to leave, live. */
   /** One good print of the fall for the results, taken before the screen is drawn over it. */
-  _snap() {
-    const T = this.tumble;
-    if (!T.p || T.p.snapped || T.t < CONFIG.controls.SNAP_AT || !this.album || this.pip.hidden || this.album.length >= CONFIG.controls.PHOTOS) return;
-    T.p.snapped = true;
+  _snap(dt) {
+    for (const o of this.shots || []) o.t += dt;
+    if (!this.album || !this.shots?.length) return;
+    const K = CONFIG.controls;
+    // everybody who falls gets a picture, at the top of the flight; one at a time, or the game would stutter
+    const q = this.shots.find((o) => o.t >= K.SNAP_AT && (o.t > K.SNAP_LATEST || (o.p.rag?.bodies.torso.velocity.y ?? 0) < 0.6));
+    if (!q) return;
+    this.shots.splice(this.shots.indexOf(q), 1);
+    const g = q.p.rig.parts.torso.position;
+    const T = (this.still ||= { pos: new THREE.Vector3() });
+    if (!q.p.rag || !this._viewpoint(g, T)) return;
+    const high = g.y - this.round.road.heightAt(g.x, g.z);
+    const fast = q.p.rag.bodies.torso.velocity.length();
     const pr = this.renderer.getPixelRatio();
     const w = Math.min(640, Math.floor(this.w * pr));
     const h = Math.min(Math.round(w * 0.75), Math.floor(this.h * pr));
     const r = this.renderer;
     const c = this.tumbleCam;
     const aspect = c.aspect;
+    c.position.copy(T.pos);
+    c.lookAt(g);
+    c.updateMatrixWorld();
     c.aspect = w / h;
     c.updateProjectionMatrix();
     this.print.begin();
@@ -637,7 +674,7 @@ export class GameLoop {
     P.viewport.set(0, 0, w, h);
     r.setRenderTarget(P);
     r.clear();
-    seeThrough.uTruck.value.copy(T.p.rig.parts.torso.position).applyMatrix4(c.matrixWorldInverse);
+    seeThrough.uTruck.value.copy(g).applyMatrix4(c.matrixWorldInverse);
     this.sky.group.position.copy(c.position);
     r.render(this.scene, c);
     this.print.end();
@@ -645,8 +682,9 @@ export class GameLoop {
     pic.width = w;
     pic.height = h;
     pic.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - h, w, h, 0, 0, w, h);
-    const shot = { pic, name: T.p.name, why: T.p.exit || '', cause: T.p.cause || '' };
+    const shot = { pic, name: q.p.name, why: q.p.exit || '', cause: q.p.cause || '', wow: high + fast * 0.2 };
     this.album.push(shot);
+    if (this.album.length > K.PHOTOS) this.album.splice(this.album.reduce((m, o, i, l) => (o.wow < l[m].wow ? i : m), 0), 1); // the dullest one goes
     // out of graphics memory, where a long evening can lose it, and into an ordinary picture; in the background, so nothing stutters
     pic.toBlob((b) => b && createImageBitmap(b).then((m) => (shot.pic = m), () => {}), 'image/jpeg', 0.92);
     c.aspect = aspect;
@@ -657,7 +695,7 @@ export class GameLoop {
     if (this.ui.urgent) T.p = T.next = null; // the advice took its place, and by the time that is read this is old news
     if (T.next && T.t >= CONFIG.controls.REPLAY_HOLD) this._film(T.next);
     const p = T.p;
-    const show = p && T.t < 5.2 && (this.state === 'driving' || (this.state === 'ended' && !this.endShown));
+    const show = p && T.t < (this.h < CONFIG.controls.CRAMPED ? CONFIG.controls.REPLAY_SHOW_SMALL : CONFIG.controls.REPLAY_SHOW) && (this.state === 'driving' || (this.state === 'ended' && !this.endShown));
     if (this.pip.hidden === !!show) this.pip.hidden = !show;
     if (!show) return;
     T.t += dt;
@@ -719,8 +757,7 @@ export class GameLoop {
     this.pip.hidden = true;
   }
   /** Where to photograph somebody from: first from the side they left by, then all the way round, then from above. */
-  _viewpoint(g) {
-    const T = this.tumble;
+  _viewpoint(g, T = this.tumble) {
     const { position: at, velocity: v } = this.round.truck.body;
     const l = Math.hypot(v.x, v.z) || 1;
     const side = (T.side ||= new THREE.Vector3());

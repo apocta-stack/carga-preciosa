@@ -483,7 +483,7 @@ export class Passengers {
       }
       if (slipping) {
         p.slipT += dt;
-        if (p.slipT > P.SLIP_SAVE_TIME && side < 0.5 && t.up.y > 0.6) {
+        if (p.slipT > P.SLIP_SAVE_TIME && side < (t.absSpeed < 1 ? P.PARKED_TILT : 0.5) && t.up.y > 0.6) {
           p.state = STATE.RIDING;
           p.stability = P.SLIP_SAVE_STABILITY;
           p.anchor.set(clamp(local.x, -0.6, 0.6), p.home.y, clamp(local.z, BED.zFront + 0.25, BED.zBack - 0.25));

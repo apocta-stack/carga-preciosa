@@ -200,7 +200,7 @@
         <div class="meter"><i id="licenceFill"></i></div>
         <ul id="roadList"></ul>
         <form id="roadForm">
-          <label for="roadNo">Got a road number from somebody?</label>
+          <label for="roadNo" id="roadAsk">Got a road number from somebody?</label>
           <input id="roadNo" type="number" min="1" max="9999" inputmode="numeric" placeholder="1 to 9999" />
           <button class="btn" type="submit" data-dir="up">Up to Cabañas</button><button class="btn" type="submit" data-dir="down">Down to Marcala</button>
         </form>
@@ -210,7 +210,7 @@
 
     <div id="photo" class="veil" hidden>
       <figure class="print"><img id="photoPic" alt="" />
-        <figcaption class="row"><button class="btn main" id="photoSave">Save picture</button><button class="btn" id="photoShare" hidden>Share</button><button class="btn quiet" id="photoClose">Close</button></figcaption>
+        <figcaption class="row"><button class="btn main" id="photoSave">Save picture</button><button class="btn" id="photoShare" hidden>Share</button><button class="btn" id="photoNext" hidden>Next</button><button class="btn quiet" id="photoClose">Close</button></figcaption>
       </figure>
     </div>
   </body>

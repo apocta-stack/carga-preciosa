@@ -19,6 +19,7 @@ const WHAT = {
   cart: 'Hit a horse cart',
   moto: 'Hit a motorbike',
   bananas: 'Hit the banana truck',
+  bus: 'Hit the bus',
 };
 const HALF = { x: 0.98, z: 2.6 };
 const SIZE = { donkey: 0.55, cow: 0.6, moto: 0.45, cart: 1, bananas: 1.25, boulder: 0.6, log: 0.3, nun: 0.3, pedestrian: 0.3, cowman: 0.3 };
@@ -90,10 +91,10 @@ export class Style {
     if (this.t - this.landed.t < 1.2) return `Jumped at ${Math.max(kmh, Math.round((this.fast || 0) * 3.6))} km/h`;
     const { side = 0, along = 0, jolt = 0 } = this.felt || {};
     if (jolt > 1 && jolt > side * 2.2) return `Bumps at ${kmh} km/h`;
-    if (along > side && along > 0.4) return truck.braking ? 'Braked too hard' : 'Shook the truck';
+    if (along > side && along > 0.4) return truck.braking ? 'Braked too hard' : 'Jerked the truck';
     const v = Math.max(kmh, Math.round((this.lately || 0) * 3.6)); // whoever brakes late still came in at that speed
     if (!this.r.onRoad && v > 8) return `Off the road at ${v} km/h`;
-    if (v < 14) return 'Shook the truck';
+    if (v < 14) return truck.up.y < 0.9 ? 'The truck leaned too far' : 'Turned too sharply';
     const i = Math.round(s);
     let bent = 0;
     if (!deck) for (let k = -12; k <= 12; k += 3) bent = Math.max(bent, Math.abs(road.curv[clamp(i + k, 0, road.n - 1)]));

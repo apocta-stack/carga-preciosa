@@ -422,6 +422,11 @@ input:focus-visible {
   border-radius: 2px;
   box-shadow: 5px 6px 0 var(--lila);
 }
+body:not(.touching) .tumble.left {
+  right: auto;
+  left: var(--pad);
+  top: 212px; /* under the ticket, and under who is running behind */
+}
 .tumble p {
   position: absolute;
   inset: auto -4px 0;
@@ -1271,6 +1276,14 @@ kbd {
   transform: rotate(11deg);
   opacity: 0.82;
 }
+#end.perfect .stamp {
+  color: #b87400;
+  background: #ffe9a3;
+  font-size: 26px;
+  padding: 3px 12px 4px;
+  opacity: 1;
+  outline-width: 2.5px;
+}
 .won .stamp {
   color: var(--monte);
 }
@@ -2053,22 +2066,22 @@ body:has(#pause:not([hidden])) #toast {
     width: 108px;
     height: 108px;
   }
-  .touching .surface,
-  .touching .rain {
-    right: 114px;
-    bottom: 2px;
-    font-size: 17px;
+  /* under the dial: beside it, it covered the next bend. That it rains is easy to see */
+  .touching .surface {
+    right: 0;
+    bottom: -36px;
+    font-size: 16px;
   }
   .touching .rain {
-    bottom: 38px;
+    display: none;
   }
   .touching .chase {
     top: calc(var(--top) + 108px);
     font-size: 16px;
   }
   .touching .tumble {
-    top: var(--top);
-    left: calc(var(--pad) + 226px);
+    top: 8px;
+    left: calc(var(--pad) + 184px);
   }
   .touching #toast {
     top: var(--top);
@@ -2154,6 +2167,19 @@ body:has(#pause:not([hidden])) #toast {
   }
 }
 @media (orientation: landscape) and (max-height: 520px) {
+  /* My roads: Back beside the title, always in reach */
+  #roads .card {
+    position: relative;
+  }
+  #roads .card > .row {
+    position: absolute;
+    top: 10px;
+    right: 34px;
+    margin: 0;
+  }
+  #roadList {
+    max-height: calc(100vh - 262px);
+  }
   .dash {
     width: 132px;
     height: 132px;
@@ -2222,9 +2248,19 @@ body:has(#pause:not([hidden])) #toast {
     grid-row: 2 / span 7;
     align-self: end;
     grid-template-columns: 1fr;
-    margin: 50px 0 0;
+    gap: 8px;
+    margin: 44px 0 0;
   }
-  .ticket .photos button:nth-last-child(n + 3) {
+  .ticket .photos canvas {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    margin-bottom: 2px;
+  }
+  .ticket .photos button {
+    font-size: 14px;
+    padding: 4px 4px 3px;
+  }
+  .ticket .photos button:nth-child(n + 3) {
     display: none;
   }
 }
@@ -2246,5 +2282,12 @@ body:has(#pause:not([hidden])) #toast {
   .side .photos {
     gap: 8px;
     margin: 6px 0 4px;
+  }
+}
+
+/* the golden stamp is bigger: below the name of the road, not on it */
+@media (min-height: 641px) {
+  #end.perfect .stamp {
+    top: 92px;
   }
 }

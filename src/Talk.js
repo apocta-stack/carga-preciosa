@@ -67,7 +67,7 @@ export class Talk {
       this.solo(p, 'yelp', { force: true, yell: true });
       this.start('fall', 2.6, 0.6);
     });
-    b.on('wobble', ({ p }) => this.solo(p, 'wobble', { chance: 0.4 }) || b.emit('cry', { p, kind: 'uy', pos: p.body.position }));
+    b.on('wobble', ({ p }) => this.r.truck.absSpeed > CONFIG.talk.STILL && (this.solo(p, 'wobble', { chance: 0.4 }) || b.emit('cry', { p, kind: 'uy', pos: p.body.position })));
     b.on('gotup', ({ p }) => this.solo(p, 'grumble', { chance: 0.7, patience: 2.5, delay: 0.1 }));
     b.on('speak', ({ p, kind }) => this.solo(p, kind, { patience: kind === 'shout' ? 0 : 1.6 }));
     b.on('road', (o) => this.road(o));

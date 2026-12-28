@@ -142,6 +142,7 @@ export class UI {
       ul.append(li);
     }
     if (!ul.children.length) ul.append(Object.assign(document.createElement('li'), { className: 'none', textContent: 'Every road you drive is kept here, with your best people and time.' }));
+    $('roadAsk').textContent = 'Got a road number from somebody?';
     this.show('roads');
     (ul.querySelector('button') || $('roadsBack')).focus({ preventScroll: true });
   }
@@ -160,8 +161,9 @@ export class UI {
   bindPhotos() {
     $('endPhotos').onclick = (e) => {
       const b = e.target.closest('button');
-      if (b) this._enlarge(this.album[+b.dataset.i]);
+      if (b) this._enlarge(+b.dataset.i);
     };
+    $('photoNext').onclick = () => this._enlarge((this.at + 1) % this.album.length);
     $('photoClose').onclick = () => {
       $('photo').hidden = true;
       $('again').focus({ preventScroll: true });
@@ -172,11 +174,19 @@ export class UI {
       a.href = $('photoPic').src;
       a.download = 'carga-preciosa.jpg';
       a.click();
+      $('photoSave').textContent = 'Saved';
     };
     $('photoShare').onclick = () => navigator.share({ files: [this.shot], text: `Carga Preciosa, road ${this.where?.n}${this.boast ? `: ${this.boast}. Beat that` : ''}` }).catch(() => {});
   }
   /** The print you would keep: picture, name, what happened. */
-  _enlarge({ pic, name, why, cause }) {
+  _enlarge(i) {
+    this.at = i;
+    const { pic, name, why, cause } = this.album[i];
+    const many = this.album.length > 1;
+    const was = document.activeElement === $('photoNext');
+    $('photoNext').hidden = !many;
+    $('photoNext').textContent = `Next (${i + 1} of ${this.album.length})`;
+    $('photoSave').textContent = 'Save picture';
     const c = document.createElement('canvas');
     const W = 900;
     const h = Math.round(((W - 64) * pic.height) / pic.width);
@@ -211,7 +221,7 @@ export class UI {
         /* no sharing here */
       }
     }, 'image/jpeg', 0.9);
-    $('photoSave').focus({ preventScroll: true });
+    $(was ? 'photoNext' : 'photoSave').focus({ preventScroll: true });
   }
 
   attach(round) {
@@ -238,6 +248,8 @@ export class UI {
     this.poured = 0;
     this.exits = 0;
     this.queue = [];
+    this.toastT = 0; // nothing said on the last road matters on this one
+    $('toast').classList.remove('on');
     $('tumble').hidden = true;
     $('help').hidden = true;
     const bus = round.bus;
@@ -294,7 +306,12 @@ export class UI {
     bus.on('downpour', () => this.poured++ || this.tip('¡Aguacero! The road just got slippery', 2.4));
     bus.on('rockfall', () => this.tip('¡Derrumbe! Rocks on the road', 1.8));
     bus.on('shortcut', ({ metres }) => this.tip(`¡Atajo! Skipped ${metres} m of road`, 2.4));
-    bus.on('recover', () => this.tip(round.passengers.aboard ? `Everybody pushed. Nobody is happy. ${CONFIG.score.RESCUE_COST} seconds lost` : 'You pushed. Nobody saw it.', 2));
+    bus.on('recover', ({ lost }) => {
+      this.toastT = 0; // what was said before the push is old news
+      this.queue.length = 0;
+      if (lost > CONFIG.controls.TELL_LOST) this.tip('Back to where you left the road. A shortcut counts once you are on the road again', 3.4);
+      else this.tip(round.passengers.aboard ? `Everybody pushed. Nobody is happy. ${CONFIG.score.RESCUE_COST} seconds lost` : 'You pushed. Nobody saw it.', 2);
+    });
   }
 
   /** Messages about the drive: silent while the bot drives behind the menu, and once the drive is decided. */
@@ -456,7 +473,10 @@ export class UI {
         const q = seen(c, 0.5);
         if (q && q.x > 0 && q.x < w && q.y > 0 && q.y < h) placed.push({ x: q.x, y: q.y - r, w: r * 2.4, h: r * 2 });
       };
-      for (const it of R.obstacles.items) if (it.active !== false && it.body?.position && it.body.world) keep(it.body.position, 34);
+      for (const it of R.obstacles.items) {
+        if (it.active !== false && it.body?.position && it.body.world) keep(it.body.position, 34);
+        else if (it.kind === 'log' && it.x !== undefined) keep({ x: it.x, y: R.road.heightAt(it.x, it.z), z: it.z }, 40);
+      }
       for (const m of R.road.mudholes) keep({ x: m.x, y: R.road.heightAt(m.x, m.z), z: m.z }, 36);
       for (const b of R.road.bridges) keep(R.road.pointAt(b.s - (R.dir * b.len) / 2, 0), 44);
     }
@@ -570,7 +590,7 @@ export class UI {
     if (chasing) {
       const near = Math.min(...chasers.map((p) => (p.state === STATE.CLIMBING ? 0 : p.run.d)));
       const slow = r.truck.absSpeed < CONFIG.chase.BOARD_SPEED;
-      this.set('chase', !slow ? `${chasing} running behind you${this.hopeless ? '' : '. Slow down!'}` : near < 4 ? 'Climbing back in…' : `${chasing} running, ${Math.round(near / 5) * 5 || 5} m away${this.hopeless ? '' : '. Wait!'}`);
+      this.set('chase', !slow ? `${chasing} running behind you${this.hopeless ? '' : '. Slow down!'}` : near < 4 ? (r.truck.up.y <= 0.7 ? 'Nobody can climb in like this' : 'Climbing back in…') : `${chasing} running, ${Math.round(near / 5) * 5 || 5} m away${this.hopeless ? '' : '. Wait!'}`);
     }
     if (label !== this.last.chase + $('chase').hidden) this._clear();
     // no pretending: once too many have gone home, say so, and let the player enjoy the rest
@@ -605,6 +625,15 @@ export class UI {
       this.moveAt = [tag?.width && tag.top > h / 2 ? Math.min(x, tag.left - $('move').scrollWidth / 2 - 90) : x, Math.min(h - 70, (-V.y * 0.5 + 0.5) * h + h * 0.15)];
       $('move').style.translate = `${this.moveAt[0].toFixed(0)}px ${this.moveAt[1].toFixed(0)}px`; // not transform: the pop would scale that as well
       if (this.moveT <= 0) $('move').className = '';
+    }
+    // full gas and full lock in deep mud: the front wheels only push it aside. Said twice, then it is their own business
+    const T = r.truck;
+    const sunk = (T.surface === SURF.mud || T.surface === SURF.mudhole) && T.absSpeed > 3 && Math.abs(T.asked.steer) > CONFIG.controls.PLOUGH.STEER && T.asked.throttle > 0.5;
+    this.plough = sunk ? (this.plough || 0) + dt : 0;
+    if (this.plough > CONFIG.controls.PLOUGH.FOR && (this.ploughed || 0) < 2 && !(this.ploughWait > r.time)) {
+      this.ploughed = (this.ploughed || 0) + 1;
+      this.ploughWait = r.time + 20;
+      this.tip('The front wheels are ploughing. Less gas, and it turns', 2.8);
     }
     const s = r.truck.surface;
     const wet = r.weather.rain > 0.12;
@@ -712,6 +741,7 @@ export class UI {
             : `${res.target - res.aboard === 1 ? 'One' : res.target - res.aboard} more and it would have counted.`;
     $('endStamp').textContent = res.perfect ? '¡PERFECTO!' : res.win ? 'ENTREGADO' : 'INCOMPLETO';
     $('end').classList.toggle('won', !!res.win);
+    $('end').classList.toggle('perfect', !!res.perfect);
     const st = $('endStars');
     st.textContent = '';
     ['Enough arrived', 'Everybody arrived', 'Beat the\u00a0bus'].forEach((t, i) => {
@@ -741,19 +771,21 @@ export class UI {
     // the album: who left, and why
     // a browser short of graphics memory may have thrown a picture away: nobody needs an empty frame
     album = album.filter((q) => !q.pic.getContext || q.pic.getContext('2d').getImageData(q.pic.width >> 1, q.pic.height >> 1, 1, 1).data[3]);
+    album.sort((x, y) => (y.wow || 0) - (x.wow || 0)); // the best falls first
     this.album = album;
     const ph = $('endPhotos');
     ph.textContent = '';
-    album.slice(-3).forEach((q, k) => {
+    const fits = matchMedia('(orientation: landscape) and (max-height: 640px)').matches ? 2 : 3;
+    album.slice(0, fits).forEach((q, k) => {
       const n = document.createElement('button');
       n.type = 'button';
-      n.dataset.i = Math.max(0, album.length - 3) + k;
+      n.dataset.i = k;
       n.setAttribute('aria-label', `${q.name}: ${q.cause}`);
       const pic = document.createElement('canvas');
       pic.width = 264;
       pic.height = 198;
       pic.getContext('2d', { willReadFrequently: true }).drawImage(q.pic, 0, 0, 264, 198); // kept in ordinary memory
-      n.append(pic, Object.assign(document.createElement('span'), { textContent: q.cause || q.name }));
+      n.append(pic, Object.assign(document.createElement('span'), { textContent: k === fits - 1 && album.length > fits ? `${album.length - k} more` : q.cause || q.name }));
       ph.append(n);
     });
     ph.hidden = !album.length;
@@ -788,6 +820,7 @@ export class UI {
     $('swap').classList.toggle('main', !!res.win);
     this.hudT = 0; // the card is in the way of the bubbles now
     this.show('end');
+    $('end').scrollTop = $('end').firstElementChild.scrollTop = 0; // the title first, also after somebody scrolled down
     $(res.win ? 'swap' : 'again').focus({ preventScroll: true, focusVisible: !!pad });
   }
 }

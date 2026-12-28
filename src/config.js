@@ -103,6 +103,7 @@ export const CONFIG = {
     RECOVERY: 0.22, // stability regained per second when calm
     SLIDE_DRAIN: 0.35, // per second while their feet slide in a bend or a jolt
     SAFE_SPEED: 1.5, // m/s: nobody falls off a truck that has stopped
+    PARKED_TILT: 0.72, // how far a parked truck may lean before people really slide off it (sideways pull, in g)
     MAX_DRAIN: 1.1, // most stability anyone can lose per second, however wild the ride
     HIT_DRAIN: 0.055, // stability lost per m/s of speed the truck suddenly loses (above 1.2 m/s)
     STAGGER: 0.8, // seconds between one person losing their grip and the next
@@ -144,6 +145,7 @@ export const CONFIG = {
     BOARD_SPEED: 4.6, // m/s: slower than this and they can jump in
     CLIMB_TIME: 0.6,
     STABILITY: 0.6, // how steady they are once back in
+    EMPTY_WAIT: 40, // seconds more, as long as it stands still and people are running to it
     EMPTY_TIME: 16, // seconds an empty truck may wait before the run is over
   },
 
@@ -207,6 +209,13 @@ export const CONFIG = {
   },
 
   // the horn: who hears it, and what it is good for
+  /** Others on the road make room at walking pace; they never shove the truck. */
+  obstacles: {
+    PULL_OVER: 1.1, // m/s sideways
+    BACK_UP: 2.4, // m/s: the banana truck, honked at nose to nose
+    BACK_TIME: 3.5, // seconds
+  },
+
   horn: {
     HEARD: 32, // metres ahead
     COWS_HURRY: 4, // seconds the herd trots out of the way
@@ -236,6 +245,7 @@ export const CONFIG = {
 
   // speech: one voice at a time
   talk: {
+    STILL: 1, // m/s: nobody shouts about the driving below this
     READ_BASE: 1.3, // seconds a bubble stays up, before counting letters
     READ_PER_LETTER: 0.052,
     AFTER_VOICE: 1.3, // and never less than this after the voice has finished
@@ -260,6 +270,10 @@ export const CONFIG = {
     EVERY: 0.3, // seconds between one and the next
     CLIMB_TIME: 0.55,
     WALK: 2.4, // m/s
+    BUS_AT: 32, // m past the arch: where the bus stands if it was faster
+    BUS_LAT: 3.1, // m beside the middle of the street, on the side the results card leaves free
+    BUS_SEEN: 95, // m: it only takes its place while nobody can see it do so
+    BUS_LATE: 6, // seconds before the bus honks if you were faster
   },
   boarding: {
     CLIMBERS: 4,
@@ -291,14 +305,20 @@ export const CONFIG = {
     STICK_CURVE: 1.4,
     CRAMPED: 600, // sideways phones lower than this show the replay and the message box one after the other
     TIP_WAIT: 2.4, // seconds a message waits for the replay on a small screen, then the replay makes room
+    REPLAY_ROAD: 20, // m ahead: the picture of a fall keeps off the side of the screen where the road is
+    REPLAY_SHOW: 5.2, // seconds the picture stays
+    REPLAY_SHOW_SMALL: 3.2, // on a phone, where it covers road; the album keeps it anyway
     REPLAY_HOLD: 1.5, // seconds each picture of a fall stays before the next one may take its place
     BUBBLES: [1, 2, 3], // most speech bubbles at once: low screens, other touch screens, computers
-    REPLAY: { WIDTH: 0.23, MIN: 150, MAX: 340, TV: 460 }, // the picture of whoever fell: share of the screen width, then limits in pixels
+    REPLAY: { SMALL: 128, WIDTH: 0.23, MIN: 150, MAX: 340, TV: 460, ASIDE: 0.62 }, // the picture of whoever fell: share of the screen width, then limits in pixels; ASIDE = its share when it makes way for a bend
     TAIL: 110, // pixels: a speech bubble further than this from its speaker says who is talking
     RESCUE_AGAIN: 2, // seconds before the next push out: nervous thumbs tap twice
+    PLOUGH: { STEER: 0.75, FOR: 0.8 }, // share of full lock and seconds before the game says why it does not turn
+    TELL_LOST: 35, // m: put back further than this, the game says why
     SEE_AHEAD: 45, // m: no speech bubble covers an animal, a rock or a bridge closer than this
     CLEAR_VIEW: 5, // m/s: above this, speech bubbles keep off the road ahead
-    SNAP_AT: 0.42, // seconds into a fall when its picture is taken
+    SNAP_AT: 0.5, // seconds into a fall: from here on its picture is taken, as soon as they stop going up...
+    SNAP_LATEST: 1.3, // ...or now at the latest
     PHOTOS: 12,
     RESCUE_CLEAR: 12, // metres of open road ahead after a rescue
     RESCUE_AHEAD: 14, // metres a rescue may put the truck further on, to spare it a long way back
@@ -317,6 +337,10 @@ export const CONFIG = {
     PEEK: 0.5,
     PEEK_MAX: 5,
     SPEED_LEAD_MAX: 3,
+    INTO_AT: 16, // m ahead: the camera turns part of the way (INTO) towards where the road is there
+    INTO: 0.6,
+    INTO_MAX: 0.75, // radians
+    INTO_LAG: 1.8,
     ANGLE_TALL: 0.12, // the same as ANGLE, for a phone held upright
     FOV: 25, // a long lens from far away reads almost isometric
     ANGLE: 0.4, // three-quarter view: how far round to the side the camera sits (radians)

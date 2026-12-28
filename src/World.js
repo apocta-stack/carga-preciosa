@@ -5,6 +5,7 @@ import { groundMaterial, hillsMaterial, waterMaterial } from './Ground.js';
 import * as F from './Flora.js';
 import { house, church, goods } from './Town.js';
 import { signPlane } from './Truck.js';
+import { buildBus } from './Fauna.js';
 import { buildCharacter, newPose, poseRig } from './Characters.js';
 
 /** Everything you look at but do not drive: ground, trees, streams, two towns. */
@@ -341,7 +342,7 @@ export class World {
     g.add(m.mesh(sceneryPaint));
     const inward = name === 'Marcala' ? 1 : -1; // the side that faces the mountain greets, the side that faces the town says goodbye
     for (const f of [1, -1]) {
-      const t = signPlane(f === inward ? `Bienvenidos a ${name}` : 'Feliz viaje', hw * 2, 0.86, '#8f2a1c', null, 0, 4.56, f * 0.262, f > 0 ? 0 : Math.PI, 'Shrikhand');
+      const t = signPlane(f === inward ? `Bienvenidos a ${name}` : 'Feliz viaje', hw * 2, 0.86, '#8f2a1c', null, 0, 4.56, f * 0.262, f > 0 ? 0 : Math.PI, 'Shrikhand', 700, true); // dissolves with the board it is painted on
       g.add(t);
     }
     g.position.set(p.x, r.heightAt(p.x, p.z), p.z);
@@ -380,6 +381,13 @@ export class World {
   update(time, wet, truckS) {
     look.uTime.value = time;
     look.uWet.value = wet;
+    if (this.round.busIn && !this.bus) {
+      const b = this.round.busIn;
+      this.bus = buildBus();
+      this.bus.position.set(b.x, b.y, b.z);
+      this.bus.rotation.y = b.yaw;
+      this.group.add(this.bus);
+    }
     for (const c of this.crowd) {
       const near = Math.abs(c.s - truckS) < 75;
       c.rig.root.visible = near;

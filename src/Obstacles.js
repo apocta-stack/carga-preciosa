@@ -301,6 +301,17 @@ export class Obstacles {
     return it;
   }
   /** What people on foot say when the truck comes too close, and when it is over. */
+  /** One step sideways to `goal`, at walking pace, and not at all while the truck is standing there. */
+  _pullOver(it, goal, rate, dt, half) {
+    const step = clamp((goal - it.lat) * (1 - Math.exp(-rate * dt)), -CONFIG.obstacles.PULL_OVER * dt, CONFIG.obstacles.PULL_OVER * dt);
+    const p = it.body.position;
+    const t = this.truck;
+    const dx = p.x - t.body.position.x;
+    const dz = p.z - t.body.position.z;
+    const side = dx * t.right.x + dz * t.right.z;
+    if (it.active && Math.abs(side) < 2.35 && Math.abs(dx * t.fwd.x + dz * t.fwd.z) < 2.9 + half && Math.sign(step) !== this._latSide(it, side)) return;
+    it.lat += step;
+  }
   _shout(it, kind, opts = {}) {
     this.bus.emit('road', { who: it.who, kind, pos: it.head, ...opts });
   }
@@ -646,8 +657,8 @@ export class Obstacles {
     }
     if (it.rise === undefined) return false;
     it.rise += dt;
-    if (this._under(it.riseTo.p.x, it.riseTo.p.z, 0.5) && this.truck.absSpeed > 0.8) {
-      const k = (Math.sign(this.side) || 1) * 4 * dt;
+    if (this._under(it.riseTo.p.x, it.riseTo.p.z, it.kind === 'cow' ? 1.3 : 0.8)) {
+      const k = (Math.sign(this.side) || 1) * (this.truck.absSpeed > 0.8 ? 4 : 1.4) * dt; // from under it, before it stands
       for (const q of [it.riseTo.p, it.riseFrom.p]) {
         q.x += this.truck.right.x * k;
         q.z += this.truck.right.z * k;
@@ -665,6 +676,12 @@ export class Obstacles {
     it.scolded = false;
     it.mode = 'leave';
     it.side = Math.sign(it.lat) || it.side;
+    // still no room: it squeezes out past the truck instead of lifting it
+    if (this._under(it.riseTo.p.x, it.riseTo.p.z, it.kind === 'cow' ? 1.45 : 0.75)) {
+      it.nudged = this.time;
+      it.ghost = true;
+      setFilter(it.body, GROUP.PROP, ~GROUP.TRUCK);
+    }
     return false;
   }
 
@@ -832,7 +849,13 @@ export class Obstacles {
         it.grump = 6; // grumbling, he pulls over; only a push makes the horse bolt
         if (!it.told) this.bus.emit('road', { who: 'carter', kind: 'hit', pos: () => it.driver.parts.head.position });
         it.told = true;
-      } else if (it.kind === 'bananas' && it.spill <= 0 && it.mode !== 'wait') it.call = Math.min(it.call, 0.5); // he takes it as a request
+      } else if (it.kind === 'bananas' && it.mode !== 'wait') {
+        it.call = Math.min(it.call, 0.5); // he takes it as a request
+        if (a > 0 && a < 13) {
+          it.back = CONFIG.obstacles.BACK_TIME;
+          it.pick = this._latSide(it, (this._under(it.body.position.x, it.body.position.z), this.side));
+        }
+      }
       else if (it.kind === 'moto' && it.mode === 'ride' && !it.replied) {
         it.replied = true;
         this.bus.emit('animal', { kind: 'moto', how: 'honk', pos: it.rider.parts.head.position, text: '¡Pi, piii!' });
@@ -1205,7 +1228,10 @@ export class Obstacles {
     if (this._stepLoose(it, dt)) return;
     if (it.hitV > 0 && it.active) {
       this._struck(it, dt);
-      if (it.man.mode === 'walk') this._shout(it.man, 'hit', { force: true });
+      if (it.man.mode === 'walk' && !(this.time - it.man.cross < 4)) {
+        it.man.cross = this.time; // once is enough
+        this._shout(it.man, 'hit', { force: true });
+      }
     }
     if (it.loose) return;
     if (Math.abs(ahead) > 70) return this._park(it);
@@ -1253,8 +1279,8 @@ export class Obstacles {
     it.spill -= dt;
     it.call -= dt;
     if (it.call < 0 && it.spill <= 0 && Math.abs(ahead) < 58) {
-      it.call = this.rng.range(3.6, 5.4);
-      if (it.calls++ < 4) this.bus.emit('road', { who: 'vendor', kind: 'call', pos: it.head, loud: 1.6, side: true });
+      it.call = this.rng.range(5, 8);
+      if (it.calls++ < 3) this.bus.emit('road', { who: 'vendor', kind: 'call', pos: it.head, loud: 1.6, side: true });
     }
     this._meet(it, ahead, 'bananas', 22, 0.9);
     if (this._shoved(it, dt)) return void (it.v = 0);
@@ -1266,8 +1292,12 @@ export class Obstacles {
     const near = ahead < 17 && ahead > -7;
     const j = clamp(Math.round(it.s - dir * 9), 0, road.n - 1);
     const block = road.bridgeAt(it.s - dir * 9, 4) || road.kind[j] === 't';
-    it.v = damp(it.v, block || it.spill > 0 ? 0 : near ? 1.2 : it.speed, 2, dt);
-    it.lat = damp(it.lat, (it.pick || 0) * (hw - 0.75), 1.5, dt);
+    // honked at nose to nose: he backs up to let the truck by
+    it.back = Math.max(0, (it.back || 0) - dt);
+    const behind = road.bridgeAt(it.s + dir * 6, 4) || it.s + dir * 8 > road.n - 4 || it.s + dir * 8 < 4;
+    const nose = ahead > 0 && ahead < 5.6 && Math.abs(it.lat - tl) < 1.9; // as close as it gets: he will not push
+    it.v = damp(it.v, it.back > 0 && ahead > 0 && !behind ? -CONFIG.obstacles.BACK_UP : block || nose || it.spill > 0 ? 0 : near ? 1.2 : it.speed, 2, dt);
+    this._pullOver(it, (it.pick || 0) * (hw + (it.back > 0 ? 0.7 : -0.75)), 1.5, dt, 2.4);
     it.s -= dir * it.v * dt;
     const p = road.pointAt(it.s, it.lat);
     const a = road.pointAt(it.s - dir * 1.6, it.lat);
@@ -1301,7 +1331,7 @@ export class Obstacles {
     const sp = stop ? 0 : it.bolt > 0 ? Math.max(6, this.truck.absSpeed + 1.5) : it.grump > 0 ? it.speed * 0.4 : it.speed;
     it.v = damp(it.v || 0, Math.min(sp, 9), it.bolt > 0 ? 5 : 2, dt);
     it.s += this.dir * it.v * dt;
-    it.lat = damp(it.lat, it.side * (road.hw[i] + (it.grump > 0 ? 0.35 : -0.75)), 1.2, dt); // asked by a horn, he makes room
+    this._pullOver(it, it.side * (road.hw[i] + (it.grump > 0 ? 0.35 : -0.75)), 1.2, dt, 2); // asked by a horn, he makes room
     const p = road.pointAt(it.s, it.lat);
     const yaw = p.heading + (this.dir > 0 ? 0 : Math.PI);
     const a = road.pointAt(it.s + this.dir * 1.3, it.lat);

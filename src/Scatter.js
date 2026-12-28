@@ -159,7 +159,7 @@ export function scatter(road) {
       const steep = Math.max(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([a, b]) => Math.abs(road.heightAt(p.x + a, p.z + b) - q.y)));
       if (!free(q, r) || steep > 0.5) return false;
       t.goods.push(q);
-      if (solid) out.solids.push({ x: q.x, y: q.y, z: q.z, r: solid, h: 1.2 });
+      if (solid) out.solids.push({ x: q.x, y: q.y, z: q.z, r: solid, h: 1.2, goods: true });
       return true;
     };
     const gate = low ? road.marcalaGate : road.cabanasGate;

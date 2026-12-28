@@ -61,7 +61,10 @@ async function boot() {
   $('roadForm').onsubmit = (e) => {
     e.preventDefault();
     if (+$('roadNo').value >= 1) game.drive($('roadNo').value, e.submitter?.dataset.dir || 'up');
-    else $('roadNo').focus();
+    else {
+      $('roadAsk').textContent = 'Type a number from 1 to 9999 first';
+      $('roadNo').focus();
+    }
   };
   ui.bindPhotos();
   $('menu').onclick = () => game.title();

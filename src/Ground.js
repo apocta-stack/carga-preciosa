@@ -93,7 +93,7 @@ vec3 road(vec2 p, float px, float lat, float e, vec4 kind){
   // few pools, but clearly water: a piece of sky with a soft moving glint
   c = mix(c, ${glsl('#6faeb0')}, some * step(rim, full));
   float swell = fract(p.y * 1.3 + p.x * 0.4 + (vn(p * 1.3 + uTime * 0.3) - 0.5) * 0.7) - 0.5;
-  c = mix(c, ${glsl('#a5cfca')}, some * step(rim, full * 0.84) * step(abs(swell), 0.06) * step(0.42, vn(p * 1.9 + 3.0)));
+  c = mix(c, ${glsl('#a5cfca')}, some * step(rim, full * 0.62) * step(abs(swell), 0.05) * step(0.42, vn(p * 1.9 + 3.0)));
   return c;
 }
 `;

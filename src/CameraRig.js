@@ -53,7 +53,15 @@ export class CameraRig {
       this.yaw += d * (1 - Math.exp(-K.YAW_LAG * (0.75 + Math.min(1, Math.abs(d))) * dt));
     }
     // an upright screen is narrow: look along the road instead of across it
-    const yaw = this.yaw + (this.camera.aspect < 1 ? K.ANGLE_TALL : K.ANGLE) * (1 - close) + orbit;
+    // and into the bend: in a hairpin the road ahead would leave the picture at the bottom
+    let into = 0;
+    if (!close && !r.finished && r.onRoad) {
+      const q = r.road.pointAt(clamp(r.s + r.dir * K.INTO_AT, 0, r.road.n - 1), 0);
+      const off = angDiff(Math.atan2(px - q.x, pz - q.z), this.yaw);
+      into = clamp(off * K.INTO, -K.INTO_MAX, K.INTO_MAX);
+    }
+    this.into = this.snap ? into : damp(this.into || 0, into, K.INTO_LAG, dt);
+    const yaw = this.yaw + this.into + (this.camera.aspect < 1 ? K.ANGLE_TALL : K.ANGLE) * (1 - close) + orbit;
     const fx = -Math.sin(yaw);
     const fz = -Math.cos(yaw);
     const sp = t.absSpeed;

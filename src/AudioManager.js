@@ -533,12 +533,15 @@ export class AudioManager {
     }
   }
 
-  horn() {
+  /** `far` 1 = ours; less = somebody else's, deeper and down the road. */
+  horn(far = 1) {
     if (!this._ok('horn', 0.25)) return;
     // two flat horns that have never agreed on a note
     const t = this.ctx.currentTime;
     for (const [dt, d] of [[0, 0.13], [0.19, 0.34]]) {
-      for (const [f, a] of [[349, 0.24], [430, 0.2], [698, 0.05]]) {
+      for (const [f0, a0] of [[349, 0.24], [430, 0.2], [698, 0.05]]) {
+        const f = f0 * (far < 1 ? 0.62 : 1);
+        const a = a0 * far;
         const o = this.ctx.createOscillator();
         o.type = 'square';
         o.frequency.setValueAtTime(f * 0.93, t + dt);
@@ -555,7 +558,7 @@ export class AudioManager {
       }
     }
     // somebody always answers
-    if (Math.random() < 0.4 && this._ok('answer', 4)) {
+    if (far === 1 && Math.random() < 0.4 && this._ok('answer', 4)) {
       const r = Math.random();
       if (r < 0.5) this.play('hen-bok', null, 0.5, { delay: 0.75, rate: 1.1 });
       else this.play('dog', null, 0.45, { delay: 0.8 });

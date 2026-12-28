@@ -40,6 +40,7 @@ export class Chase {
 
   /** What a runner makes for: the planks of a bridge, not the river under them. */
   floor(x, z) {
+    if (this.below) return this.P.groundAt(x, z); // the truck lies under the bridge: down they go
     return this.P.deckAt(x, z) ?? this.P.groundAt(x, z);
   }
 
@@ -57,6 +58,7 @@ export class Chase {
     const r = p.run;
     const { truck } = this.P;
     this.tail(v);
+    this.below = v.y < (this.P.deckAt(v.x, v.z) ?? -99) - 1.2;
     const dx = v.x - r.pos.x;
     const dz = v.z - r.pos.z;
     const d = Math.hypot(dx, dz);
