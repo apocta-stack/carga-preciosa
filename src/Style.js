@@ -84,7 +84,7 @@ export class Style {
     const { truck, road, s } = this.r;
     const kmh = Math.round(truck.absSpeed * 3.6);
     const deck = road.bridgeAt(s, 1);
-    if (truck.up.y < 0.5) return road.bridgeAt(s, 4) ? 'Off the bridge' : 'Rolled over';
+    if (truck.up.y < 0.5) return this.t - (this.deckT ?? -9) < 3 ? 'Off the bridge' : 'Rolled over';
     if (deck && (Math.abs(this.r.lat) > CONFIG.bridge.HALF_WIDTH - 0.3 || truck.body.position.y < road.pointAt(deck.s, 0).y - 0.3)) return 'Off the bridge'; // a wheel over the edge will do
     if (this.t - this.hit.t < 2) return WHAT[this.hit.what] || 'Hit something';
     if (this.t - this.landed.t < 1.2) return `Jumped at ${Math.max(kmh, Math.round((this.fast || 0) * 3.6))} km/h`;
@@ -141,6 +141,7 @@ export class Style {
 
     // a whole bridge without losing anybody
     const b = road.bridgeAt(r.s, 1);
+    if (b && truck.body.position.y > road.pointAt(r.s, 0).y - 0.2 && Math.abs(r.lat) < CONFIG.bridge.HALF_WIDTH + 1) this.deckT = this.t;
     if (b && !this.bridge && !(this.crossed ||= new Set()).has(b)) this.bridge = { b, from: this.t, side: Math.sign(r.s - b.s) };
     if (!b && this.bridge) {
       const q = this.bridge;

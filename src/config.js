@@ -299,6 +299,7 @@ export const CONFIG = {
     SNAP_AT: 0.42, // seconds into a fall when its picture is taken
     PHOTOS: 12,
     RESCUE_CLEAR: 12, // metres of open road ahead after a rescue
+    RESCUE_AHEAD: 14, // metres a rescue may put the truck further on, to spare it a long way back
     RESCUE_AFTER: 1.5, // seconds standing still before the Rescue sign appears
   },
 

@@ -222,6 +222,9 @@ export class Round {
     for (let k = 0; k < 30; k++) {
       const q = clamp(s - this.dir * k * 2, 12, road.n - 13);
       if (clear(q)) return q;
+      // a few metres on is fairer than a long way back
+      const on = clamp(s + this.dir * k * 2, 12, road.n - 13);
+      if (k * 2 <= CONFIG.controls.RESCUE_AHEAD && clear(on)) return on;
     }
     return clamp(s, 12, road.n - 13);
   }
@@ -249,7 +252,8 @@ export class Round {
   }
 
   get progress() {
-    return clamp((this.s - this.startS) / (this.finishS - this.startS), 0, 1);
+    // off the road it counts from where the road was left: that is also where a rescue leads
+    return clamp(((this.onRoad || this.finished ? this.s : this.safeS) - this.startS) / (this.finishS - this.startS), 0, 1);
   }
 
   /** Hold the truck while the last few people climb on. */

@@ -829,7 +829,7 @@ export class Obstacles {
         it.hurry = H.COWS_HURRY;
       } else if (it.kind === 'cow' && it.lead && !it.loose) this.bus.emit('animal', { kind: 'cow', how: 'moo', pos: it.body.position, text: '¡Muuu!' });
       else if (it.kind === 'cart' && it.active && it.bolt <= 0) {
-        it.grump = 3; // the horse trots on; only a push makes it bolt
+        it.grump = 6; // grumbling, he pulls over; only a push makes the horse bolt
         if (!it.told) this.bus.emit('road', { who: 'carter', kind: 'hit', pos: () => it.driver.parts.head.position });
         it.told = true;
       } else if (it.kind === 'bananas' && it.spill <= 0 && it.mode !== 'wait') it.call = Math.min(it.call, 0.5); // he takes it as a request
@@ -1298,10 +1298,10 @@ export class Obstacles {
     const i = clamp(Math.round(it.s), 0, road.n - 1);
     const stop = road.bridgeAt(it.s + this.dir * 14, 4) || road.kind[clamp(i + this.dir * 12, 0, road.n - 1)] !== 'l';
     it.bolt -= dt;
-    const sp = stop ? 0 : it.bolt > 0 ? Math.max(6, this.truck.absSpeed + 1.5) : it.grump > 0 ? 3 : it.speed;
+    const sp = stop ? 0 : it.bolt > 0 ? Math.max(6, this.truck.absSpeed + 1.5) : it.grump > 0 ? it.speed * 0.4 : it.speed;
     it.v = damp(it.v || 0, Math.min(sp, 9), it.bolt > 0 ? 5 : 2, dt);
     it.s += this.dir * it.v * dt;
-    it.lat = damp(it.lat, it.side * (road.hw[i] - 0.75), 1.2, dt);
+    it.lat = damp(it.lat, it.side * (road.hw[i] + (it.grump > 0 ? 0.35 : -0.75)), 1.2, dt); // asked by a horn, he makes room
     const p = road.pointAt(it.s, it.lat);
     const yaw = p.heading + (this.dir > 0 ? 0 : Math.PI);
     const a = road.pointAt(it.s + this.dir * 1.3, it.lat);

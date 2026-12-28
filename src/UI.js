@@ -172,7 +172,7 @@ export class UI {
       a.download = 'carga-preciosa.jpg';
       a.click();
     };
-    $('photoShare').onclick = () => navigator.share({ files: [this.shot] }).catch(() => {});
+    $('photoShare').onclick = () => navigator.share({ files: [this.shot], text: `Carga Preciosa, road ${this.where?.n}${this.boast ? `: ${this.boast}. Beat that` : ''}` }).catch(() => {});
   }
   /** The print you would keep: picture, name, what happened. */
   _enlarge({ pic, name, why, cause }) {
@@ -195,7 +195,7 @@ export class UI {
     };
     line(`${name} ${why}`, '700 $px "Barlow Condensed", sans-serif', 50, h + 92);
     g.fillStyle = '#9a5a3a';
-    line(`${cause ? cause + '. ' : ''}${this.where?.name.es || ''}, road ${this.where?.n || ''}`, '600 $px "Barlow Condensed", sans-serif', 32, h + 136);
+    line(`${cause ? cause + '. ' : ''}${this.where?.name.es || ''}, road ${this.where?.n || ''}${this.boast ? `: ${this.boast}` : ''}`, '600 $px "Barlow Condensed", sans-serif', 32, h + 136);
     g.fillStyle = '#ee5b3a';
     line('Carga Preciosa', '400 $px Shrikhand, serif', 34, h + 182);
     $('photoPic').src = c.toDataURL('image/jpeg', 0.9);
@@ -681,6 +681,7 @@ export class UI {
   }
 
   end(res, round, isBest, pad, drive, album = []) {
+    this.boast = res.win ? `${res.delivered} of ${res.total} in ${clock(res.time)}` : ''; // on the pictures of this drive
     const [a, b] = NAMES[round.direction];
     const pick = (l) => l[(round.seed + res.aboard) % l.length];
     $('endRoute').textContent = drive ? `${roadName(drive.road).es}, road ${drive.road}, ${round.dir > 0 ? 'up' : 'down'}` : `${a} to ${b}`;

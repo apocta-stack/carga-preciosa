@@ -28,6 +28,7 @@ Round 1 played v1.5.0 on 28 December 2026. All seven reviewers are AI players in
 | Truck-game veteran, driving | approve looks, physics, smoothness; fun waits for one bug | 9 | 8.5 | 9 | 8 |
 | Truck-game veteran, graphics | "with it in, I approve" | 8 | 7 | 7 | 8 |
 | Game designer | not yet: two must-fixes | 8.5 | 7 | not judged | 8.5 |
+| Player, 16, competitive | "you can really master it"; tells friends once the bugs are gone | 9 | 8 | 8 | 9 |
 
 What they still wanted, and what happened:
 - "My roads" did nothing after a drive. → Fixed.
@@ -37,6 +38,11 @@ What they still wanted, and what happened:
 - Too few left, and no quick way out. → T starts the road over.
 - No feeling of getting better on the way. → The gap to your own best shows at each quarter.
 - Applause paid more for picking people up than for not losing them. → The other way round now.
+- Crashing and picking everybody up paid best. → Pick-ups no longer build the chain.
+- A rescue could undo a shortcut the bar had already counted. → The bar waits until the truck is back on the road.
+- The horse cart was in the way to the end. → Honk, and he pulls over, grumbling.
+- A photo worth sending. → It carries the road's number, who arrived and the time.
+- White photos in the results. → Not the game: the test player skipped drawing those moments. Checked: all photos have a picture.
 - Cold cloud shade, grass like needles, hard headlights, two towns that looked alike. → All four redone.
 
 A reward for sliding with the handbrake was tried and taken out: in the test it hardly ever paid.
