@@ -575,7 +575,7 @@ body:not(.touching) #toast.low {
   left: auto;
   right: max(360px, calc(50vw - 320px));
   max-width: min(58vw, 640px);
-  transform: rotate(-0.7deg);
+  translate: 50% 0; /* undoes the centring at once, so it does not slide in sideways */
 }
 
 /* ---------- screens ---------- */
