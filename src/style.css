@@ -573,8 +573,8 @@ body:has(.help:not([hidden])) #toast.low {
 /* left of the surface label, which has to stay readable */
 body:not(.touching) #toast.low {
   left: auto;
-  right: max(360px, calc(50vw - 320px));
-  max-width: min(58vw, 640px);
+  right: max(412px, calc(50vw - 320px));
+  max-width: min(54vw, 640px);
   translate: 50% 0; /* undoes the centring at once, so it does not slide in sideways */
 }
 
