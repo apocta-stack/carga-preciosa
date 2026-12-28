@@ -1,6 +1,6 @@
 import * as CANNON from 'cannon-es';
 import { CONFIG, GROUP } from './config.js';
-import { Rng, Model, paint, setFilter, lerp } from './util.js';
+import { Rng, Model, bridgePaint as paint, setFilter, lerp } from './util.js';
 
 /**
  * Plank bridges. Every plank is its own rigid body hanging on a spring, tied to its neighbours,

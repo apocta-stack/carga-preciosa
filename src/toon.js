@@ -18,6 +18,7 @@ export const look = {
   uLow: { value: 0 }, // height of the truck: ground far below it sinks into teal haze
   uBeam: { value: new THREE.Vector4(0, 0, 0, 1) }, // headlights: where from (xz), which way (xz)
   uBeamK: { value: 0 },
+  uUnder: { value: 0 }, // 1 while the truck is under a bridge: then the planks open a window too
   uHole: { value: 1 }, // how big the window onto the truck is: in the square, everybody should be seen
 };
 /** Three times of day; a road always keeps its own. */
@@ -68,7 +69,7 @@ float ch(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); r
 float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ch(i), ch(i + vec2(1, 0)), f.x), mix(ch(i + vec2(0, 1)), ch(i + vec2(1, 1)), f.x), f.y); }
 `;
 const REAL = `
-uniform vec3 uSunC, uShadeC, uLiftC, uTruck, uAhead; uniform float uLit, uTime, uWet, uCloud, uLow, uBeamK, uHole; uniform vec4 uBeam; uniform vec2 uBands;
+uniform vec3 uSunC, uShadeC, uLiftC, uTruck, uAhead; uniform float uLit, uTime, uWet, uCloud, uLow, uBeamK, uHole, uUnder; uniform vec4 uBeam; uniform vec2 uBands;
 varying vec3 vViewPosition;
 varying vec3 vW; varying vec3 vO;
 struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
@@ -86,7 +87,7 @@ void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometr
 /**
  * clouds cloud shadows drift over it
  * bands  the two sun angles where light steps up
- * see    dissolve when standing between the camera and the truck
+ * see    dissolve when standing between the camera and the truck ('under': only while the truck is under a bridge)
  * round  use the normals exactly as modelled on both sides (for leaves made of flat cards)
  * sway   metres the top moves in the wind
  * pars / albedo  extra GLSL; albedo edits diffuseColor.rgb. vW = world position, vO = model position
@@ -155,10 +156,11 @@ export function toon({ clouds = false, bands = [0.04, 0.42], see = false, round 
           vec3 vp = -vViewPosition;
           vec2 wA = uTruck.xy / -uTruck.z, wB = uAhead.xy / -uAhead.z - wA, wP = vp.xy / -vp.z - wA;
           float wT = clamp(dot(wP, wB) / max(dot(wB, wB), 1e-5), 0.0, 1.0);
-          if (vp.z > mix(uTruck.z, uAhead.z, wT) + 1.2) {
+          if (${see === 'under' ? 'uUnder > 0.01 && ' : ''}vp.z > mix(uTruck.z, uAhead.z, wT) + 1.2) {
             float d = length(wP - wB * wT) * mix(1.0, ${CONFIG.camera.WINDOW_AHEAD.toFixed(2)}, wT);
             float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
-            if (n >= smoothstep(0.075 * uHole, 0.155 * uHole, d)) discard;
+            float hole = uHole${see === 'under' ? ' * uUnder' : ''};
+            if (n >= smoothstep(0.075 * hole, 0.155 * hole, d)) discard;
           }
         }`,
       );

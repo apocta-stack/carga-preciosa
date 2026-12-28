@@ -739,12 +739,14 @@ export class UI {
         ? 'The truck arrived. Nobody else did.'
       : rec?.promoted
         ? `New licence! ${rec.licence.en}.${rec.faster ? ` ${clock(rec.old.t)} before, ${clock(rec.time)} now.` : ''}`
+      : res.win && res.fell && res.aboard === res.total && res.beat >= CONFIG.score.PERFECT_BEATS
+        ? `Everybody, and fast! For a ¡PERFECTO! they also have to stay in the truck.`
       : rec?.faster
         ? `Your fastest on this road: ${clock(rec.old.t)} before, ${clock(rec.time)} now.`
       : res.perfect
-        ? `${res.saved ? 'Everybody' : 'Not one person fell out'}, and faster than ${RIVALS[CONFIG.score.PERFECT_BEATS - 1].en}. ${res.saved ? 'Frame this ticket.' : 'Nobody will believe you.'}`
+        ? `Not one person fell out, and faster than ${RIVALS[CONFIG.score.PERFECT_BEATS - 1].en}. Nobody will believe you.`
       : res.win && res.aboard === res.total
-        ? `Everybody! Do it faster than ${RIVALS[CONFIG.score.PERFECT_BEATS - 1].en} for a ¡PERFECTO!`
+        ? `Everybody! ${res.fell ? 'Keep them all in and beat' : 'Do it faster than'} ${RIVALS[CONFIG.score.PERFECT_BEATS - 1].en} for a ¡PERFECTO!`
       : isBest
         ? 'New best delivery this way!'
           : res.win

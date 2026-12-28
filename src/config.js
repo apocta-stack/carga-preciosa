@@ -171,7 +171,7 @@ export const CONFIG = {
   score: {
     ROADS_KEPT: 60, // how many roads the game remembers your best on
     TODAY_LEVEL: 2, // the road of the day asks the same of everybody: 4 people, plus this, plus a dice
-    PERFECT_BEATS: 2, // rivals left behind, with everybody aboard, for a PERFECTO: the bus and the banana truck
+    PERFECT_BEATS: 2, // rivals left behind, with nobody ever falling out, for a PERFECTO: the bus and the banana truck
     QUARTERS: [0.25, 0.5, 0.75], // of the road: where the gap to your own best is shown
     RESCUE_COST: 5, // seconds on the clock each time everybody has to push
     BUS_SPEED: 5.4, // m/s: average speed of the bus you are racing (sets the third star)

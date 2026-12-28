@@ -637,6 +637,8 @@ export class GameLoop {
     r.info.reset();
     this.print.begin();
     r.clear();
+    const deck = Math.abs(round.lat) < CONFIG.bridge.HALF_WIDTH + 4 && round.road.bridgeAt(round.s, 4);
+    seeThrough.uUnder.value = damp(seeThrough.uUnder.value, deck && t.mesh.root.position.y < round.road.pointAt(deck.s, 0).y - 0.7 ? 1 : 0, 6, dt);
     seeThrough.uHole.value = damp(seeThrough.uHole.value, round.result?.arrived ? CONFIG.camera.HOLE_ARRIVED : 1, 3, dt);
     seeThrough.uTruck.value.set(t.mesh.root.position.x, t.mesh.root.position.y + 0.9, t.mesh.root.position.z).applyMatrix4(camera.matrixWorldInverse);
     // and onto the road ahead, for as long as somebody is driving on it

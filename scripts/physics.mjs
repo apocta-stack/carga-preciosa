@@ -316,5 +316,18 @@ for (const n of ['dirt', 'mud']) {
   check('children called unimportant, 40 falls', rude, 0, 0);
   check('"somebody is running after us" with nobody running, 40 times', late, 0, 0);
 }
+{
+  // a dive that throws everybody out is quick, but never perfect, even with all of them back in
+  const drive = (falls) => {
+    const r = new Round({ seed: 1595, direction: 'down' });
+    if (falls) r.bus.emit('fall', { p: r.passengers.list[0], pos: r.truck.body.position, left: 0 });
+    r.time = r.par * 0.5;
+    for (const p of r.passengers.list) p.state = 'riding';
+    r._finish(true);
+    return +r.result.perfect;
+  };
+  check('perfect when nobody fell and it was fast', drive(false), 1, 1);
+  check('perfect after somebody fell out', drive(true), 0, 0);
+}
 console.log(bad ? `\n${bad} physics checks FAILED` : '\nAll physics checks passed');
 process.exit(bad ? 1 : 0);

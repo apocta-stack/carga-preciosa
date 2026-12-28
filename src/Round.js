@@ -102,6 +102,8 @@ export class Round {
     this.emptyT = 0;
     this.waitedT = 0;
     this.saved = 0;
+    this.fell = 0; // how many times somebody landed on the road
+    this.bus.on('fall', () => this.fell++);
     this.bus.on('back', () => this.saved++);
     this.style = new Style(this);
     this.talk = new Talk(this);
@@ -452,9 +454,11 @@ export class Round {
       time: this.time,
       par: this.par,
       beat: arrived && aboard >= this.target ? beaten(this.time, this.par) : 0,
-      perfect: arrived && aboard === this.passengers.total && beaten(this.time, this.par) >= CONFIG.score.PERFECT_BEATS,
+      // diving down the mountain and picking everybody up again is quick, not perfect
+      perfect: arrived && !this.fell && aboard === this.passengers.total && beaten(this.time, this.par) >= CONFIG.score.PERFECT_BEATS,
       stars: arrived && aboard >= this.target ? [true, aboard === this.total, this.time <= this.par] : [false, false, false],
       saved: this.saved,
+      fell: this.fell,
       recoveries: this.recoveries,
       topSpeed: this.topSpeed,
       maxAir: this.maxAir,
