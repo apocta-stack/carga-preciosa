@@ -5,3 +5,6 @@ shots
 Carga Preciosa*.html
 music/takes
 dist-web*
+ios/Web
+xcuserdata
+ios/build

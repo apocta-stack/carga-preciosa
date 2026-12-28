@@ -12,7 +12,8 @@
     "balance": "node scripts/balance.mjs",
     "playtest": "node scripts/playtest.mjs",
     "music": "node music/render.mjs && node music/check.mjs",
-    "single": "vite build && node scripts/single.mjs"
+    "single": "vite build && node scripts/single.mjs",
+    "ios": "vite build && node scripts/ios.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.3.1",
