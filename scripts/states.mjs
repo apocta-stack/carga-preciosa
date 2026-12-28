@@ -91,6 +91,23 @@ const PHONE = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile:
     }
     return n;
   });
+  const known = await page.evaluate(async () => {
+    const g = __GAME__.game;
+    g.title();
+    const got = [];
+    for (const [n, dir] of [[482, 'up'], [1204, 'down']]) {
+      document.getElementById('goRoads').click();
+      document.getElementById('roadNo').value = n;
+      document.querySelector(`#roadForm [data-dir=${dir}]`).click();
+      const t = Date.now();
+      while (g.state !== 'driving' && Date.now() - t < 20000) { await new Promise((r) => setTimeout(r, 30)); go(0.02); }
+      got.push(g.trip?.road + g.round.direction + g.state);
+      if (g.round.boarding) go(12);
+      g.title();
+    }
+    return got.join(' ');
+  });
+  check('a road picked by its number can be driven, also after an earlier drive', known === '482updriving 1204downdriving', known);
   check('three quick taps on Rescue are one rescue', pushes === 1, String(pushes));
 
   const q = await page.evaluate(() => {

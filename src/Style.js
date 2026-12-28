@@ -88,8 +88,13 @@ export class Style {
     const { side = 0, along = 0, jolt = 0 } = this.felt || {};
     if (jolt > 1 && jolt > side * 2.2) return `Bumps at ${kmh} km/h`;
     if (along > side && along > 0.4) return truck.braking ? 'Braked too hard' : 'Shook the truck';
-    if (!this.r.onRoad && kmh > 8) return `Off the road at ${kmh} km/h`;
-    return kmh < 14 ? 'Shook the truck' : `Bend at ${kmh} km/h`;
+    const v = Math.max(kmh, Math.round((this.lately || 0) * 3.6)); // whoever brakes late still came in at that speed
+    if (!this.r.onRoad && v > 8) return `Off the road at ${v} km/h`;
+    if (v < 14) return 'Shook the truck';
+    const i = Math.round(s);
+    let bent = 0;
+    for (let k = -12; k <= 12; k += 3) bent = Math.max(bent, Math.abs(road.curv[clamp(i + k, 0, road.n - 1)]));
+    return bent > CONFIG.style.BENT ? `Bend at ${v} km/h` : `Swerved at ${v} km/h`;
   }
 
   award(kind) {
@@ -110,6 +115,8 @@ export class Style {
     while (this.asked.length) this.asked.pop().cause = this.cause();
     const sp = truck.absSpeed;
     this.fast = Math.max(sp, (this.fast || 0) - dt * 6);
+    // the highest speed of the last second and a half
+    if (sp >= (this.lately || 0) || this.t - this.latelyT > 1.5) [this.lately, this.latelyT] = [sp, this.t];
     // what the people in the back feel, as a slow average of the worst of it
     const one = r.passengers.list.find((p) => p.prevV);
     if (one) {

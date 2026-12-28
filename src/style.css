@@ -905,6 +905,12 @@ kbd {
   text-align: right;
   white-space: nowrap;
 }
+#roadList .rv svg {
+  width: 27px;
+  height: 17px;
+  margin-right: 7px;
+  vertical-align: -2px;
+}
 #roadList .none {
   font-size: 20px;
   padding: 10px 0;
@@ -2159,7 +2165,7 @@ body:has(#pause:not([hidden])) #toast {
 @media (orientation: landscape) and (max-height: 640px) {
   .ticket:has(.photos:not([hidden])) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 150px;
+    grid-template-columns: minmax(0, 1fr) 128px;
     column-gap: 22px;
     align-content: start;
     width: min(620px, 100%);
@@ -2175,7 +2181,7 @@ body:has(#pause:not([hidden])) #toast {
     grid-row: 2 / span 7;
     align-self: end;
     grid-template-columns: 1fr;
-    margin: 58px 0 0;
+    margin: 50px 0 0;
   }
   .ticket .photos button:nth-last-child(n + 3) {
     display: none;

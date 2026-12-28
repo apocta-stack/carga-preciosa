@@ -171,7 +171,7 @@ export class GameLoop {
     const tv = this.input.padActive && w >= 1500 && h >= 800; // a controller and a big screen: seen from a sofa
     const pw = Math.round(clamp(w * R.WIDTH, R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.MIN, h * 0.42) : h < 700 ? h * 0.3 : tv ? R.TV : R.MAX));
     const font = clamp(pw * 0.07, 15, tv ? 31 : 22);
-    this.pipCap = Math.round(font * (this.w < 700 ? 3.45 : 2.3) + 5); // the white strip under the picture: what happened, and why
+    this.pipCap = Math.round(font * 3.45 + 5); // the white strip under the picture: what happened, and why
     this.pip.style.setProperty('--cap', this.pipCap + 'px');
     this.pip.style.fontSize = font + 'px';
     this.pipSize = { w: pw, h: Math.round(pw / 1.35) };
@@ -279,7 +279,7 @@ export class GameLoop {
   }
   /** The very same drive once more: same road, same crowd to deliver. */
   again() {
-    const { road, direction, level } = this.drive;
+    const { road, direction, level } = this.trip;
     this.start(direction, { road, level });
   }
 
@@ -293,9 +293,9 @@ export class GameLoop {
     // two frames so the loading screen paints before the generator blocks
     requestAnimationFrame(() =>
       requestAnimationFrame(async () => {
-        const before = this.drive;
+        const before = this.trip;
         const { road = this.fixedSeed ?? this._newRoad(), level = this.save.level?.[direction] || 0, ...rest } = opts;
-        this.drive = { road, direction, level };
+        this.trip = { road, direction, level };
         this._build({ seed: road, direction, level, evening: this.evening, ...rest });
         const known = this.save.roads[roadKey(road, direction)];
         const next = RIVALS[known?.b || 0];
@@ -377,7 +377,7 @@ export class GameLoop {
     const d = this.round.direction;
     this.newBest = res.win && res.delivered > (this.save[d] || 0);
     const stars = res.stars.filter(Boolean).length;
-    if (this.drive && !this.ui.demo) res.record = this._record(res, stars);
+    if (this.trip && !this.ui.demo) res.record = this._record(res, stars);
     if (this.newBest) this.save[d] = res.delivered;
     this.save.stars[d] = Math.max(this.save.stars[d], stars);
     this.persist(true);
@@ -386,7 +386,7 @@ export class GameLoop {
 
   /** What this road remembers: most people, best time with enough of them, most stars. New stars count for the licence. */
   _record(res, stars) {
-    const { road, direction, level } = this.drive;
+    const { road, direction, level } = this.trip;
     const key = roadKey(road, direction);
     const old = this.save.roads[key] || { n: 0, of: 0, t: 0, s: 0, b: 0, a: 0 };
     const time = res.win ? +res.time.toFixed(1) : 0;
@@ -455,7 +455,7 @@ export class GameLoop {
         this.pip.hidden = true;
         this.ui.hushAll();
         this.ui.hud(false);
-        this.ui.end(this.round.result, this.round, this.newBest, this.input.padActive, this.drive, this.album || []);
+        this.ui.end(this.round.result, this.round, this.newBest, this.input.padActive, this.trip, this.album || []);
       }
     } else this.endShown = false;
   }
@@ -630,7 +630,10 @@ export class GameLoop {
     pic.width = w;
     pic.height = h;
     pic.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - h, w, h, 0, 0, w, h);
-    this.album.push({ pic, name: T.p.name, why: T.p.exit || '', cause: T.p.cause || '' });
+    const shot = { pic, name: T.p.name, why: T.p.exit || '', cause: T.p.cause || '' };
+    this.album.push(shot);
+    // out of graphics memory, where a long evening can lose it, and into an ordinary picture; in the background, so nothing stutters
+    pic.toBlob((b) => b && createImageBitmap(b).then((m) => (shot.pic = m), () => {}), 'image/jpeg', 0.92);
     c.aspect = aspect;
     c.updateProjectionMatrix();
   }

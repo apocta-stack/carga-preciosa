@@ -172,6 +172,7 @@ export const CONFIG = {
     AIR: 0.32, // seconds with no wheel on the ground
     SCOOP_SPEED: 1.4, // m/s: rolling, not waiting
     BEND_CURVE: 0.055, // 1/m
+    BENT: 0.018, // 1/m: anything straighter than this, and it was the steering
     BEND_LONG: 10, // metres
     BEND_SPEED: 5.6, // m/s at the slowest point
   },

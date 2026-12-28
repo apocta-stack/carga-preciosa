@@ -58,7 +58,7 @@ export class Truck {
     for (const sx of [-1, 1]) {
       ball(0.24, sx * 0.72, 0.02, -2.38);
       ball(0.24, sx * 0.74, 0.02, 2.3);
-      ball(0.22, sx * 0.76, 0.0, -0.1);
+      ball(0.22, sx * 0.76, 0.14, -0.1); // the belly: high enough to back off the edge of the road
       ball(0.2, sx * 0.66, 0.96, -0.5);
       ball(0.2, sx * 0.66, 0.96, -1.2);
       ball(0.14, sx * 0.9, 0.5, 2.2);

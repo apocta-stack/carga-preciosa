@@ -131,6 +131,11 @@ export class UI {
       cell('to', dir === 'up' ? 'up to Cabañas' : 'down to Marcala');
       cell('st', '★'.repeat(r.s) + '☆'.repeat(3 - r.s));
       cell('tm', r.t ? `${r.n} of ${r.of}, ${clock(r.t)}` : r.n ? `${r.n} of ${r.of}` : 'not yet');
+      const rival = RIVALS[r.b - 1]; // the fastest one left behind on this road
+      if (rival) {
+        const e = Object.assign(document.createElement('span'), { className: 'rv', innerHTML: PACE[rival.id], title: `Faster than ${rival.en}` });
+        b.querySelector('.tm').prepend(e);
+      }
       const li = document.createElement('li');
       li.append(b);
       ul.append(li);
@@ -582,7 +587,9 @@ export class UI {
     const e = 0.72 * (1 - clamp(this.hold, 0.02, 1) * 2);
     const q = (a) => `${(100 + Math.sin(Math.PI + a) * 80).toFixed(1)} ${(100 - Math.cos(Math.PI + a) * 80).toFixed(1)}`;
     $('revs').setAttribute('d', `M${q(0.72)} A80 80 0 0 0 ${q(e)}`);
-    $('revs').setAttribute('stroke', this.hold > 0.62 ? '#8fd66b' : this.hold > 0.32 ? '#ffd657' : '#ff5a3c');
+    const alarm = this.hold < 0.32 && r.passengers.aboard > 0; // red, fat and beating: ease off now
+    $('revs').setAttribute('stroke', this.hold > 0.62 ? '#8fd66b' : alarm ? '#ff5a3c' : '#ffd657');
+    $('revs').setAttribute('stroke-width', alarm ? (10 + Math.sin(performance.now() * 0.018) * 3).toFixed(1) : this.hold > 0.62 ? 5 : 7);
     if (this.moveT > 0) {
       // behind the truck, where there is nothing left to see
       this.moveT -= dt;
@@ -708,6 +715,8 @@ export class UI {
     }
     tl.hidden = !res.arrived;
     // the album: who left, and why
+    // a browser short of graphics memory may have thrown a picture away: nobody needs an empty frame
+    album = album.filter((q) => !q.pic.getContext || q.pic.getContext('2d').getImageData(q.pic.width >> 1, q.pic.height >> 1, 1, 1).data[3]);
     this.album = album;
     const ph = $('endPhotos');
     ph.textContent = '';
@@ -719,7 +728,7 @@ export class UI {
       const pic = document.createElement('canvas');
       pic.width = 264;
       pic.height = 198;
-      pic.getContext('2d').drawImage(q.pic, 0, 0, 264, 198);
+      pic.getContext('2d', { willReadFrequently: true }).drawImage(q.pic, 0, 0, 264, 198); // kept in ordinary memory
       n.append(pic, Object.assign(document.createElement('span'), { textContent: q.cause || q.name }));
       ph.append(n);
     });
