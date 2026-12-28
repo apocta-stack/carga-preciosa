@@ -142,7 +142,7 @@ export class Round {
         p.body = new CANNON.Body({ mass: 0, material: this.materials.boulder });
         if (p.h) p.body.addShape(new CANNON.Box(new CANNON.Vec3(p.r, p.h / 2, p.r)), new CANNON.Vec3(0, p.h / 2, 0));
         else p.body.addShape(new CANNON.Sphere(p.r));
-        p.body.matter = p.what || (p.r > 1 ? 'house' : p.pole ? 'pole' : p.goods ? 'goods' : p.h ? 'tree' : 'stone');
+        p.body.matter = p.what || (p.goods ? 'goods' : p.r > 1 ? 'house' : p.pole ? 'pole' : p.h ? 'tree' : 'stone');
         p.body.position.set(p.x, p.y, p.z);
         setFilter(p.body, GROUP.PROP, GROUP.TRUCK | GROUP.RAGDOLL);
       }
@@ -183,6 +183,43 @@ export class Round {
       b.velocity.x *= CONFIG.truck.FENCE;
       b.velocity.z *= CONFIG.truck.FENCE;
       this.bus.emit('fence', { parts, pos: { x: p.x, y: p.y + 0.7, z: p.z }, v: truck.absSpeed });
+    }
+  }
+
+  /** Banana plants go down under the truck. */
+  _snapPlants() {
+    const { truck } = this;
+    const b = truck.body;
+    if (truck.absSpeed < 0.3) return;
+    const f = truck.fwd;
+    const r = truck.right;
+    for (const p of this.scatter.banana) {
+      if (p.down) continue;
+      const x = p.x - b.position.x;
+      const z = p.z - b.position.z;
+      if (x * x + z * z > 9 || Math.abs(p.y - b.position.y) > 2.5) continue;
+      if (Math.abs(x * r.x + z * r.z) > 1.05 || Math.abs(x * f.x + z * f.z) > 2.5) continue;
+      p.down = true;
+      b.velocity.x *= CONFIG.obstacles.PLANT;
+      b.velocity.z *= CONFIG.obstacles.PLANT;
+      this.bus.emit('fence', { parts: [p.keep], pos: { x: p.x, y: p.y + 0.9, z: p.z }, v: truck.absSpeed, leaf: true });
+    }
+  }
+
+  /** A trunk that ended up under the truck, not in front of it, must not hold it for ever. */
+  _unwedge() {
+    const { truck } = this;
+    const b = truck.body;
+    for (const p of this.liveProps) {
+      if (p.r > 1 || p.what === 'gate') continue;
+      const x = p.x - b.position.x;
+      const z = p.z - b.position.z;
+      const u = Math.abs(x * truck.right.x + z * truck.right.z);
+      const v = Math.abs(x * truck.fwd.x + z * truck.fwd.z);
+      if (p.loose ? u > 1.6 || v > 3.1 : ((truck.strain || 0) > 0.9 || this.stuckT > 1) && truck.absSpeed < 0.6 && u < 1 && v < 2.2) {
+        p.loose = !p.loose;
+        setFilter(p.body, GROUP.PROP, p.loose ? GROUP.RAGDOLL : GROUP.TRUCK | GROUP.RAGDOLL);
+      }
     }
   }
 
@@ -277,8 +314,12 @@ export class Round {
     if (this.propT <= 0) {
       this.propT = 0.1;
       this._updateProps();
+      this._unwedge();
     }
-    if (!this.onRoad) this._fences();
+    if (!this.onRoad) {
+      this._fences();
+      this._snapPlants();
+    }
     // upright, the body slides along a bank instead of hanging on it; on its side it digs in
     this.scrape.friction = truck.up.y > 0.6 ? 0.03 : 0.32;
     this.obstacles.truckLat = this.lat;
@@ -318,7 +359,8 @@ export class Round {
     // hanging off a bridge or lying under it counts as off the road, even right in the middle of it
     const deck = road.bridgeAt(p.s, 1);
     this.hung = truck.up.y < 0.75 || (!!deck && (truck.grounded < 2 || b.position.y < road.pointAt(p.s).y - 0.6));
-    this.offT = (!onRoad || this.hung) && truck.absSpeed < 1.2 ? this.offT + dt : 0;
+    // (sliding slowly down a bank on its side or its nose is no driving either)
+    this.offT = (!onRoad || this.hung) && truck.absSpeed < (this.hung ? 3 : 1.2) ? this.offT + dt : this.hung ? Math.max(0, this.offT - dt) : 0;
     this.stuckT = Math.abs(input.throttle) > 0.4 && truck.absSpeed < 0.5 ? this.stuckT + dt : 0;
     // shuffling back and forth without getting anywhere counts as stuck too
     const sg = this.struggle;

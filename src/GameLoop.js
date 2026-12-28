@@ -639,6 +639,11 @@ export class GameLoop {
     r.clear();
     seeThrough.uHole.value = damp(seeThrough.uHole.value, round.result?.arrived ? CONFIG.camera.HOLE_ARRIVED : 1, 3, dt);
     seeThrough.uTruck.value.set(t.mesh.root.position.x, t.mesh.root.position.y + 0.9, t.mesh.root.position.z).applyMatrix4(camera.matrixWorldInverse);
+    // and onto the road ahead, for as long as somebody is driving on it
+    const A = CONFIG.camera;
+    this.ahead = damp(this.ahead || 0, this.state === 'driving' && round.onRoad ? 1 : 0, 3, dt);
+    const at = round.road.pointAt(clamp(round.s + round.dir * A.WINDOW_AT * this.ahead, 0, round.road.n - 1), 0);
+    seeThrough.uAhead.value.set(at.x, at.y + 0.4, at.z).applyMatrix4(camera.matrixWorldInverse).lerp(seeThrough.uTruck.value, 1 - this.ahead);
     r.render(scene, camera);
     this.mainInfo = { calls: r.info.render.calls, triangles: r.info.render.triangles };
     this._drawTumble(dt);
@@ -677,6 +682,7 @@ export class GameLoop {
     r.setRenderTarget(P);
     r.clear();
     seeThrough.uTruck.value.copy(g).applyMatrix4(c.matrixWorldInverse);
+    seeThrough.uAhead.value.copy(seeThrough.uTruck.value);
     look.uLow.value = Math.min(look.uLow.value, g.y); // the haze of the valley starts below them
     this.sky.group.position.copy(c.position);
     r.render(this.scene, c);
@@ -734,6 +740,7 @@ export class GameLoop {
     c.lookAt(T.look);
     c.updateMatrixWorld();
     seeThrough.uTruck.value.copy(g).applyMatrix4(c.matrixWorldInverse);
+    seeThrough.uAhead.value.copy(seeThrough.uTruck.value);
     const r = this.renderer;
     const box = this.pip.getBoundingClientRect();
     const x = box.left + 4;

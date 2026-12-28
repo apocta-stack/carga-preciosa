@@ -478,6 +478,7 @@ export class UI {
         if (it.active !== false && it.body?.position && it.body.world) keep(it.body.position, 34);
         else if (it.kind === 'log' && it.x !== undefined) keep({ x: it.x, y: R.road.heightAt(it.x, it.z), z: it.z }, 40);
       }
+      for (const o of R.scatter.rock) if (o.verge) keep(o, 26);
       for (const m of R.road.mudholes) keep({ x: m.x, y: R.road.heightAt(m.x, m.z), z: m.z }, 36);
       for (const b of R.road.bridges) keep(R.road.pointAt(b.s - (R.dir * b.len) / 2, 0), 44);
     }
@@ -633,7 +634,8 @@ export class UI {
     const T = r.truck;
     const sunk = (T.surface === SURF.mud || T.surface === SURF.mudhole) && T.absSpeed > 3 && Math.abs(T.asked.steer) > CONFIG.controls.PLOUGH.STEER && T.asked.throttle > 0.5;
     this.plough = sunk ? (this.plough || 0) + dt : 0;
-    if (this.plough > CONFIG.controls.PLOUGH.FOR && (this.ploughed || 0) < 2 && !(this.ploughWait > r.time)) {
+    const next = r.road.surfaceAt(T.body.position.x + T.fwd.x * 6, T.body.position.z + T.fwd.z * 6).type; // no advice on the way out of it
+    if (this.plough > CONFIG.controls.PLOUGH.FOR && (next === SURF.mud || next === SURF.mudhole) && (this.ploughed || 0) < 2 && !(this.ploughWait > r.time)) {
       this.ploughed = (this.ploughed || 0) + 1;
       this.ploughWait = r.time + 20;
       this.tip('The front wheels are ploughing. Less gas, and it turns', 2.8);

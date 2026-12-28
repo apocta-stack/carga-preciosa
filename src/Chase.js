@@ -63,7 +63,7 @@ export class Chase {
     const dz = v.z - r.pos.z;
     const d = Math.hypot(dx, dz);
     r.d = d;
-    r.t += dt;
+    r.t += truck.absSpeed < C.BOARD_SPEED ? dt * C.REST_WIND : dt;
     const h0 = this.floor(r.pos.x, r.pos.z);
     const ux = dx / (d || 1);
     const uz = dz / (d || 1);

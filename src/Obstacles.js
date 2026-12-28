@@ -210,11 +210,14 @@ export class Obstacles {
     if (!it.under) {
       if ((t.strain || 0) < 0.5 || !this.world.contacts.some((c) => (c.bi === it.body && c.bj === t.body) || (c.bj === it.body && c.bi === t.body))) return;
       it.under = true;
+      t.hump = it; // from here on the wheels climb over it
       setFilter(it.body, GROUP.PROP, ~GROUP.TRUCK);
     } else {
       it.body.pointToLocalFrame(t.body.position, this._lp || (this._lp = new CANNON.Vec3()));
-      if (Math.abs(this._lp.x) < 3.4) return; // still across it
+      // measured across the trunk whichever way up it has rolled, or past either end
+      if (Math.hypot(this._lp.x, this._lp.y) < 3.4 && Math.abs(this._lp.z) < it.half + 3) return;
       it.under = false;
+      if (t.hump === it) t.hump = null;
       setFilter(it.body, GROUP.PROP, -1);
     }
   }
@@ -257,7 +260,7 @@ export class Obstacles {
     body.position.set(mesh.position.x, mesh.position.y, mesh.position.z);
     body.quaternion.set(mesh.quaternion.x, mesh.quaternion.y, mesh.quaternion.z, mesh.quaternion.w);
     body.updateAABB();
-    this.items.push({ kind: 'log', body, mesh, active: false, x: mesh.position.x, z: mesh.position.z, s, still: true, tip, r: 0.3 });
+    this.items.push({ kind: 'log', body, mesh, active: false, x: mesh.position.x, z: mesh.position.z, s, still: true, tip, r: 0.3, half: len / 2 });
   }
 
   rockfall(s) {

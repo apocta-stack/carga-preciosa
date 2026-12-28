@@ -21,6 +21,7 @@ const WHAT = {
   bananas: 'Hit the banana truck',
   bus: 'Hit the bus',
   gate: 'Hit the town gate',
+  goods: 'Hit a stack of goods',
 };
 const HALF = { x: 0.98, z: 2.6 };
 const SIZE = { donkey: 0.55, cow: 0.6, moto: 0.45, cart: 1, bananas: 1.25, boulder: 0.6, log: 0.3, nun: 0.3, pedestrian: 0.3, cowman: 0.3 };
@@ -61,7 +62,9 @@ export class Style {
       this.asked.push(p);
     });
     bus.on('fall', ({ p }) => {
-      if (!p.cause || this.t - p.causeT > 3) p.cause = this.cause(); // caught themselves then: this is another story
+      // slipping on the verge is one thing, the pole that came next another
+      if (!p.cause || this.t - (p.causeT ?? -9) > 3 || this.hit.t > p.causeT) p.cause = this.cause(); // caught themselves then: this is another story
+      p.causeT = -9; // told: the next fall gets a reason of its own
       this.fell = this.t;
       if (this.chain > 1) bus.emit('chainbreak', { chain: this.chain });
       this.chain = 0;

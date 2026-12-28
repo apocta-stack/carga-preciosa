@@ -160,6 +160,19 @@ export class Truck {
     return out.vadd(this.body.velocity, out);
   }
 
+  /** How high a fallen trunk lifts a wheel at this spot. */
+  _humpAt(p) {
+    const H = CONFIG.obstacles.HUMP;
+    const l = this.hump.body.pointToLocalFrame(p, this._hl || (this._hl = new CANNON.Vec3()));
+    if (Math.abs(l.z) > this.hump.half) return 0;
+    const q = this.hump.body.quaternion; // distance on the ground from the line of the trunk
+    const ax = 2 * (q.x * q.z + q.w * q.y);
+    const az = 1 - 2 * (q.x * q.x + q.y * q.y);
+    const n = Math.hypot(ax, az) || 1;
+    const d = Math.abs(((p.x - this.hump.body.position.x) * az - (p.z - this.hump.body.position.z) * ax) / n);
+    return d > H.WIDE ? 0 : H.HIGH * Math.cos((d / H.WIDE) * Math.PI / 2) ** 2;
+  }
+
   /** input: { steer -1..1 (left +), throttle -1..1, handbrake } */
   preStep(dt, input) {
     const T = CONFIG.truck;
@@ -251,7 +264,7 @@ export class Truck {
       w.surface = type;
       counts[type]++;
       const S = CONFIG.surfaces[SURFACE_NAMES[type]];
-      const bump = onBridge ? 0 : this.road.bumpAt(hp.x, hp.z, S.bump);
+      const bump = (onBridge ? 0 : this.road.bumpAt(hp.x, hp.z, S.bump)) + (this.hump ? this._humpAt(hp) : 0);
 
       const dist = this.ray.distance - 0.35 - bump + gap;
       let x = T.SUSP_REST + WHEEL_R - dist;

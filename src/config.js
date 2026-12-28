@@ -147,6 +147,7 @@ export const CONFIG = {
     BOARD_SPEED: 4.6, // m/s: slower than this and they can jump in
     CLIMB_TIME: 0.6,
     STABILITY: 0.6, // how steady they are once back in
+    REST_WIND: 0.3, // how fast runners tire while the truck stands and waits for them
     EMPTY_WAIT: 40, // seconds more, as long as it stands still and people are running to it
     EMPTY_TIME: 16, // seconds an empty truck may wait before the run is over
   },
@@ -216,6 +217,8 @@ export const CONFIG = {
     PULL_OVER: 1.1, // m/s sideways
     BACK_UP: 2.4, // m/s: the banana truck, honked at nose to nose
     BACK_TIME: 3.5, // seconds
+    HUMP: { HIGH: 0.3, WIDE: 0.75 }, // m: a fallen trunk under the wheels
+    PLANT: 0.9, // speed kept when a banana plant snaps
   },
 
   horn: {
@@ -339,6 +342,8 @@ export const CONFIG = {
     PEEK: 0.5,
     PEEK_MAX: 5,
     SPEED_LEAD_MAX: 3,
+    WINDOW_AT: 15, // m: trees and roofs in front of the truck, and of the road this far ahead, open up
+    WINDOW_AHEAD: 1.7, // how much narrower that opening is at its far end
     INTO_AT: 16, // m ahead: the camera turns part of the way (INTO) towards where the road is there
     INTO: 0.6,
     INTO_MAX: 0.75, // radians

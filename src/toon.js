@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CONFIG } from './config.js';
 
 /**
  * The look: flat colour, light in two or three hard steps, and shade that turns blue instead of black.
@@ -12,6 +13,7 @@ export const look = {
   uTime: { value: 0 },
   uWet: { value: 0 },
   uTruck: { value: new THREE.Vector3(0, 0, -10) },
+  uAhead: { value: new THREE.Vector3(0, 0, -10) }, // the road in front of it: the window reaches from one to the other
   uCloud: { value: 1 }, // big slow cloud shadows on the land, never on the truck or its people
   uLow: { value: 0 }, // height of the truck: ground far below it sinks into teal haze
   uBeam: { value: new THREE.Vector4(0, 0, 0, 1) }, // headlights: where from (xz), which way (xz)
@@ -66,7 +68,7 @@ float ch(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); r
 float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ch(i), ch(i + vec2(1, 0)), f.x), mix(ch(i + vec2(0, 1)), ch(i + vec2(1, 1)), f.x), f.y); }
 `;
 const REAL = `
-uniform vec3 uSunC, uShadeC, uLiftC, uTruck; uniform float uLit, uTime, uWet, uCloud, uLow, uBeamK, uHole; uniform vec4 uBeam; uniform vec2 uBands;
+uniform vec3 uSunC, uShadeC, uLiftC, uTruck, uAhead; uniform float uLit, uTime, uWet, uCloud, uLow, uBeamK, uHole; uniform vec4 uBeam; uniform vec2 uBands;
 varying vec3 vViewPosition;
 varying vec3 vW; varying vec3 vO;
 struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
@@ -151,8 +153,10 @@ export function toon({ clouds = false, bands = [0.04, 0.42], see = false, round 
         `#include <clipping_planes_fragment>
         {
           vec3 vp = -vViewPosition;
-          if (vp.z > uTruck.z + 1.2) {
-            float d = length(vp.xy / -vp.z - uTruck.xy / -uTruck.z);
+          vec2 wA = uTruck.xy / -uTruck.z, wB = uAhead.xy / -uAhead.z - wA, wP = vp.xy / -vp.z - wA;
+          float wT = clamp(dot(wP, wB) / max(dot(wB, wB), 1e-5), 0.0, 1.0);
+          if (vp.z > mix(uTruck.z, uAhead.z, wT) + 1.2) {
+            float d = length(wP - wB * wT) * mix(1.0, ${CONFIG.camera.WINDOW_AHEAD.toFixed(2)}, wT);
             float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
             if (n >= smoothstep(0.075 * uHole, 0.155 * uHole, d)) discard;
           }

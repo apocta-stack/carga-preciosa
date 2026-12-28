@@ -6,6 +6,19 @@ One line each, newest first, written as what was seen.
 - (none known)
 
 ## Fixed
+- 2026-12-28 A log that had rolled over could be driven through as if it were air (v1.6).
+- 2026-12-28 A banana plant or a small tree under the truck held it for ever (v1.6).
+- 2026-12-28 Nose down on a steep bank, nobody could climb in and no rescue was offered for 19 seconds (v1.6).
+- 2026-12-28 People running to a truck that stood and waited gave up all the same (v1.6).
+- 2026-12-28 The posts of the town gates were air (v1.6).
+- 2026-12-28 Hitting a pole said "Off the road", a stack of firewood "Hit a wall", and a second fall kept the reason of the first (v1.6).
+- 2026-12-28 A speech bubble covered a rock beside the road (v1.6).
+- 2026-12-28 A treetop hid the way into a hairpin (v1.6).
+- 2026-12-28 "Braked too hard" when nobody had braked (v1.6).
+- 2026-12-28 Drive back went to another road (v1.6).
+- 2026-12-28 "Stuck? R" beside "Wait", and the rescue board over the message (v1.6).
+- 2026-12-28 Captions of falls were cut short on phones, and photos had a turquoise haze (v1.6).
+- 2026-12-28 On the smallest phones the surface label lay on the pedals (v1.6).
 - 2026-12-28 The banana truck and the horse cart shoved a parked truck aside at up to 17 km/h when they pulled over (v1.6).
 - 2026-12-28 A cow standing up again under the truck held it or tipped it (v1.6).
 - 2026-12-28 The drive was lost while the screen said "7 running. Wait!" and the truck waited (v1.6).

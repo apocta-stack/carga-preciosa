@@ -39,7 +39,7 @@ export function scatter(road) {
         out.solids.push({ x, y: y - 0.3, z, r: 0.22 * it.s, h: 3.4 });
       } else {
         out.banana.push(it);
-        out.solids.push({ x, y: y - 0.3, z, r: 0.14 * it.s, h: 2.4 });
+        it.keep = []; // all leaf and water: it snaps instead of stopping a truck
       }
     } else {
       const roll = rng.next();
@@ -47,6 +47,7 @@ export function scatter(road) {
       else if (roll < 0.29) out.agave.push(it);
       else if (roll < 0.36) {
         it.s *= 0.9;
+        it.verge = q.d < 3; // close enough to the road to be driven into
         out.rock.push(it);
         if (q.d > 2) out.solids.push({ x, y: y + 0.1, z, r: 0.5 * it.s });
       } else if (roll < 0.52) out.flower.push(it);

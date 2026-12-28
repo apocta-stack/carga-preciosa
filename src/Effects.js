@@ -119,7 +119,7 @@ export class Effects {
       if (air > 0.35) this.feathers(9);
     });
     bus.on('fall', () => this.feathers(3));
-    bus.on('fence', ({ pos }) => this.burst(pos, 9, ['#cf9d6e', '#a8744f', '#dcb283'], { speed: 3.4, up: 3, size: 0.24, life: 1.3, floor: floorAt(pos.x, pos.z), flat: 0.35 }));
+    bus.on('fence', ({ pos, leaf }) => this.burst(pos, leaf ? 12 : 9, leaf ? ['#7cc142', '#4f9a3a', '#a8d65a'] : ['#cf9d6e', '#a8744f', '#dcb283'], { speed: 3.4, up: 3, size: 0.24, life: 1.3, floor: floorAt(pos.x, pos.z), flat: 0.35 }));
     bus.on('rockfall', ({ pos }) => this.burst(pos, 22, ['#c9a27a', '#b08963'], { speed: 3.5, up: 2, size: 0.55, life: 1.4, g: -0.2, grow: 1.4, spread: 5 }));
     bus.on('motocrash', ({ pos }) => this.burst(pos, 16, ['#d9a066', '#888', '#d6362b'], { speed: 3, up: 3, size: 0.2, life: 1 }));
     const dust = ({ pos, v = 4 }) => this.burst({ x: pos.x, y: floorAt(pos.x, pos.z) + 0.15, z: pos.z }, clamp(Math.round(v * 2.4), 6, 20), ['#d9a066', '#c68b52', '#e6b980'], { speed: 2, up: 1.3, size: 0.34, life: 0.9, g: -0.4, grow: 0.9 });
