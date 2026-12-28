@@ -384,7 +384,7 @@ export class Truck {
       let deep = 0;
       for (const [x, y, z, r] of SCRAPE) {
         b.pointToWorldFrame(v1.set(x, y, z), v2);
-        deep = Math.max(deep, this.road.heightAt(v2.x, v2.z) + r - v2.y);
+        deep = Math.max(deep, this.road.heightAt(v2.x, v2.z) + r + T.HEAVE_REACH - v2.y);
       }
       if (deep > 0.01) {
         b.position.y += Math.min(deep, T.HEAVE * help * dt);
