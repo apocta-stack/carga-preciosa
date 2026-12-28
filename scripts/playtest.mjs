@@ -101,20 +101,25 @@ await driving();
 let a = await snap();
 check('click starts the uphill drive', a.direction === 'up' && a.aboard === a.total, `${a.aboard} aboard, need ${a.target}`);
 check('6 to 10 passengers', a.total >= 6 && a.total <= 10);
+/** Wait in the game's own time: a slow machine falls behind the clock. */
+async function played(secs) {
+  const t = await page.evaluate(() => window.__GAME__.game.time);
+  await page.waitForFunction((t) => window.__GAME__.game.time > t, t + secs, { timeout: 60000 });
+}
 await kb.down('ArrowUp');
-await wait(1600);
+await played(1.6);
 let b = await snap();
 check('arrow up drives forward', b.speed > 2.5, `${(b.speed * 3.6).toFixed(0)} km/h`);
 check('audio is running', b.audio?.state === 'running');
 const yaw = (q) => Math.atan2(-q.facing[0], -q.facing[2]);
 const turn = (p, q) => Math.atan2(Math.sin(yaw(q) - yaw(p)), Math.cos(yaw(q) - yaw(p)));
 await kb.down('KeyA');
-await wait(450);
+await played(0.45);
 await kb.up('KeyA');
 let c = await snap();
 check('A steers left', turn(b, c) > 0.03, turn(b, c).toFixed(2));
 await kb.down('KeyD');
-await wait(900);
+await played(0.9);
 await kb.up('KeyD');
 let d = await snap();
 check('D steers right', turn(c, d) < -0.03, turn(c, d).toFixed(2));
