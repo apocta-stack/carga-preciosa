@@ -12,10 +12,20 @@ export const look = {
   uTime: { value: 0 },
   uWet: { value: 0 },
   uTruck: { value: new THREE.Vector3(0, 0, -10) },
+  uCloud: { value: 1 }, // big slow cloud shadows on the land, never on the truck or its people
+  uLow: { value: 0 }, // height of the truck: ground far below it sinks into teal haze
+  uBeam: { value: new THREE.Vector4(0, 0, 0, 1) }, // headlights: where from (xz), which way (xz)
+  uBeamK: { value: 0 },
 };
-export const DAY = { sun: [1.06, 1.01, 0.9], shade: [0.27, 0.34, 0.56], lift: [0.012, 0.03, 0.19], lit: 1 };
-export const RAIN = { sun: [0.62, 0.72, 0.8], shade: [0.36, 0.45, 0.58], lift: [0.012, 0.028, 0.05], lit: 0.55 };
-export function setLight(k) {
+/** Three times of day; a road always keeps its own. */
+export const HOURS = {
+  noon: { sun: [1.06, 1.01, 0.9], shade: [0.27, 0.34, 0.56], lift: [0.012, 0.03, 0.19], lit: 1 },
+  morning: { sun: [1.0, 1.03, 0.98], shade: [0.22, 0.38, 0.55], lift: [0.012, 0.05, 0.16], lit: 1 },
+  gold: { sun: [1.12, 0.93, 0.66], shade: [0.34, 0.29, 0.55], lift: [0.04, 0.02, 0.17], lit: 1 },
+};
+export const RAIN = { sun: [0.66, 0.78, 0.86], shade: [0.2, 0.31, 0.5], lift: [0.01, 0.03, 0.08], lit: 0.75 };
+export function setLight(k, hour = 'noon') {
+  const DAY = HOURS[hour];
   const m = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
   look.uSunC.value.fromArray(m(DAY.sun, RAIN.sun));
   look.uShadeC.value.fromArray(m(DAY.shade, RAIN.shade));
@@ -49,8 +59,13 @@ vec4 cells(vec2 p){
 }
 `;
 
+/** Shade of the clouds: one soft-cornered shape sliding over the land. */
+const CLOUDS = `
+float ch(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ch(i), ch(i + vec2(1, 0)), f.x), mix(ch(i + vec2(0, 1)), ch(i + vec2(1, 1)), f.x), f.y); }
+`;
 const REAL = `
-uniform vec3 uSunC, uShadeC, uLiftC, uTruck; uniform float uLit, uTime, uWet; uniform vec2 uBands;
+uniform vec3 uSunC, uShadeC, uLiftC, uTruck; uniform float uLit, uTime, uWet, uCloud, uLow, uBeamK; uniform vec4 uBeam; uniform vec2 uBands;
 varying vec3 vViewPosition;
 varying vec3 vW; varying vec3 vO;
 struct LambertMaterial { vec3 diffuseColor; float specularStrength; };
@@ -66,15 +81,16 @@ void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometr
 `;
 
 /**
+ * clouds cloud shadows drift over it
  * bands  the two sun angles where light steps up
  * see    dissolve when standing between the camera and the truck
  * round  use the normals exactly as modelled on both sides (for leaves made of flat cards)
  * sway   metres the top moves in the wind
  * pars / albedo  extra GLSL; albedo edits diffuseColor.rgb. vW = world position, vO = model position
  */
-export function toon({ bands = [0.04, 0.42], see = false, round = false, sway = 0, pars = '', albedo = '', alpha = '', uniforms = {}, noise = false, ...rest } = {}) {
+export function toon({ clouds = false, bands = [0.04, 0.42], see = false, round = false, sway = 0, pars = '', albedo = '', alpha = '', uniforms = {}, noise = false, ...rest } = {}) {
   const mat = new THREE.MeshLambertMaterial(rest);
-  const key = JSON.stringify([see, round, sway, pars, albedo, alpha, noise]);
+  const key = JSON.stringify([clouds, see, round, sway, pars, albedo, alpha, noise]);
   mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, look, uniforms, { uBands: { value: new THREE.Vector2(...bands) } });
@@ -103,14 +119,26 @@ export function toon({ bands = [0.04, 0.42], see = false, round = false, sway = 
           vW = (modelMatrix * wp).xyz; }`,
       );
     let f = sh.fragmentShader
-      .replace('#include <lights_lambert_pars_fragment>', `${REAL}\n${noise ? NOISE : ''}\n${pars}`)
+      .replace('#include <lights_lambert_pars_fragment>', `${REAL}\n${clouds ? CLOUDS : ''}\n${noise ? NOISE : ''}\n${pars}`)
       .replace('#include <alphatest_fragment>', `${albedo ? `{ ${albedo} }` : ''}\n#include <alphatest_fragment>`)
       .replace(
         'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
         `float lit = clamp(reflectedLight.directDiffuse.r, 0.0, 1.0) * uLit;
+        ${
+          clouds
+            ? `{ vec2 cp = vW.xz * 0.034 + uTime * vec2(0.03, 0.017) + vW.y * 0.03;
+          float cl = cn(cp) * 0.72 + cn(cp * 3.1) * 0.2 + cn(cp * 11.0) * 0.08;
+          lit *= 1.0 - 0.55 * uCloud * smoothstep(0.66, 0.672, cl); }`
+            : ''
+        }
         vec3 flatC = diffuseColor.rgb;
         vec3 shadeC = flatC * uShadeC + uLiftC * (0.12 + dot(flatC, vec3(0.3, 0.59, 0.11)));
         vec3 outgoingLight = mix(shadeC, flatC * uSunC, lit) + totalEmissiveRadiance;
+        // the valley below: five flat steps of haze
+        outgoingLight = mix(outgoingLight, vec3(0.28, 0.62, 0.66), 0.75 * floor(clamp((uLow - vW.y - 3.0) / 22.0, 0.0, 1.0) * 5.0) / 5.0);
+        if (uBeamK > 0.0) { vec2 d = vW.xz - uBeam.xy; float a = dot(d, uBeam.zw); float s = abs(dot(d, vec2(-uBeam.w, uBeam.z)));
+          float k = step(0.0, a) * step(s, 0.75 + a * 0.24) * (a < 6.0 ? 0.3 : a < 11.0 ? 0.18 : a < 15.0 ? 0.08 : 0.0);
+          outgoingLight = mix(outgoingLight, diffuseColor.rgb * vec3(1.35, 1.2, 0.85), k * uBeamK); }
         ${alpha}`,
       );
     if (round) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(vNormal);');

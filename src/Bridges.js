@@ -60,6 +60,29 @@ export class Bridges {
       const mm = new Model();
       for (const s of [-1, 1]) {
         mm.cyl('#7a5230', 0.11, 0.11, span + 0.6, s * 1.0, -0.22, 0, Math.PI / 2, 0, 0, 8);
+        // a kerb of halved logs, no two alike
+        for (let z = -span / 2 + 0.3; z < span / 2 - 0.4; ) {
+          const l = Math.min(rng.range(1.7, 2.6), span / 2 - 0.2 - z);
+          mm.cyl(rng.pick(['#c08a55', '#a9743f', '#8a5f38']), 0.1, 0.12, l - 0.12, s * (B.HALF_WIDTH - 0.06 + rng.range(-0.03, 0.03)), 0.14, z + l / 2, Math.PI / 2, 0, rng.range(-0.02, 0.02), 7);
+          z += l;
+        }
+        // two flared ones on the bank show the way in
+        for (const e of [-1, 1]) {
+          const from = b.len / 2 + 0.2;
+          const L = B.KERB_REACH * 0.6;
+          const near = road.pointAt(b.s + e * from, s * (B.HALF_WIDTH + 0.04));
+          const far = road.pointAt(b.s + e * (from + L), s * (B.HALF_WIDTH + L * B.KERB_FLARE));
+          const nearY = road.heightAt(near.x, near.z);
+          const farY = road.heightAt(far.x, far.z);
+          const long = Math.hypot(far.x - near.x, farY - nearY, far.z - near.z);
+          const w = new Model();
+          w.cyl('#a9743f', 0.12, 0.15, long, 0, 0, 0, Math.PI / 2, 0, 0, 7);
+          for (const end of [-1, 1]) w.cyl('#e8c890', 0.11, 0.11, 0.02, 0, 0, end * (long / 2 + 0.005), Math.PI / 2, 0, 0, 7);
+          const log = w.mesh(paint);
+          log.position.set((near.x + far.x) / 2, (nearY + farY) / 2 + 0.1, (near.z + far.z) / 2);
+          log.rotation.set(-Math.asin((farY - nearY) / long), Math.atan2(far.x - near.x, far.z - near.z), 0, 'YXZ');
+          group.add(log);
+        }
         for (const e of [-1, 1]) {
           mm.cyl('#8a5f38', 0.07, 0.09, 1.7, s * (B.HALF_WIDTH + 0.2), 0.35, e * (span / 2 - 0.2), 0, 0, s * -0.06, 7);
           mm.box(e > 0 ? '#c0392b' : '#e8dfc8', 0.18, 0.18, 0.18, s * (B.HALF_WIDTH + 0.23), 1.15, e * (span / 2 - 0.2));

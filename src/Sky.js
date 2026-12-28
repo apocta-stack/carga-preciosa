@@ -3,6 +3,11 @@ import { Rng } from './util.js';
 
 /** Turquoise sky, one big flat sun, and paper-cut cumulus: all plain shapes, so they stay crisp. */
 const CLEAR = { top: new THREE.Color('#35cdbd'), low: new THREE.Color('#aef0cf'), cloud: new THREE.Color('#ffffff') };
+const HOUR = {
+  noon: CLEAR,
+  morning: { top: new THREE.Color('#5fd0d2'), low: new THREE.Color('#d9f3d6'), cloud: new THREE.Color('#fffdf2') },
+  gold: { top: new THREE.Color('#4fb9bd'), low: new THREE.Color('#ffdf9c'), cloud: new THREE.Color('#ffeacb') },
+};
 const STORM = { top: new THREE.Color('#5d8792'), low: new THREE.Color('#9dbcb8'), cloud: new THREE.Color('#8fa6ab') };
 
 export class Sky {
@@ -49,10 +54,11 @@ export class Sky {
     this.group.traverse((o) => (o.frustumCulled = false));
   }
 
-  set(k) {
-    this.dome.uniforms.top.value.copy(CLEAR.top).lerp(STORM.top, k);
-    this.dome.uniforms.low.value.copy(CLEAR.low).lerp(STORM.low, k);
-    this.cloudMat.color.copy(CLEAR.cloud).lerp(STORM.cloud, k);
+  set(k, hour = 'noon') {
+    const C = HOUR[hour];
+    this.dome.uniforms.top.value.copy(C.top).lerp(STORM.top, k);
+    this.dome.uniforms.low.value.copy(C.low).lerp(STORM.low, k);
+    this.cloudMat.color.copy(C.cloud).lerp(STORM.cloud, k);
     this.sun.visible = k < 0.35;
   }
 

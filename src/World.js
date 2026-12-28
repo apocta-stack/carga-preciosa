@@ -125,9 +125,10 @@ export class World {
       const m = new THREE.InstancedMesh(geo, mat, items.length);
       items.forEach((it, i) => {
         P.set(it.x, it.y - sink, it.z);
-        Q.setFromEuler(E.set(it.tx || 0, it.r || 0, it.tz || 0));
+        Q.setFromEuler(E.set(it.tx || 0, it.r || 0, it.tz || 0, 'YXZ'));
         S.set(it.sx ?? it.s, it.sy ?? (sy ? it.s * sy : it.s), it.sz ?? it.s);
         m.setMatrixAt(i, M.compose(P, Q, S));
+        if (it.keep) it.keep.push([m, i]); // so that it can be knocked away later
         const v = 1 + this.rng.range(-tint, tint);
         m.setColorAt(i, C.setRGB(v * (1 + this.rng.range(-tint, tint) * 0.5), v, v * 0.96));
       });
@@ -161,7 +162,7 @@ export class World {
     const post = new Model();
     post.box('#b98a63', 0.13, 1.35, 0.13, 0, 0.5, 0, 0.02, 0, 0.05);
     post.box('#dcb283', 0.135, 0.05, 0.135, 0, 1.18, 0, 0.02, 0, 0.05);
-    this._instances(post.geometry(), sc.fence.map((p) => ({ ...p, r: p.x, s: 1 })));
+    this._instances(post.geometry(), sc.fence.map((p) => ({ ...p, r: p.x, s: 1, keep: (p.parts = []) })));
     const rails = [];
     for (const p of sc.fence) {
       const q = p.prev;
@@ -169,18 +170,26 @@ export class World {
       const len = Math.hypot(p.x - q.x, p.z - q.z);
       for (const h of [0.45, 0.88]) {
         const tilt = this.rng.range(-0.06, 0.06);
-        rails.push({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 + h, z: (p.z + q.z) / 2, r: Math.atan2(p.x - q.x, p.z - q.z), tx: -Math.atan2(p.y - q.y, len) + tilt, s: 1, sz: len + 0.35 });
+        rails.push({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 + h, z: (p.z + q.z) / 2, r: Math.atan2(p.x - q.x, p.z - q.z), tx: -Math.atan2(p.y - q.y, len) + tilt, keep: (p.rails ||= []), s: 1, sz: len + 0.35 });
       }
     }
     const rail = new Model();
     rail.box('#cf9d6e', 0.05, 0.15, 1, 0, 0, 0);
     rail.box('#a8744f', 0.055, 0.02, 0.96, 0, -0.03, 0);
     this._instances(rail.geometry(), rails, { sink: 0 });
+    const gone = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.round.bus.on('fence', ({ parts }) => {
+      for (const [m, i] of parts.flat()) {
+        m.setMatrixAt(i, gone);
+        m.instanceMatrix.needsUpdate = true;
+      }
+    });
   }
 
   /** Leaning telephone poles all the way up, three wires each, none of them tight. */
   _poles() {
     const m = new Model();
+    const wires = new Model(); // apart, without shadows: a hair of shade across the road only flickers
     for (const p of this.round.scatter.pole) {
       m.cyl('#a56a4c', 0.085, 0.13, 8.2, p.x, p.y + 3.7, p.z, p.tx, 0, p.tz, 7);
       m.cyl('#6fae7a', 0.125, 0.135, 0.9, p.x, p.y + 0.4, p.z, p.tx, 0, p.tz, 7); // moss
@@ -201,7 +210,7 @@ export class World {
           if (last) {
             const len = v.distanceTo(last);
             const mid = v.clone().add(last).multiplyScalar(0.5);
-            m.box('#4a4468', 0.035, 0.035, len, mid.x, mid.y, mid.z, -Math.asin((v.y - last.y) / len), Math.atan2(v.x - last.x, v.z - last.z), 0);
+            wires.add(new THREE.BoxGeometry(0.035, 0.035, len).rotateX(-Math.asin((v.y - last.y) / len)), '#4a4468', mid.x, mid.y, mid.z, 0, Math.atan2(v.x - last.x, v.z - last.z), 0);
           }
           last = v;
         }
@@ -209,6 +218,7 @@ export class World {
       p.top = top;
     }
     if (m.parts.length) this.group.add(m.mesh(sceneryPaint));
+    if (wires.parts.length) this.group.add(wires.mesh(sceneryPaint, false));
   }
 
   _stones() {
@@ -328,8 +338,9 @@ export class World {
     m.rbox('#f2ead8', hw * 2 + 0.6, 1.0, 0.5, 0.06, 0, 4.55, 0);
     m.rbox('#c8482f', hw * 2 + 0.9, 0.14, 0.66, 0.04, 0, 5.1, 0);
     g.add(m.mesh(sceneryPaint));
+    const inward = name === 'Marcala' ? 1 : -1; // the side that faces the mountain greets, the side that faces the town says goodbye
     for (const f of [1, -1]) {
-      const t = signPlane(`Bienvenidos a ${name}`, hw * 2, 0.86, '#8f2a1c', null, 0, 4.56, f * 0.262, f > 0 ? 0 : Math.PI, 'Shrikhand');
+      const t = signPlane(f === inward ? `Bienvenidos a ${name}` : 'Feliz viaje', hw * 2, 0.86, '#8f2a1c', null, 0, 4.56, f * 0.262, f > 0 ? 0 : Math.PI, 'Shrikhand');
       g.add(t);
     }
     g.position.set(p.x, r.heightAt(p.x, p.z), p.z);

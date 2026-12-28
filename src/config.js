@@ -3,6 +3,7 @@
 
 export const CONFIG = {
   world: {
+    HOURS: ['noon', 'noon', 'morning', 'gold'], // times of day, as often as they are listed
     GRAVITY: 9.82,
     FIXED_DT: 1 / 120,
     MAX_SUBSTEPS: 8,
@@ -41,6 +42,11 @@ export const CONFIG = {
     BRAKE_GRIP: 0.8, // most of the grip the foot brake may use, so the truck still steers while it slows down
     UNSTICK_FORCE: 11000, // N of help when the wheels spin and nothing moves (ramps up over a second)
     HANDBRAKE_REAR_GRIP: 0.45,
+    FENCE: 0.94, // share of its speed the truck keeps each time it breaks a piece of fence
+    TRACKS: 260, // pieces of tyre track each back wheel leaves before the first one fades
+    PLOUGH_GRIP: 0.75, // on anything slipperier than this...
+    PLOUGH_EASE: 0.4, // ...this share of the engine is held back at full lock
+    HANDBRAKE_HOLD: 3, // m/s: slower than this it stops all four wheels and holds the truck on any hill; faster, only the back ones, for slides
     FRONT_DRIVE: 0.35, // share of engine force on the front axle
     STEER_MAX: 0.56,
     STEER_AT_SPEED: 0.17,
@@ -72,7 +78,7 @@ export const CONFIG = {
     FIRST_RAIN_MAX: 40,
     SPIKE_CHANCE: 0.55,
     FOG_CLEAR: 0.0019,
-    FOG_STORM: 0.0105,
+    FOG_STORM: 0.0062,
   },
 
   passengers: {
@@ -89,11 +95,13 @@ export const CONFIG = {
     BALANCE_K: 460, // how firmly they stay upright
     BALANCE_C: 30,
     TILT_THRESHOLD: 0.44, // sideways g before they start to lose stability
-    TILT_DRAIN: 1.28, // stability lost per second per g above the threshold
+    TILT_DRAIN: 1.8, // stability lost per second per g above the threshold
     JOLT_THRESHOLD: 1.15, // vertical g (away from 1 g) that starts to hurt
     JOLT_DRAIN: 1.5,
     AIR_DRAIN: 0.7, // per second while the bed drops away under their feet
     RECOVERY: 0.22, // stability regained per second when calm
+    SLIDE_DRAIN: 0.35, // per second while their feet slide in a bend or a jolt
+    SAFE_SPEED: 1.5, // m/s: nobody falls off a truck that has stopped
     MAX_DRAIN: 1.1, // most stability anyone can lose per second, however wild the ride
     HIT_DRAIN: 0.055, // stability lost per m/s of speed the truck suddenly loses (above 1.2 m/s)
     STAGGER: 0.8, // seconds between one person losing their grip and the next
@@ -142,7 +150,28 @@ export const CONFIG = {
   ending: { WIN: 3.2, LOSE: 2.6, LONGEST: 9, SKIP: 1.8, SLOW: 1.2 }, // seconds in the square before the results; LONGEST = when somebody is still talking, SLOW = slow motion after losing everybody
 
   score: {
+    ROADS_KEPT: 60, // how many roads the game remembers your best on
+    TODAY_LEVEL: 2, // the road of the day asks the same of everybody: 4 people, plus this, plus a dice
+    RESCUE_COST: 5, // seconds on the clock each time everybody has to push
     BUS_SPEED: 5.4, // m/s: average speed of the bus you are racing (sets the third star)
+  },
+
+  /** Applause: what each good move is worth. The next one counts double, then triple... until somebody falls out. */
+  style: {
+    CHAIN: 5,
+    CLOSE: 50,
+    BRIDGE: 100,
+    BEND: 50,
+    JUMP: 100,
+    SCOOP: 100,
+    SHORTCUT: 150,
+    GAP: 0.7, // metres: a near miss
+    CLOSE_SPEED: 6.5, // m/s: slower than this is just parking
+    AIR: 0.32, // seconds with no wheel on the ground
+    SCOOP_SPEED: 1.4, // m/s: rolling, not waiting
+    BEND_CURVE: 0.055, // 1/m
+    BEND_LONG: 10, // metres
+    BEND_SPEED: 5.6, // m/s at the slowest point
   },
 
   bridge: {
@@ -152,6 +181,13 @@ export const CONFIG = {
     TWIST_K: 42000, // lower = planks tip more under one wheel
     HALF_WIDTH: 1.75,
     PLANK_PITCH: 0.44,
+    KERB_IN: 0.14, // the log along each edge sits this far in
+    KERB_FLARE: 0.34, // before the planks the logs open out like a funnel: metres per metre...
+    KERB_REACH: 5, // ...starting this far ahead
+    KERB_K: 60000, // N per metre a wheel climbs into the log
+    KERB_C: 5200, // N per m/s it takes out of the slide
+    KERB_MAX: 15000, // N per wheel: turns a clumsy crossing round, not a crazy one
+    KERB_OVER: 0.42, // metres: past this the wheel is over the log and gone
     PLANK_MASS: 45,
   },
 
@@ -165,6 +201,18 @@ export const CONFIG = {
     LOG: 380,
   },
 
+  // the horn: who hears it, and what it is good for
+  horn: {
+    HEARD: 32, // metres ahead
+    COWS_HURRY: 4, // seconds the herd trots out of the way
+    COWS_ASIDE: 1.1, // metres it moves over
+    RUNNERS: 4, // seconds whoever runs after the truck finds new strength...
+    SPRINT: 1.3, // ...and how much faster they go
+    SECOND_WIND: 5, // seconds added to their breath, once per run
+    NUISANCE: 3, // honks within PATIENCE seconds before the people in the back complain
+    PATIENCE: 5,
+  },
+
   // how busy the road is. Hazards make the driving; "specials" make the stories, and only a few
   // of them turn up on any one drive, far apart, never two at once.
   events: {
@@ -176,7 +224,7 @@ export const CONFIG = {
     MUDHOLES: [3, 6],
     SPECIALS: [2, 4], // how many different ones per drive
     SPECIAL_GAP: 85, // metres between one special and the next
-    AGAIN: 0.15, // how likely one is to be back on the very next drive (1 = like any other)
+    CHOICE: 6, // a new road is picked out of this many: the one with the fewest specials met last time
     // chance weights: the higher, the more often it is one of the few
     WEIGHTS: { donkey: 1.3, hens: 1.3, cows: 1, iguana: 0.9, cart: 0.7, nun: 0.9, bananas: 0.9 },
   },
@@ -229,13 +277,21 @@ export const CONFIG = {
     REPLAY: { WIDTH: 0.23, MIN: 150, MAX: 340, TV: 460 }, // the picture of whoever fell: share of the screen width, then limits in pixels
     TAIL: 110, // pixels: a speech bubble further than this from its speaker says who is talking
     RESCUE_AGAIN: 2, // seconds before the next push out: nervous thumbs tap twice
+    CLEAR_VIEW: 5, // m/s: above this, speech bubbles keep off the road ahead
+    SNAP_AT: 0.42, // seconds into a fall when its picture is taken
+    PHOTOS: 12,
+    RESCUE_CLEAR: 12, // metres of open road ahead after a rescue
     RESCUE_AFTER: 1.5, // seconds standing still before the Rescue sign appears
   },
 
   camera: {
     DISTANCE: 24,
-    HEIGHT: 17,
+    HEIGHT: 12.5, // low enough to see the valley, high enough to see into the bed
     LOOK_AHEAD: 3.6,
+    BLINK: 0.35, // seconds of dark while people push the truck back on the road
+    SPEED_LEAD: 0.25, // metres further ahead for every m/s
+    SPEED_LEAD_MAX: 3,
+    ANGLE_TALL: 0.12, // the same as ANGLE, for a phone held upright
     FOV: 25, // a long lens from far away reads almost isometric
     ANGLE: 0.4, // three-quarter view: how far round to the side the camera sits (radians)
     YAW_LAG: 2.1,

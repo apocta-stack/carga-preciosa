@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { CONFIG, SURF, SURFACE_NAMES } from './config.js';
 import { clamp } from './util.js';
 import { STATE } from './Passengers.js';
+import { MOVES } from './Style.js';
+import { LICENCES, RIVALS, clock, licence, roadKey, roadName, todaysRoad } from './Roads.js';
 
 const $ = (id) => document.getElementById(id);
 const V = new THREE.Vector3();
 const NAMES = { up: ['Marcala', 'Cabañas'], down: ['Cabañas', 'Marcala'] };
 
 const WIN_TITLES = [['¡Llegamos!', 'We made it!'], ['¡Servidos!', 'Delivered, more or less!'], ['¡Qué chofer!', 'What a driver!']];
-const LOSE_TITLES = [['Casi, casi', 'Almost, almost'], ['Medio pueblo', 'Half the town made it'], ['Hubo derrames', 'There were spills']];
+const LOSE_TITLES = [['Casi, casi', 'Almost, almost'], ['Llegaron algunos', 'Some of them made it'], ['Hubo derrames', 'There were spills']];
 const WINS = [
   'Enough people arrived to call it a bus service.',
   'The hen gives it two out of five.',
@@ -16,6 +18,13 @@ const WINS = [
   'The brakes would like to be mentioned.',
   'Legally, this was a drive.',
   'Everyone who arrived has arrived.',
+];
+const EMPTY = [
+  'The truck is empty. Technically it handles much better now.',
+  'The hen is still on the roof. The hen has standards.',
+  'Plenty of room in the back now.',
+  'The truck arrived in spirit.',
+  'The driver would like to say it was the road.',
 ];
 const ALL_GONE = [['Se vació la paila', 'The back is empty'], ['Carga perdida', 'Cargo lost']];
 const PLACES = [
@@ -34,6 +43,14 @@ const PLACES = [
 // the joke is on the ride, not the rider
 const EXITS = ['gets off here', 'found the emergency exit', 'is checking the road surface', 'is testing gravity', 'took the scenic route', 'left without paying', 'has changed plans', 'is now on foot', 'wanted some fresh air', 'is exploring the area'];
 
+// whoever is next to beat on this road
+const W2 = '<circle cx="8" cy="14" r="3.2" fill="#2a2440"/><circle cx="24" cy="14" r="3.2" fill="#2a2440"/>';
+const PACE = {
+  bus: document.getElementById('routeBus')?.innerHTML,
+  bananas: `<svg viewBox="0 0 32 18"><path d="M2 5 q2 -7 7 -4 q4 -4 7 2z" fill="#ffd43a" stroke="#2a2440" stroke-width="1.6"/><path d="M1 5 h15 v-2 q0 -2 2 -2 h5 l4 5 h2 q2 0 2 2 v6 h-30z" fill="#c8402f" stroke="#2a2440" stroke-width="2" stroke-linejoin="round"/>${W2}</svg>`,
+  moto: '<svg viewBox="0 0 32 20"><circle cx="8" cy="15" r="4" fill="none" stroke="#2a2440" stroke-width="2.6"/><circle cx="24" cy="15" r="4" fill="none" stroke="#2a2440" stroke-width="2.6"/><path d="M8 15 L13 9 H21 L24 15 M20 9 L22 5 h3" fill="none" stroke="#d6362b" stroke-width="3" stroke-linejoin="round"/><circle cx="16" cy="2.6" r="2.6" fill="#2a2440"/><path d="M15 5 L13 10 h4 l3 -4z" fill="#ffd657" stroke="#2a2440" stroke-width="1"/></svg>',
+  you: `<svg viewBox="0 0 32 18" opacity=".6"><path d="M1 5 h15 v-2 q0 -2 2 -2 h5 l4 5 h2 q2 0 2 2 v6 h-30z" fill="#fffbe9" stroke="#2a2440" stroke-width="2" stroke-dasharray="3 2"/>${W2}</svg>`,
+};
 const dialAngle = (kmh) => ((clamp(kmh, 0, 74) / 70) * 270 - 135) * (Math.PI / 180);
 
 const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L25 14.6 L37.6 15.7 L28 24 L31 36.3 L20 29.7 L9 36.3 L12 24 L2.4 15.7 L15 14.6z"/></svg>';
@@ -71,7 +88,9 @@ export class UI {
   }
 
   show(name) {
-    for (const s of ['start', 'loading', 'pause', 'end']) $(s).hidden = s !== name;
+    for (const s of ['start', 'loading', 'pause', 'end', 'roads']) $(s).hidden = s !== name;
+    $('photo').hidden = true;
+    if (name === 'pause') $('pauseKeys').innerHTML = [...document.querySelectorAll('#start .keys')].map((e) => e.outerHTML).join('');
     if (name === 'pause') document.querySelectorAll('input[type=range]').forEach(this._fill);
   }
   /** The painted part of a slider. */
@@ -86,6 +105,106 @@ export class UI {
     const t = (d) => (scores[d] ? `Best: ${scores[d]}${scores.stars?.[d] ? ' ' + '★'.repeat(scores.stars[d]) : ''}` : '');
     $('bestUp').textContent = t('up');
     $('bestDown').textContent = t('down');
+    const { road, direction } = todaysRoad();
+    const known = scores.roads?.[roadKey(road, direction)];
+    $('todayName').textContent = `${roadName(road).es}, ${direction}${known?.s ? ' ' + '★'.repeat(known.s) : ''}`;
+    const n = Object.keys(scores.roads || {}).length;
+    $('roadsHint').textContent = n ? licence(scores.points).en : 'or type a number';
+  }
+
+  /** The list of roads driven, newest first, and the licence. */
+  roads(save) {
+    const L = licence(save.points);
+    $('licence').textContent = `${L.en}. ${save.points} ${save.points === 1 ? 'star' : 'stars'}${L.next ? `, ${L.next - save.points} more for: ${LICENCES[L.i + 1][2].toLowerCase()}.` : '. There is nothing above that.'}`;
+    $('licenceFill').style.width = `${L.next ? (100 * (save.points - L.from)) / (L.next - L.from) : 100}%`;
+    const ul = $('roadList');
+    ul.textContent = '';
+    for (const [k, r] of Object.entries(save.roads).reverse()) {
+      const road = parseInt(k, 10);
+      const dir = k.endsWith('u') ? 'up' : 'down';
+      const b = Object.assign(document.createElement('button'), { type: 'button' });
+      b.dataset.road = road;
+      b.dataset.dir = dir;
+      const cell = (cls, text) => b.append(Object.assign(document.createElement('span'), { className: cls, textContent: text }));
+      cell('no', road);
+      cell('nm', roadName(road).es);
+      cell('to', dir === 'up' ? 'up to Cabañas' : 'down to Marcala');
+      cell('st', '★'.repeat(r.s) + '☆'.repeat(3 - r.s));
+      cell('tm', r.t ? `${r.n} of ${r.of}, ${clock(r.t)}` : r.n ? `${r.n} of ${r.of}` : 'not yet');
+      const li = document.createElement('li');
+      li.append(b);
+      ul.append(li);
+    }
+    if (!ul.children.length) ul.append(Object.assign(document.createElement('li'), { className: 'none', textContent: 'Every road you drive is kept here, with your best people and time.' }));
+    this.show('roads');
+    (ul.querySelector('button') || $('roadsBack')).focus({ preventScroll: true });
+  }
+
+  /** Which road this is, said while people are still climbing on. */
+  road(n, direction, known, pace) {
+    this.where = { n, name: roadName(n) };
+    $('routeBus').innerHTML = PACE[pace.id];
+    this.pace = pace;
+    const best = known?.t ? ` Your best: ${known.n} of ${known.of} in ${clock(known.t)}.` : '';
+    this.toast(`${this.where.name.es}, road ${n}.${best || ` ${this.where.name.en}, they call it.`}`, 3.4);
+  }
+
+  /* ---------- photos of the falls ---------- */
+  bindPhotos() {
+    $('endPhotos').onclick = (e) => {
+      const b = e.target.closest('button');
+      if (b) this._enlarge(this.album[+b.dataset.i]);
+    };
+    $('photoClose').onclick = () => {
+      $('photo').hidden = true;
+      $('again').focus({ preventScroll: true });
+    };
+    $('photo').onclick = (e) => e.target.id === 'photo' && $('photoClose').click();
+    $('photoSave').onclick = () => {
+      const a = document.createElement('a');
+      a.href = $('photoPic').src;
+      a.download = 'carga-preciosa.jpg';
+      a.click();
+    };
+    $('photoShare').onclick = () => navigator.share({ files: [this.shot] }).catch(() => {});
+  }
+  /** The print you would keep: picture, name, what happened. */
+  _enlarge({ pic, name, why, cause }) {
+    const c = document.createElement('canvas');
+    const W = 900;
+    const h = Math.round(((W - 64) * pic.height) / pic.width);
+    c.width = W;
+    c.height = h + 200;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fffbe9';
+    g.fillRect(0, 0, W, c.height);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(pic, 32, 32, W - 64, h);
+    g.textAlign = 'left';
+    g.fillStyle = '#2a2440';
+    const line = (text, font, size, y) => {
+      do g.font = `${font.replace('$', size)}`;
+      while (g.measureText(text).width > W - 64 && (size -= 2) > 14);
+      g.fillText(text, 32, y);
+    };
+    line(`${name} ${why}`, '700 $px "Barlow Condensed", sans-serif', 50, h + 92);
+    g.fillStyle = '#9a5a3a';
+    line(`${cause ? cause + '. ' : ''}${this.where?.name.es || ''}, road ${this.where?.n || ''}`, '600 $px "Barlow Condensed", sans-serif', 32, h + 136);
+    g.fillStyle = '#ee5b3a';
+    line('Carga Preciosa', '400 $px Shrikhand, serif', 34, h + 182);
+    $('photoPic').src = c.toDataURL('image/jpeg', 0.9);
+    $('photoPic').alt = `${name} ${why}`;
+    $('photo').hidden = false;
+    $('photoShare').hidden = true;
+    c.toBlob((b) => {
+      this.shot = b && new File([b], 'carga-preciosa.jpg', { type: 'image/jpeg' });
+      try {
+        $('photoShare').hidden = !(this.shot && navigator.canShare?.({ files: [this.shot] }));
+      } catch {
+        /* no sharing here */
+      }
+    }, 'image/jpeg', 0.9);
+    $('photoSave').focus({ preventScroll: true });
   }
 
   attach(round) {
@@ -106,6 +225,8 @@ export class UI {
     this.bubbles = [];
     this.last = {};
     this.hopeless = false;
+    this.poured = 0;
+    this.exits = 0;
     this.queue = [];
     $('tumble').hidden = true;
     $('help').hidden = true;
@@ -116,7 +237,7 @@ export class UI {
       void c.offsetWidth;
       c.classList.add('bump');
       const left = round.passengers.aboard;
-      const why = EXITS[(round.seed + p.id + (p.falls || 0) * 3) % EXITS.length];
+      const why = EXITS[(round.seed + this.exits++ * 3) % EXITS.length]; // every caption once before any comes back
       // two people, plural verb
       p.exit = p.type === 'mother' ? why.replace(/^gets/, 'get').replace(/^is /, 'are ').replace(/^has /, 'have ') : why;
       if (left === round.target - 1 && round.passengers.reachable >= round.target && round.truck.up.y > 0.5) {
@@ -130,14 +251,35 @@ export class UI {
       if (!this.demo) this.taught = true;
     });
     bus.on('back', () => this.set('need', ''));
-    bus.on('bus', () => this.tip('The bus just passed you. It has seats.', 2.6));
+    bus.on('bus', () => this.tip({ bus: 'The bus just passed you. It has seats.', bananas: 'The banana truck would be ahead of you by now', moto: 'The motorbike would be ahead of you by now', you: 'You were faster last time' }[this.pace?.id || 'bus'], 2.6));
+    const claps = $('claps');
+    claps.hidden = true;
+    bus.on('style', ({ kind, n, chain, total }) => {
+      if (this.demo) return;
+      const [es, en] = MOVES[kind];
+      const m = $('move');
+      m.firstChild.textContent = es;
+      m.lastChild.textContent = `${en} +${n}${chain > 1 ? `, ×${chain}` : ''}`;
+      m.className = '';
+      void m.offsetWidth;
+      m.className = 'on';
+      this.moveT = 1.7;
+      claps.hidden = false;
+      claps.textContent = `Applause ${total.toLocaleString('en')}${chain > 1 ? `  ×${chain}` : ''}`;
+    });
+    bus.on('chainbreak', () => (claps.textContent = `Applause ${round.style.points.toLocaleString('en')}`));
+    bus.on('wobble', () => {
+      if (this.demo || this.taughtHold) return;
+      this.taughtHold = true;
+      this.tip('Watch the arc under the speed: that is how well they are holding on', 3.4, true);
+    });
     bus.on('empty', () => round.passengers.hopeful && this.tip('Everybody is out. Wait for them!', 3, true, () => !round.passengers.aboard));
     bus.on('caught', ({ p }) => this.say('¡Uf!', () => (p.state === STATE.RIDING ? p.body.position : null), 0.9));
     bus.on('animal', ({ pos, text }) => text && this.say(text, () => pos, 1.9, false, '', 'beast'));
-    bus.on('downpour', () => this.tip('¡Aguacero! The road just got slippery', 2.4));
+    bus.on('downpour', () => this.poured++ || this.tip('¡Aguacero! The road just got slippery', 2.4));
     bus.on('rockfall', () => this.tip('¡Derrumbe! Rocks on the road', 1.8));
     bus.on('shortcut', ({ metres }) => this.tip(`¡Atajo! Skipped ${metres} m of road`, 2.4));
-    bus.on('recover', () => this.tip('Everybody pushed. Nobody is happy.', 2));
+    bus.on('recover', () => this.tip(round.passengers.aboard ? 'Everybody pushed. Nobody is happy.' : 'You pushed. Nobody saw it.', 2));
   }
 
   /** Messages about the drive: silent while the bot drives behind the menu, and once the drive is decided. */
@@ -260,7 +402,7 @@ export class UI {
     }
     this.hudT -= dt;
     placed.push(...this.fixed);
-    for (const id of ['toast', 'tumble', 'chase', 'rescue']) {
+    for (const id of ['toast', 'tumble', 'chase', 'rescue', 'help']) {
       const e = $(id);
       if (id === 'toast' ? this.toastT > 0 && !wait : !e.hidden) {
         const q = e.getBoundingClientRect();
@@ -279,6 +421,16 @@ export class UI {
       if (riding) crew.push(head, feet);
       else placed.push({ x: head.x, y: head.y - 4, w: 34, h: Math.max(30, feet.y - head.y) });
     }
+    // nor is the road ahead: whoever drives fast needs to see the next bend more than the next joke
+    const R = this.round;
+    if (R?.truck.absSpeed > CONFIG.controls.CLEAR_VIEW) {
+      for (const m of [9, 15, 22]) {
+        const s = R.s + R.dir * m;
+        if (s < 1 || s > R.road.n - 2) continue;
+        const q = seen(R.road.pointAt(s, 0), 0.4);
+        if (q && q.y > 0 && q.y < h) placed.push({ x: q.x, y: q.y - 34, w: Math.min(190, w * 0.3), h: 60 });
+      }
+    }
     let crown = h;
     if (crew.length) {
       const xs = crew.map((q) => q.x);
@@ -286,7 +438,8 @@ export class UI {
       placed.push({ x: (Math.min(...xs) + Math.max(...xs)) / 2, y: crown, w: Math.max(...xs) - Math.min(...xs) + 24, h: Math.max(...crew.map((q) => q.y)) - crown });
     }
     const tb = this.round?.truck.body.position;
-    for (const b of this.bubbles) {
+    // the newest words sit closest to the people; what was said before moves up, so an answer is read after its question
+    for (const b of this.bubbles.slice().reverse()) {
       b.t += dt;
       const p = b.where();
       if (p) b.p = { x: p.x, y: p.y, z: p.z };
@@ -336,7 +489,7 @@ export class UI {
         b.sx += (x - b.sx) * Math.min(1, dt * 12);
         b.sy += (y - b.sy) * Math.min(1, dt * 12);
       }
-      placed.push({ x, y, w: b.w, h: b.h });
+      placed.push({ x, y: y - b.tag, w: b.w, h: b.h + b.tag });
       // the tail points at whoever is talking; too far away for that, and the bubble says the name instead
       const sx = (V.x * 0.5 + 0.5) * w;
       const sy = (-V.y * 0.5 + 0.5) * h;
@@ -377,15 +530,16 @@ export class UI {
     if (chasing) {
       const near = Math.min(...chasers.map((p) => (p.state === STATE.CLIMBING ? 0 : p.run.d)));
       const slow = r.truck.absSpeed < CONFIG.chase.BOARD_SPEED;
-      this.set('chase', !slow ? `${chasing} running behind you${this.hopeless ? '' : '. Slow down!'}` : near < 4 ? 'Climbing back in…' : `${chasing} running, ${Math.round(near / 5) * 5 || 5} m back. Wait!`);
+      this.set('chase', !slow ? `${chasing} running behind you${this.hopeless ? '' : '. Slow down!'}` : near < 4 ? 'Climbing back in…' : `${chasing} running, ${Math.round(near / 5) * 5 || 5} m away${this.hopeless ? '' : '. Wait!'}`);
     }
     if (label !== this.last.chase + $('chase').hidden) this._clear();
     // no pretending: once too many have gone home, say so, and let the player enjoy the rest
     if (!this.hopeless && !r.finished && r.passengers.reachable < r.target) {
       this.hopeless = true;
-      this.tip('Too many went home. Finish with style!', 3, true);
+      this.tip('Too many went home. Finish with style!', 3, true, () => r.passengers.aboard > 0);
     }
-    this.set('need', this.hopeless ? 'Too few left. Enjoy the ride' : `Need ${r.target} in ${NAMES[r.direction][1]}`);
+    this.set('need', this.hopeless ? 'Too few left' : `Need ${r.target} in ${NAMES[r.direction][1]}`);
+    $('hud').classList.toggle('under-way', r.time > 5 && !r.finished); // by now everybody knows where this goes
     $('routeBus').style.left = (r.busProgress * 100).toFixed(1) + '%';
     this.set('speed', String(Math.round(r.truck.absSpeed * 3.6)));
     // an old needle: it swings, it overshoots, it trembles with the engine
@@ -393,9 +547,19 @@ export class UI {
     this.nv = (this.nv || 0) + ((goal - (this.na ?? goal)) * 130 - (this.nv || 0) * 13) * Math.min(dt, 0.03);
     this.na = (this.na ?? goal) + this.nv * Math.min(dt, 0.03);
     $('needle').setAttribute('transform', `rotate(${((this.na + Math.sin(performance.now() * 0.05) * 0.008 * r.truck.rpm) * 57.296).toFixed(2)} 100 100)`);
-    const e = 0.62 * (1 - clamp(r.truck.rpm, 0.02, 1) * 2);
+    // the arc: how well the shakiest of them is still holding on
+    this.hold = (this.hold ?? 1) + ((r.passengers.aboard ? 1 - r.passengers.stress : 0) - (this.hold ?? 1)) * Math.min(1, dt * 7);
+    const e = 0.72 * (1 - clamp(this.hold, 0.02, 1) * 2);
     const q = (a) => `${(100 + Math.sin(Math.PI + a) * 80).toFixed(1)} ${(100 - Math.cos(Math.PI + a) * 80).toFixed(1)}`;
-    $('revs').setAttribute('d', `M${q(0.62)} A80 80 0 0 0 ${q(e)}`);
+    $('revs').setAttribute('d', `M${q(0.72)} A80 80 0 0 0 ${q(e)}`);
+    $('revs').setAttribute('stroke', this.hold > 0.62 ? '#8fd66b' : this.hold > 0.32 ? '#ffd657' : '#ff5a3c');
+    if (this.moveT > 0) {
+      // behind the truck, where there is nothing left to see
+      this.moveT -= dt;
+      V.set(r.truck.body.position.x, r.truck.body.position.y, r.truck.body.position.z).project(camera);
+      $('move').style.transform = `translate(${((V.x * 0.5 + 0.5) * w).toFixed(0)}px, ${Math.min(h - 70, (-V.y * 0.5 + 0.5) * h + h * 0.15).toFixed(0)}px)`;
+      if (this.moveT <= 0) $('move').className = '';
+    }
     const s = r.truck.surface;
     const wet = r.weather.rain > 0.12;
     if (this.last.surf !== s || this.last.wet !== wet) {
@@ -456,10 +620,11 @@ export class UI {
     $('rescue').classList.toggle('ask', !!stuck);
   }
 
-  end(res, round, isBest, pad) {
+  end(res, round, isBest, pad, drive, album = []) {
     const [a, b] = NAMES[round.direction];
     const pick = (l) => l[(round.seed + res.aboard) % l.length];
-    $('endRoute').textContent = `${a} to ${b}`;
+    $('endRoute').textContent = drive ? `${roadName(drive.road).es}, road ${drive.road}, ${round.dir > 0 ? 'up' : 'down'}` : `${a} to ${b}`;
+    const rec = res.record;
     const alone = res.arrived && !res.aboard;
     const [title, english] = !res.arrived || alone ? pick(ALL_GONE) : res.win ? (res.aboard === res.total ? ['¡Llegaron todos!', 'Everybody made it!'] : pick(WIN_TITLES)) : pick(LOSE_TITLES);
     $('endTitle').textContent = title;
@@ -467,11 +632,15 @@ export class UI {
     $('endScore').textContent = res.delivered;
     $('endOf').textContent = `of ${res.total} delivered. Needed ${res.target}.`;
     $('endLine').textContent = !res.arrived
-      ? 'The truck is empty. Technically it handles much better now.'
+      ? EMPTY[(this.empties = (this.empties ?? round.seed) + 1) % EMPTY.length]
       : alone
         ? 'The truck arrived. Nobody else did.'
+      : rec?.promoted
+        ? `New licence! ${rec.licence.en}.`
+      : rec?.faster
+        ? `Your fastest on this road: ${clock(rec.old.t)} before, ${clock(rec.time)} now.`
       : isBest
-        ? 'New best delivery on this road!'
+        ? 'New best delivery this way!'
         : res.aboard === res.total && !res.saved
           ? 'Not one person fell out. Nobody will believe you.'
           : res.win
@@ -488,6 +657,40 @@ export class UI {
       li.append(Object.assign(document.createElement('span'), { textContent: t }));
       st.append(li);
     });
+    // the times to beat, slowest first
+    const tl = $('endTimes');
+    tl.textContent = '';
+    if (res.arrived) {
+      for (const [i, r] of RIVALS.entries()) {
+        const li = document.createElement('li');
+        li.className = res.beat > i ? 'got' : '';
+        li.innerHTML = PACE[r.id];
+        li.append(Object.assign(document.createElement('span'), { textContent: clock(res.par * r.at) }));
+        li.title = r.en;
+        tl.append(li);
+      }
+      const li = Object.assign(document.createElement('li'), { className: 'you' });
+      li.innerHTML = `You <b>${clock(res.time)}</b>`;
+      tl.prepend(li);
+    }
+    tl.hidden = !res.arrived;
+    // the album: who left, and why
+    this.album = album;
+    const ph = $('endPhotos');
+    ph.textContent = '';
+    album.slice(-3).forEach((q, k) => {
+      const n = document.createElement('button');
+      n.type = 'button';
+      n.dataset.i = Math.max(0, album.length - 3) + k;
+      n.setAttribute('aria-label', `${q.name}: ${q.cause}`);
+      const pic = document.createElement('canvas');
+      pic.width = 264;
+      pic.height = 198;
+      pic.getContext('2d').drawImage(q.pic, 0, 0, 264, 198);
+      n.append(pic, Object.assign(document.createElement('span'), { textContent: q.cause || q.name }));
+      ph.append(n);
+    });
+    ph.hidden = !album.length;
     const ul = $('endFallen');
     ul.textContent = '';
     const fallen = res.fallen.slice().sort((x, y) => x.fallTime - y.fallTime);
@@ -498,7 +701,8 @@ export class UI {
       const n = document.createElement('span');
       n.textContent = p.name;
       const w = document.createElement('span');
-      w.textContent = p.chasing ? 'is still running.' : p.type === 'mother' ? 'are fine. The baby loved it.' : PLACES[(round.seed + i * 3) % PLACES.length];
+      const spots = PLACES.filter((l) => !/hat/.test(l) || p.type === 'farmer');
+      w.textContent = p.chasing ? 'is still running.' : p.type === 'mother' ? 'are fine. The baby loved it.' : spots[(round.seed + i * 3) % spots.length];
       li.append(n, w);
       ul.append(li);
     });
@@ -507,13 +711,16 @@ export class UI {
       li.textContent = `and ${fallen.length - room} more, all walking`;
       ul.append(li);
     }
-    ul.hidden = !fallen.length;
+    ul.hidden = !fallen.length || !!album.length; // the photos say it better
     const m = Math.floor(res.time / 60);
     const s = Math.floor(res.time % 60);
-    $('endStats').textContent = `${Math.round(round.road.climb)} m ${round.dir > 0 ? 'up' : 'down'} in ${m}:${String(s).padStart(2, '0')}, top speed ${Math.round(res.topSpeed * 3.6)} km/h${res.maxAir > 0.3 ? `, ${res.maxAir.toFixed(1)} s in the air` : ''}${res.saved ? `, ${res.saved} climbed back in` : ''}${res.recoveries ? `, pushed out ${res.recoveries}×` : ''}`;
-    $('swap').textContent = 'Drive back';
+    $('endStats').textContent = `${Math.round(round.road.climb)} m ${round.dir > 0 ? 'up' : 'down'} in ${m}:${String(s).padStart(2, '0')}, top speed ${Math.round(res.topSpeed * 3.6)} km/h${res.maxAir > 0.3 ? `, ${res.maxAir.toFixed(1)} s in the air` : ''}${res.saved ? `, ${res.saved} climbed back in` : ''}${res.recoveries ? `, pushed out ${res.recoveries}×` : ''}.${res.applause ? ` Applause ${res.applause.toLocaleString('en')}${rec?.loudest ? ', your most here' : ''}.` : ''}`;
+    $('swap').textContent = res.win ? 'Drive back' : 'New road';
+    // delivered: on to the next. Not delivered: the same road owes you one.
+    $('again').classList.toggle('main', !res.win);
+    $('swap').classList.toggle('main', !!res.win);
     this.hudT = 0; // the card is in the way of the bubbles now
     this.show('end');
-    $('again').focus({ preventScroll: true, focusVisible: !!pad });
+    $(res.win ? 'swap' : 'again').focus({ preventScroll: true, focusVisible: !!pad });
   }
 }

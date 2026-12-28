@@ -133,7 +133,7 @@ export function scatter(road) {
         const w = rng.range(5.2, 7.6);
         const p = road.pointAt(s + w / 2, side * (5 + 2.2 + 2.6));
         if (s + w > sTo + 1) break;
-        list.push({ x: p.x, z: p.z, y: road.heightAt(p.x, p.z), w, d: rng.range(4.6, 6), h: rng.range(2.7, 3.3), yaw: p.heading + side * Math.PI * 0.5, color: rng.next(), roof: rng.next(), side, shop: false });
+        list.push({ x: p.x, z: p.z, y: road.heightAt(p.x, p.z), w, d: rng.range(4.6, 6), h: rng.range(2.7, 3.3), yaw: p.heading - side * Math.PI * 0.5, color: rng.next(), roof: rng.next(), side, shop: false });
         s += w + rng.range(0.5, 1.6);
       }
     }

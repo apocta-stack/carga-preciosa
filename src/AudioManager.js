@@ -179,6 +179,7 @@ export class AudioManager {
     b.on('bus', () => this.play('bus-pass', null, 0.75));
     b.on('beep', ({ pos }) => this.beep(pos));
     b.on('clank', ({ v, pos }) => this.clank(v, pos));
+    b.on('fence', ({ v, pos }) => this.snapWood(v, pos));
     b.on('motocrash', ({ pos }) => {
       this.lastAt.impact = -9; // the bike's own noise, not the bumper's
       this.play('moto-crash', pos, 1, { other: () => this.impact(6, pos, true) });
@@ -352,6 +353,7 @@ export class AudioManager {
       this.play('hen-squawk', at, 0.9, { gap: 0.12, rate: 0.92 + Math.random() * 0.2, other: () => this.cluck(pos) });
       this.play('hens-panic', at, 0.7, { gap: 5 });
     } else if (kind === 'rooster') this.play('rooster-crow', at, 1, { gap: 2, other: () => this.cluck(pos) });
+    else if (kind === 'moto') this.beep(pos);
     else if (kind === 'iguana') this.play('iguana', at, 0.9, { gap: 0.5 });
     else if (kind === 'horse') this.play('horse-whinny', at, 0.95, { gap: 2, other: () => this.bray(pos) });
   }
@@ -400,6 +402,15 @@ export class AudioManager {
   spring(pos) {
     this.play('spring', pos, 0.6, { gap: 1.4, rate: 0.9 + Math.random() * 0.2, other: () => this._spring(this._at(pos, 0.7), this.ctx.currentTime, 0.2) });
   }
+  /** A dry plank giving up. */
+  snapWood(v, pos) {
+    if (!this._ok('fence', 0.06)) return;
+    const t = this.ctx.currentTime;
+    const out = this._at(pos, clamp(v / 7, 0.3, 0.9));
+    this._hit(out, t, { freq: 3400, to: 700, gain: 0.9, decay: 0.06 });
+    for (const [f, d, at] of [[310, 0.09, 0], [470, 0.06, 0.02], [260, 0.12, 0.07]]) this._hit(out, t + at, { src: 'osc', tone: 'triangle', freq: f * (0.9 + Math.random() * 0.2), gain: 0.5, decay: d });
+  }
+
   clank(v, pos) {
     if (!this._ok('clank', 0.09)) return;
     const t = this.ctx.currentTime;

@@ -18,10 +18,11 @@ export const spoken = (who, es) => CLIPS[clipId(who, es)]?.[2] ?? 0.6 + es.lengt
 export const shown = (es, en, secs) => Math.max(CONFIG.talk.READ_BASE + (es.length + en.length) * CONFIG.talk.READ_PER_LETTER, secs + CONFIG.talk.AFTER_VOICE);
 
 /** What went wrong just now is worth interrupting a silence for: these happen once or twice a drive. */
-const RARE = new Set(['moto', 'nunhit', 'donkeyhit', 'crash', 'air', 'tilt', 'recover', 'fast', 'downhill']);
+const RARE = new Set(['moto', 'nunhit', 'donkeyhit', 'crash', 'air', 'tilt', 'recover', 'fast', 'downhill', 'horn']);
 
 /** The same words are the same joke, wherever in the script they stand. */
 const words = (talk) => talk.map((l) => l[1]).join(' / ');
+const LATE = new Set(['¡Ya casi llegábamos!']);
 const CHILD = new Set(['kid', 'kid2', 'mother']);
 
 export class Talk {
@@ -81,6 +82,15 @@ export class Talk {
     b.on('animal', ({ kind, how }) => kind === 'donkey' && (how === 'hit' || how === 'bump') && this.start('donkeyhit', 1.6, 0.7));
     b.on('bowled', ({ kind }) => kind === 'nun' && this.start('nunhit', 1.4, 1));
     b.on('motocrash', () => this.start('moto', 4.2, 0.7));
+    // one honk is a warning, three are an opinion
+    b.on('horn', () => {
+      const H = CONFIG.horn;
+      this.honks = (this.honks || []).filter((t) => round.truck.time - t < H.PATIENCE);
+      this.honks.push(round.truck.time);
+      if (this.honks.length < H.NUISANCE) return;
+      this.honks = [];
+      this.start('horn', 0.3, 1);
+    });
     b.on('rockfall', () => this.start('rockfall', 0, 0.9));
     b.on('finish', (res) => res.arrived && this.start('arrive', 0.9, 1, true));
     this.yelpT = 0;
@@ -105,7 +115,10 @@ export class Talk {
     if (this.din > 0.62 && !opts.force) return false; // everybody has been shouting: leave a breath
     const lines = SOLO[p.type]?.[kind];
     if (!lines) return false;
-    const line = this.pick(p.type + kind, lines);
+    // "we were almost there" is only true near the end
+    const fit = lines.filter((l) => !LATE.has(l[0]) || this.r.progress > 0.7);
+    if (!fit.length) return false;
+    const line = this.pick(p.type + kind, fit);
     return this.speak(p.type, line, { p, pos: () => whereIs(p), ...opts });
   }
   /** Someone met on the way. */

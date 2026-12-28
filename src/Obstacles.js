@@ -20,10 +20,29 @@ const V = CANNON.Vec3;
 
 const STORY = new Set(['donkey', 'cow', 'hen', 'rooster', 'iguana', 'nun', 'cart', 'bananas']);
 
+/** Draw a few different specials for this road, by weight. The same road always gives the same ones. */
+function drawSpecials(rng, nunAboard) {
+  const left = { ...CONFIG.events.WEIGHTS };
+  const n = rng.int(...CONFIG.events.SPECIALS);
+  if (nunAboard) delete left.nun; // one nun is plenty
+  const out = {};
+  for (let i = 0; i < n; i++) {
+    const keys = Object.keys(left);
+    let t = rng.next() * keys.reduce((a, k) => a + left[k], 0);
+    const k = keys.find((x) => (t -= left[x]) <= 0) || keys[0];
+    out[k] = 1;
+    delete left[k];
+  }
+  return out;
+}
+const itsOwn = (seed) => new Rng(seed + 977);
+/** Who to expect on a road, without building it. */
+export const specialsOn = (seed, nunAboard = false) => drawSpecials(itsOwn(seed), nunAboard);
+
 export class Obstacles {
-  constructor({ world, road, dir, truck, materials, group, bus, seed, only, evening, nunAboard }) {
-    Object.assign(this, { world, road, dir, truck, materials, group, bus, evening });
-    this.rng = new Rng(seed + 977);
+  constructor({ world, road, dir, truck, materials, group, bus, seed, only, nunAboard }) {
+    Object.assign(this, { world, road, dir, truck, materials, group, bus });
+    this.rng = itsOwn(seed);
     this.items = [];
     this.time = 0;
     this.honk = 0;
@@ -31,7 +50,7 @@ export class Obstacles {
     const E = CONFIG.events;
     const count = ([a, b]) => this.rng.int(a, b);
     const want = only ?? {
-      ...this._specials(count(E.SPECIALS), nunAboard),
+      ...drawSpecials(this.rng, nunAboard),
       log: count(E.LOGS),
       rockfall: count(E.ROCKFALLS),
       moto: count(E.MOTOS),
@@ -39,23 +58,6 @@ export class Obstacles {
       pedestrian: count(E.PEDESTRIANS),
     };
     for (const kind in want) for (let i = 0; i < want[kind]; i++) this._place(kind);
-  }
-
-  /** Draw a few different specials for this drive, by weight. */
-  _specials(n, nunAboard) {
-    const left = { ...CONFIG.events.WEIGHTS };
-    for (const k in this.evening?.specials) left[k] *= CONFIG.events.AGAIN; // something else than last time
-    if (nunAboard) delete left.nun; // one nun is plenty
-    const out = {};
-    for (let i = 0; i < n; i++) {
-      const keys = Object.keys(left);
-      let t = this.rng.next() * keys.reduce((a, k) => a + left[k], 0);
-      const k = keys.find((x) => (t -= left[x]) <= 0) || keys[0];
-      out[k] = 1;
-      delete left[k];
-    }
-    if (this.evening) this.evening.specials = out;
-    return out;
   }
 
   _spot(gap, { minHalfWidth = 0, straight = true, soft = false, special = false } = {}) {
@@ -816,6 +818,29 @@ export class Obstacles {
   horn() {
     this.honk = 0.5;
     this.honked = true; // true for exactly one step
+    this.bus.emit('horn', {});
+    const H = CONFIG.horn;
+    for (const it of this.items) {
+      const a = it.ahead ?? 999;
+      if (a < -6 || a > H.HEARD) continue;
+      // everybody who hears it has an opinion
+      if (it.kind === 'cowman' && it.mode === 'walk') {
+        if (!(it.hurry > 0)) this._shout(it, 'dodge');
+        it.hurry = H.COWS_HURRY;
+      } else if (it.kind === 'cow' && it.lead && !it.loose) this.bus.emit('animal', { kind: 'cow', how: 'moo', pos: it.body.position, text: '¡Muuu!' });
+      else if (it.kind === 'cart' && it.active && it.bolt <= 0) {
+        it.grump = 3; // the horse trots on; only a push makes it bolt
+        if (!it.told) this.bus.emit('road', { who: 'carter', kind: 'hit', pos: () => it.driver.parts.head.position });
+        it.told = true;
+      } else if (it.kind === 'bananas' && it.spill <= 0 && it.mode !== 'wait') it.call = Math.min(it.call, 0.5); // he takes it as a request
+      else if (it.kind === 'moto' && it.mode === 'ride' && !it.replied) {
+        it.replied = true;
+        this.bus.emit('animal', { kind: 'moto', how: 'honk', pos: it.rider.parts.head.position, text: '¡Pi, piii!' });
+      } else if (it.kind === 'nun' && it.mode === 'walk' && !it.scolded) {
+        it.scolded = true;
+        this._shout(it, 'pray', { patience: 2 });
+      }
+    }
   }
 
   preStep(dt, truckS) {
@@ -1000,6 +1025,9 @@ export class Obstacles {
       if (it.kind === 'cowman') {
         const stop = road.bridgeAt(it.s + Math.sign(it.vs) * 6, 3) || k === 't' || it.herd.some((c) => c.mode !== 'walk');
         it.held = stop;
+        it.hurry = Math.max(0, (it.hurry || 0) - dt);
+        it.over = damp(it.over || 0, it.hurry > 0 ? CONFIG.horn.COWS_ASIDE : 0, it.hurry > 0 ? 2 : 0.5, dt);
+        if (it.hurry > 0 && !stop) it.s += it.vs * dt * 0.9;
         if (stop) it.s -= it.vs * dt;
         if (!it.greeted && ahead < 16 && ahead > 0 && !inWay) {
           it.greeted = true;
@@ -1202,10 +1230,10 @@ export class Obstacles {
       it.yawOff += angDiff(it.side * Math.PI * 0.5, it.yawOff) * (1 - Math.exp(-3 * dt));
       it.moving = Math.abs(d) > 0.05;
     } else if (!it.man.held && it.man.mode === 'walk') {
-      it.s += it.vs * dt;
+      it.s += it.vs * dt * (it.man.hurry > 0 ? 1.9 : 1);
       it.moving = true;
     }
-    const p = road.pointAt(it.s, it.lat);
+    const p = road.pointAt(it.s, it.lat + (it.man.over || 0) * Math.sign(it.lat || it.side));
     this._follow(it, dt, p.x, road.heightAt(p.x, p.z), p.z, p.heading + it.yawOff);
   }
 

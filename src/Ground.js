@@ -14,8 +14,8 @@ const TURF = /* glsl */ `
 vec3 turf(vec2 p, float px, float far){
   float near = 1.0 - smoothstep(0.03, 0.12, px);
   float teeth = (h21(floor(vec2(p.x * 7.0 + p.y * 1.3, p.y * 1.4))) - 0.5) * 0.13 * near;
-  float n = vn(p * 0.045) * 0.68 + vn(p * 0.17 + 9.0) * 0.32 + teeth;
-  float dry = vn(p * 0.026 + 31.0) + teeth * 1.6;
+  float n = vn(p * 0.045) * 0.68 + vn(p * 0.17 + 9.0) * 0.32 + teeth * 0.45;
+  float dry = vn(p * 0.026 + 31.0) + (vn(p * 0.33) - 0.5) * 0.09 + teeth * 0.28;
   vec3 c = ${glsl('#45ab62')};
   c = mix(c, ${glsl('#6cc253')}, step(0.36, n));
   c = mix(c, ${glsl('#9ed452')}, step(0.55, n));
@@ -84,12 +84,13 @@ vec3 road(vec2 p, float px, float lat, float e, vec4 kind){
   // rain gathers in round shallow puddles with a dark wet edge
   vec4 pc = cells(p * vec2(0.62, 0.8) + 5.0);
   float rim = pc.w + (vn(p * 2.2 + 9.0) - 0.5) * 0.24;
-  float some = step(pc.y, uWet * 0.3) * (1.0 - town) * near * step(0.25, uWet);
-  float full = 0.16 + 0.2 * uWet;
+  float some = step(pc.y, uWet * 0.17) * (1.0 - town) * near * step(0.25, uWet);
+  float full = 0.2 + 0.3 * uWet;
   c *= mix(vec3(1.0), vec3(1.0, 0.7, 0.5), uWet); // wet earth goes dark and red, never grey
   c = mix(c, c * vec3(0.72, 0.68, 0.74), some * step(rim, full + 0.06));
-  c = mix(c, ${glsl('#d08a45')}, some * step(rim, full));
-  c = mix(c, ${glsl('#f1e6c4')}, some * step(rim, full) * step(abs(fract(p.y * 1.3 + p.x * 0.5) - 0.5), 0.05));
+  // few pools, but clearly water: a piece of sky with a soft moving glint
+  c = mix(c, ${glsl('#6fb5b4')}, some * step(rim, full));
+  c = mix(c, ${glsl('#d7efe0')}, some * step(rim, full * 0.8) * step(0.62, vn(p * vec2(1.1, 3.0) + uTime * 0.5)));
   return c;
 }
 `;
@@ -178,6 +179,7 @@ export function groundMaterial(road, noTown) {
   const uField = tex(field, THREE.HalfFloatType);
   const uKind = tex(kind, THREE.UnsignedByteType);
   const mat = toon({
+    clouds: true,
     bands: [0.12, 0.3],
     noise: true,
     pars: TURF + ROAD,
@@ -194,6 +196,7 @@ export function groundMaterial(road, noTown) {
 
 /** Same meadow and plots for the hills that are only scenery. */
 export const hillsMaterial = toon({
+  clouds: true,
   bands: [0.12, 0.34],
   noise: true,
   pars: TURF,

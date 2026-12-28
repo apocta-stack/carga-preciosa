@@ -189,7 +189,7 @@ export class Model {
 
 export const paint = toon({ vertexColors: true });
 // Scenery between the camera and the truck dissolves so the bed is never hidden.
-export const sceneryPaint = toon({ vertexColors: true, see: true });
+export const sceneryPaint = toon({ clouds: true, vertexColors: true, see: true });
 export const seeThrough = look;
 
 export function disposeTree(root) {

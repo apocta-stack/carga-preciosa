@@ -212,7 +212,7 @@ export class Passengers {
     this.stagger = 0;
     bus.on('impact', ({ dv }) => {
       if (dv < 1.2) return;
-      for (const p of this.list) if (p.state === STATE.RIDING) p.stability -= Math.min(0.5, (dv - 1.2) * CONFIG.passengers.HIT_DRAIN) * rng.range(0.4, 1.6);
+      for (const p of this.list) if (p.state === STATE.RIDING) p.stability -= Math.min(0.5, (dv - 1.2) * CONFIG.passengers.HIT_DRAIN) * rng.range(0.8, 1.2);
       // a dead stop: the truck stays, the people do not. A few of them inspect the bonnet.
       if (dv < 4.5 || this.truck.time - (this.stopT ?? -9) < 1.5) return;
       this.stopT = this.truck.time;
@@ -385,7 +385,7 @@ export class Passengers {
       // stability is the hidden "how much longer can I hold on" meter
       let drain = 0;
       if (side > P.TILT_THRESHOLD) drain += (side - P.TILT_THRESHOLD) * P.TILT_DRAIN;
-      const jolt = Math.abs(gy - 1);
+      const jolt = (p.jolt = Math.abs(gy - 1));
       if (jolt > P.JOLT_THRESHOLD) drain += (jolt - P.JOLT_THRESHOLD) * P.JOLT_DRAIN;
       if (gy < 0.25) drain += P.AIR_DRAIN;
       drain = Math.min(P.MAX_DRAIN, drain) / p.grip;
@@ -405,6 +405,8 @@ export class Passengers {
         if (this.stagger <= 0 || t.up.y < 0.42) this._slip(p, a3);
         else p.stability = 0.01;
       }
+      // the truck stopped in time: whoever was about to go grabs the rail
+      if (p.state === STATE.RIDING && t.absSpeed < P.SAFE_SPEED && t.up.y > 0.6) p.stability = Math.max(p.stability, 0.15);
 
       const slipping = p.state === STATE.SLIPPING;
       const hold = slipping ? P.SLIP_GRIP : 0.4 + 0.6 * p.stability;
@@ -431,7 +433,8 @@ export class Passengers {
         const slide = 1 - Math.exp(-dt * (slipping ? 22 : 7));
         p.anchor.x += (local.x - p.anchor.x) * slide;
         p.anchor.z += (local.z - p.anchor.z) * slide;
-        if (!slipping) p.stability -= dt * 0.35;
+        // shuffling feet only cost balance while something is really pulling at them: every fall has a reason you can see
+        if (!slipping && drain > 0) p.stability -= dt * P.SLIDE_DRAIN;
       } else if (!slipping) {
         // shuffle back toward their own spot
         p.anchor.x = damp(p.anchor.x, p.home.x, 0.7, dt);

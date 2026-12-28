@@ -8,6 +8,7 @@ import { GameLoop } from './GameLoop.js';
 import { UI } from './UI.js';
 import { AudioManager } from './AudioManager.js';
 import { Input } from './Input.js';
+import { roadNumber } from './Roads.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -45,8 +46,23 @@ async function boot() {
 
   $('goUp').onclick = () => game.start('up');
   $('goDown').onclick = () => game.start('down');
-  $('again').onclick = () => game.start(game.round.direction);
-  $('swap').onclick = () => game.start(game.round.direction === 'up' ? 'down' : 'up');
+  $('again').onclick = () => game.again();
+  // delivered: the same people never come back, but the truck has to. Not delivered: another road, same way.
+  $('swap').onclick = () => game.start(game.round.result?.win === (game.round.direction === 'up') ? 'down' : 'up');
+  $('restart').onclick = () => game.restart();
+  $('goToday').onclick = () => game.today();
+  $('goRoads').onclick = () => ui.roads(game.save);
+  $('roadsBack').onclick = () => ui.show('start');
+  $('roadList').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (b) game.drive(+b.dataset.road, b.dataset.dir);
+  };
+  $('roadForm').onsubmit = (e) => {
+    e.preventDefault();
+    if (+$('roadNo').value >= 1) game.drive($('roadNo').value, e.submitter?.dataset.dir || 'up');
+    else $('roadNo').focus();
+  };
+  ui.bindPhotos();
   $('menu').onclick = () => game.title();
   $('resume').onclick = () => game.resume();
   $('quit').onclick = () => game.quit();
@@ -90,6 +106,8 @@ async function boot() {
   document.body.classList.toggle('touching', touching);
 
   const params = new URLSearchParams(location.search);
+  // a link from a friend: ?road=482&to=marcala
+  if (+params.get('road') >= 1) $('roadNo').value = roadNumber(params.get('road'));
   if (import.meta.env.DEV || params.has('debug')) {
     // the one-file version leaves these tools out
     const tools = await import('./debug.js').catch(() => null);
@@ -97,6 +115,7 @@ async function boot() {
   }
   game.title();
   game.run();
+  if (+params.get('road') >= 1) ui.roads(game.save);
 }
 
 boot().catch((e) => {

@@ -176,6 +176,8 @@ export class Truck {
     this.steer += clamp(want - this.steer, -rate, rate);
     this.throttle = damp(this.throttle, input.throttle, 9, dt);
     this.handbrake = input.handbrake;
+    const hold = input.handbrake && this.absSpeed < T.HANDBRAKE_HOLD;
+    const slide = input.handbrake && !hold;
 
     // throttle, brake or reverse?
     let drive = 0;
@@ -185,6 +187,8 @@ export class Truck {
       else {
         const cap = Math.min(T.ENGINE_FORCE, T.ENGINE_POWER / Math.max(1, sp));
         drive = cap * input.throttle * clamp((T.TOP_SPEED - sp) / 2.5, 0, 1);
+        // full lock in mud: the driver eases off by himself, or the front wheels only plough
+        if (CONFIG.surfaces[SURFACE_NAMES[this.surface]].grip < T.PLOUGH_GRIP && sp > 2) drive *= 1 - T.PLOUGH_EASE * clamp((Math.abs(input.steer) - 0.5) * 2, 0, 1);
       }
     } else if (input.throttle < -0.02) {
       if (this.speed > 0.8) brake = T.BRAKE_FORCE * -input.throttle;
@@ -290,7 +294,7 @@ export class Truck {
 
       let mu = S.grip * (1 - CONFIG.weather.RAIN_GRIP_LOSS * wet * (type === SURF.wetrock ? 0.5 : 1));
       let muLat = mu;
-      if (input.handbrake && !w.front) muLat *= T.HANDBRAKE_REAR_GRIP;
+      if (slide && !w.front) muLat *= T.HANDBRAKE_REAR_GRIP;
 
       const alpha = Math.atan2(vLat, Math.abs(vLong) + 0.9);
       let Fy = -N * muLat * Math.sin(1.35 * Math.atan(T.TIRE_STIFFNESS * alpha));
@@ -300,8 +304,8 @@ export class Truck {
       const axle = w.front ? T.FRONT_DRIVE / 2 : (1 - T.FRONT_DRIVE) / 2;
       let Fx = drive * axle;
       let bf = brake / 4;
-      if (input.handbrake && !w.front) bf = T.BRAKE_FORCE * 0.42;
-      if (!input.handbrake) bf = Math.min(bf, mu * N * T.BRAKE_GRIP); // leave the tyres something to steer with
+      if (input.handbrake && (hold || !w.front)) bf = T.BRAKE_FORCE * 0.42;
+      if (!input.handbrake || hold) bf = Math.min(bf, mu * N * T.BRAKE_GRIP); // leave the tyres something to steer with
       if (bf > 0) Fx -= clamp(vLong * share * 0.6, -bf, bf);
       const demand = Math.abs(Fx) / Math.max(1, mu * N);
       const drag = S.drag * (1 + CONFIG.weather.RAIN_MUD_DRAG * wet) + 4;
@@ -359,6 +363,33 @@ export class Truck {
       const e = this.road.pointAt(this.roadS, 1);
       const S = -clamp(lat / 3, -1, 1) * T.UNSTICK_FORCE * 0.8 * help;
       b.applyForce(force.set(fwd.x * F + (e.x - c.x) * S, fwd.y * F + T.MASS * 3 * help, fwd.z * F + (e.z - c.z) * S));
+    }
+    // the log along the edge of a bridge rubs each wheel back toward the planks
+    this.rubbing = 0;
+    const B = CONFIG.bridge;
+    const bridge = this.nearBridge && up.y > 0.6 && this.road.bridgeAt(this.roadS ?? 0, B.KERB_REACH);
+    if (bridge) {
+      const c = this.road.pointAt(this.roadS, 0);
+      const e = this.road.pointAt(this.roadS, 1);
+      const ox = e.x - c.x; // across the road
+      const oz = e.z - c.z;
+      const ax = Math.sin(c.heading); // along it
+      const az = Math.cos(c.heading);
+      for (const w of this.wheels) {
+        b.quaternion.vmult(w.local, rel);
+        const lat = (this.roadLat || 0) + rel.x * ox + rel.z * oz;
+        const before = Math.abs(this.roadS + rel.x * ax + rel.z * az - bridge.s) - bridge.len / 2;
+        if (before > B.KERB_REACH) continue;
+        const pen = Math.abs(lat) + 0.13 - (B.HALF_WIDTH - B.KERB_IN + Math.max(0, before) * B.KERB_FLARE);
+        if (pen <= 0 || pen > B.KERB_OVER) continue;
+        const side = Math.sign(lat);
+        this.velocityAt(rel, v3);
+        const out = (v3.x * ox + v3.z * oz) * side;
+        const F = -side * clamp(pen * B.KERB_K + out * B.KERB_C, 0, B.KERB_MAX);
+        rel.y = 0; // low on the wheel, but it must not trip the truck
+        b.applyForce(force.set(ox * F, 0, oz * F), rel);
+        this.rubbing = Math.max(this.rubbing, clamp(pen / 0.15, 0, 1));
+      }
     }
     // air drag
     const ad = 0.9 * this.absSpeed;

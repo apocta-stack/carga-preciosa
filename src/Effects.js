@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { SURF, GROUP } from './config.js';
+import { CONFIG, SURF, GROUP } from './config.js';
 import { Vec3 } from 'cannon-es';
 import { clamp, lerp } from './util.js';
 import { toon } from './toon.js';
@@ -60,6 +60,7 @@ export class Effects {
     scene.add(this.rain);
     this.acc = 0;
     this.time = 0;
+    this.tracks = new Tracks(scene);
   }
 
   spawn(x, y, z, vx, vy, vz, size, grow, life, color, { g = 0, drag = 1.5, flat = 1, floor = -1e9 } = {}) {
@@ -96,6 +97,7 @@ export class Effects {
   /** Connect to a new round. */
   attach(round) {
     this.round = round;
+    this.tracks.clear();
     for (const p of this.p) p.life = 0;
     const floorAt = (x, z) => round.road.heightAt(x, z) + 0.03;
     const bus = round.bus;
@@ -117,6 +119,7 @@ export class Effects {
       if (air > 0.35) this.feathers(9);
     });
     bus.on('fall', () => this.feathers(3));
+    bus.on('fence', ({ pos }) => this.burst(pos, 9, ['#cf9d6e', '#a8744f', '#dcb283'], { speed: 3.4, up: 3, size: 0.24, life: 1.3, floor: floorAt(pos.x, pos.z), flat: 0.35 }));
     bus.on('rockfall', ({ pos }) => this.burst(pos, 22, ['#c9a27a', '#b08963'], { speed: 3.5, up: 2, size: 0.55, life: 1.4, g: -0.2, grow: 1.4, spread: 5 }));
     bus.on('motocrash', ({ pos }) => this.burst(pos, 16, ['#d9a066', '#888', '#d6362b'], { speed: 3, up: 3, size: 0.2, life: 1 }));
     const dust = ({ pos, v = 4 }) => this.burst({ x: pos.x, y: floorAt(pos.x, pos.z) + 0.15, z: pos.z }, clamp(Math.round(v * 2.4), 6, 20), ['#d9a066', '#c68b52', '#e6b980'], { speed: 2, up: 1.3, size: 0.34, life: 0.9, g: -0.4, grow: 0.9 });
@@ -150,6 +153,7 @@ export class Effects {
     this.time += dt;
     const r = this.round;
     if (r) {
+      this.tracks.update(r);
       this.acc += dt * 60;
       const t = r.truck;
       while (this.acc >= 1) {
@@ -166,7 +170,7 @@ export class Effects {
             const back = 1 + w.slip * 4;
             this.spawn(c.x, c.y + 0.12, c.z, bv.x * 0.25 - t.fwd.x * back + (Math.random() - 0.5) * 2.2, 1.6 + Math.random() * 2 + w.slip * 2.4, bv.z * 0.25 - t.fwd.z * back + (Math.random() - 0.5) * 2.2, 0.1 + Math.random() * 0.13, 0, 0.8, Math.random() < 0.5 ? '#4b2c17' : '#6d4527', { g: 9.8, drag: 0.3, floor: c.y });
           } else if (!muddy && s !== SURF.plank && s !== SURF.wetrock && sp > 2.5 && Math.random() < (0.045 * sp * 0.5 + w.slip * 0.5) * (1 - wet)) {
-            this.spawn(c.x, c.y + 0.1, c.z, bv.x * 0.12 + (Math.random() - 0.5), 0.5 + Math.random() * 0.6, bv.z * 0.12 + (Math.random() - 0.5), 0.16 + Math.random() * 0.2, 0.75, 0.8, s === SURF.grass ? '#d8e08a' : s === SURF.rock ? '#ffe2b4' : '#ffd79c', { g: -0.4, drag: 2 });
+            this.spawn(c.x, c.y + 0.1, c.z, bv.x * 0.12 + (Math.random() - 0.5), 0.5 + Math.random() * 0.6, bv.z * 0.12 + (Math.random() - 0.5), 0.16 + Math.random() * 0.2, 0.75, sp > 8 ? 1.25 : 0.8, s === SURF.grass ? '#d8e08a' : s === SURF.rock ? '#ffe2b4' : '#ffd79c', { g: -0.4, drag: 2 });
           } else if (wet > 0.4 && sp > 3 && Math.random() < 0.12) {
             this.spawn(c.x, c.y + 0.1, c.z, (Math.random() - 0.5) * 2, 1.4 + Math.random(), (Math.random() - 0.5) * 2, 0.08, 0, 0.45, '#c4dbe2', { g: 9.8, floor: c.y });
           }
@@ -246,6 +250,60 @@ export class Effects {
       a.needsUpdate = true;
       this.rainMat.opacity = 0.25 + rain * 0.3;
     }
+  }
+}
+/** What the back wheels leave behind: two ribbons that forget their oldest piece. */
+class Tracks {
+  constructor(scene) {
+    const n = (this.n = CONFIG.truck.TRACKS);
+    this.pos = new Float32Array(n * 2 * 18);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    const mat = new THREE.MeshBasicMaterial({ color: '#7a4a3a', transparent: true, opacity: 0.36, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, side: THREE.DoubleSide });
+    this.mesh = new THREE.Mesh(g, mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 1;
+    scene.add(this.mesh);
+    this.last = [null, null];
+    this.i = 0;
+  }
+  clear() {
+    this.pos.fill(0);
+    this.last = [null, null];
+    this.mesh.geometry.attributes.position.needsUpdate = true;
+  }
+  update(r) {
+    const h = (x, z) => r.road.heightAt(x, z) + 0.03;
+    let new1 = false;
+    for (let k = 0; k < 2; k++) {
+      const w = r.truck.wheels[k + 2];
+      const c = w.contact;
+      if (!w.grounded || w.surface === SURF.plank || w.surface === SURF.wetrock) {
+        this.last[k] = null;
+        continue;
+      }
+      const l = this.last[k];
+      if (!l) {
+        this.last[k] = { x: c.x, z: c.z, a: null };
+        continue;
+      }
+      const dx = c.x - l.x;
+      const dz = c.z - l.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.3) continue;
+      const wide = 0.11 + Math.min(0.13, w.slip * 0.16); // a sliding wheel smears
+      const ox = (-dz / d) * wide;
+      const oz = (dx / d) * wide;
+      const b = [c.x + ox, h(c.x + ox, c.z + oz), c.z + oz, c.x - ox, h(c.x - ox, c.z - oz), c.z - oz];
+      if (l.a && d < 3) {
+        const a = l.a;
+        this.pos.set([a[0], a[1], a[2], b[0], b[1], b[2], b[3], b[4], b[5], a[0], a[1], a[2], b[3], b[4], b[5], a[3], a[4], a[5]], this.i * 18);
+        this.i = (this.i + 1) % (this.n * 2);
+        new1 = true;
+      }
+      this.last[k] = { x: c.x, z: c.z, a: b };
+    }
+    if (new1) this.mesh.geometry.attributes.position.needsUpdate = true;
   }
 }
 const EX = new Vec3(0.6, -0.22, 2.55);

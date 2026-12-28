@@ -16,6 +16,15 @@ export class Chase {
   constructor(passengers) {
     this.P = passengers;
     this.shoutT = 0;
+    // a horn means "come on!": whoever is running finds new strength
+    passengers.bus.on('horn', () => {
+      const H = CONFIG.horn;
+      for (const p of passengers.running) {
+        p.run.sprint = H.RUNNERS;
+        if (!p.run.cheered) p.run.wind += H.SECOND_WIND;
+        p.run.cheered = true;
+      }
+    });
   }
 
   say(p, kind) {
@@ -44,6 +53,7 @@ export class Chase {
   /** Returns 'climb', 'quit' or nothing. */
   run(p, dt) {
     const C = CONFIG.chase;
+    const C2 = CONFIG.horn;
     const r = p.run;
     const { truck } = this.P;
     this.tail(v);
@@ -57,7 +67,8 @@ export class Chase {
     const uz = dz / (d || 1);
     const grade = this.floor(r.pos.x + ux * 0.6, r.pos.z + uz * 0.6) - h0;
     // the further behind, the harder they try
-    const want = d < 0.7 ? truck.absSpeed : r.speed * (d > 16 ? 1.35 : 1) * clamp(1.05 - Math.max(0, grade) * 0.8, 0.45, 1.05);
+    r.sprint = Math.max(0, (r.sprint || 0) - dt);
+    const want = d < 0.7 ? truck.absSpeed : r.speed * (r.sprint > 0 ? C2.SPRINT : 1) * (d > 16 ? 1.35 : 1) * clamp(1.05 - Math.max(0, grade) * 0.8, 0.45, 1.05);
     r.v = damp(r.v, want, 5, dt);
     // out of the river first, hand over hand up the side of the bridge; then along it
     const go = h0 - r.pos.y > 0.8 ? 0 : Math.min(d, r.v * dt);

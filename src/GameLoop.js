@@ -7,7 +7,9 @@ import { Effects } from './Effects.js';
 import { CameraRig } from './CameraRig.js';
 import { Autopilot } from './Autopilot.js';
 import { STATE } from './Passengers.js';
-import { Print, setLight } from './toon.js';
+import { specialsOn } from './Obstacles.js';
+import { ROADS, RIVALS, licence, roadKey, roadNumber, todaysRoad } from './Roads.js';
+import { Print, look, setLight } from './toon.js';
 import { Sky } from './Sky.js';
 
 /**
@@ -15,7 +17,9 @@ import { Sky } from './Sky.js';
  *   title -> loading -> driving <-> paused -> ended -> loading ...
  */
 const SAVE = 'carga-preciosa.v1';
-const FOG = [new THREE.Color('#bdeed8'), new THREE.Color('#93b0b3')];
+/** What can hide a person from the photographer: kind, width, from and up to which height. */
+const LEAVES = [['pine', 1.25, 0.4, 6], ['broad', 1.7, 1.9, 4.8], ['banana', 1.3, 1, 3.4], ['bush', 0.95, 0, 1], ['coffee', 0.75, 0, 1.5], ['agave', 0.7, 0, 0.9]];
+const FOG = [new THREE.Color('#bdeed8'), new THREE.Color('#6fa3ad')];
 
 export class GameLoop {
   constructor({ canvas, ui, audio, input }) {
@@ -27,7 +31,7 @@ export class GameLoop {
 
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }));
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.BasicShadowMap;
+    r.shadowMap.type = THREE.PCFShadowMap; // clean edges
     r.toneMapping = THREE.NoToneMapping; // colours reach the screen exactly as chosen
     this.print = new Print(r);
     this.setPrint(this.save.print ?? true);
@@ -63,7 +67,7 @@ export class GameLoop {
     this.slow = 1;
     this.scale = 1;
     this.frames = [];
-    this.evening = { heard: new Map(), specials: {} }; // what this player has already met since opening the page
+    this.evening = { heard: new Map(), specials: {}, roads: new Set() }; // what this player has already met since opening the page
     this.quality = 1;
     this.tumble = { p: null, t: 0, pos: new THREE.Vector3(), look: new THREE.Vector3() };
     this.flashEl = document.getElementById('flash');
@@ -102,7 +106,10 @@ export class GameLoop {
     // whatever was in there, only numbers that make sense come out
     const num = (v, max) => clamp(Math.floor(+v) || 0, 0, max);
     const pair = (o, max) => ({ up: num(o?.up, max), down: num(o?.down, max) });
-    const out = { ...kept, ...pair(kept, CONFIG.passengers.TOTAL_MAX), runs: num(kept.runs, 1e9), stars: pair(kept.stars, 3), level: pair(kept.level, CONFIG.passengers.TARGET_LEVELS) };
+    const out = { ...kept, ...pair(kept, CONFIG.passengers.TOTAL_MAX), runs: num(kept.runs, 1e9), stars: pair(kept.stars, 3), level: pair(kept.level, CONFIG.passengers.TARGET_LEVELS), points: num(kept.points, 1e6), roads: {} };
+    for (const [k, v] of Object.entries(kept.roads || {}).slice(-CONFIG.score.ROADS_KEPT)) {
+      if (/^[1-9]\d{0,3}[ud]$/.test(k) && v && typeof v === 'object') out.roads[k] = { n: num(v.n, 10), of: num(v.of, 10), t: clamp(+v.t || 0, 0, 3600), s: num(v.s, 3), b: num(v.b, RIVALS.length), a: num(v.a, 1e6), l: num(v.l, CONFIG.passengers.TARGET_LEVELS), at: num(v.at, 1e14) };
+    }
     for (const k of ['music', 'sfx']) if (!(typeof kept[k] === 'number' && kept[k] >= 0 && kept[k] <= 1)) delete out[k];
     for (const k of ['lessShake', 'print']) if (typeof kept[k] !== 'boolean') delete out[k];
     return out;
@@ -123,6 +130,13 @@ export class GameLoop {
       for (const d of ['up', 'down']) {
         this.save[d] = Math.max(this.save[d] || 0, kept[d] || 0);
         this.save.stars[d] = Math.max(this.save.stars[d], kept.stars[d]);
+      }
+      this.save.points = Math.max(this.save.points, kept.points);
+      for (const k in kept.roads) {
+        const a = this.save.roads[k];
+        const b = kept.roads[k];
+        if (!a) this.save.roads[k] = b;
+        else if (a !== b) Object.assign(a, { n: Math.max(a.n, b.n), s: Math.max(a.s, b.s), b: Math.max(a.b, b.b), a: Math.max(a.a, b.a), t: a.t && b.t ? Math.min(a.t, b.t) : a.t || b.t });
       }
       localStorage.setItem(SAVE, JSON.stringify(this.save));
     } catch {
@@ -147,7 +161,7 @@ export class GameLoop {
     const tv = this.input.padActive && w >= 1500 && h >= 800; // a controller and a big screen: seen from a sofa
     const pw = Math.round(clamp(w * R.WIDTH, R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.MIN, h * 0.42) : h < 700 ? h * 0.3 : tv ? R.TV : R.MAX));
     const font = clamp(pw * 0.07, 15, tv ? 31 : 22);
-    this.pipCap = Math.round(font * 2.3 + 5); // the white strip under the picture, two lines
+    this.pipCap = Math.round(font * (this.w < 700 ? 3.45 : 2.3) + 5); // the white strip under the picture: what happened, and why
     this.pip.style.setProperty('--cap', this.pipCap + 'px');
     this.pip.style.fontSize = font + 'px';
     this.pipSize = { w: pw, h: Math.round(pw / 1.35) };
@@ -176,6 +190,8 @@ export class GameLoop {
     this.endT = 0;
     this.bot = null;
     this.round.bus.on('fall', ({ p }) => {
+      // a mother and her baby lying apart is no joke in a close-up: that one happens at a distance
+      if (p.baby) return this._rumble(0.7, 160);
       // long enough to see what happened, then the latest one
       if (this.tumble.p && this.tumble.t < CONFIG.controls.REPLAY_HOLD) this.tumble.next = p;
       else this._film(p);
@@ -184,6 +200,13 @@ export class GameLoop {
     this.round.bus.on('impact', ({ v }) => this._rumble(clamp(v / 9, 0.1, 1), 90));
     this.round.bus.on('thunder', () => (this.flash = 0.32));
     this.round.bus.on('finish', (res) => this._finish(res));
+    // picked up and put back: a blink, and the camera is already there
+    this.round.bus.on('recover', () => {
+      const f = this.round.truck.fwd;
+      this.rig.yaw = Math.atan2(-f.x, -f.z);
+      this.rig.snap = true;
+      this.blink = CONFIG.camera.BLINK;
+    });
     // settle the suspension before anyone sees it
     for (let i = 0; i < 50; i++) this.round.world.step && this.round.step(CONFIG.world.FIXED_DT, { steer: 0, throttle: 0, handbrake: false });
     this.round.started = false;
@@ -222,6 +245,33 @@ export class GameLoop {
     this.ui.show('start');
   }
 
+  /** A road nobody has driven this evening, with other animals and people than the last one. */
+  _newRoad() {
+    let best = null;
+    for (let i = 0; i < CONFIG.events.CHOICE; i++) {
+      const road = 1 + Math.floor(Math.random() * ROADS);
+      if (this.evening.roads.has(road)) continue;
+      const again = Object.keys(specialsOn(road)).filter((k) => this.evening.specials[k]).length;
+      if (!best || again < best.again) best = { road, again };
+    }
+    return best?.road ?? 1 + Math.floor(Math.random() * ROADS);
+  }
+  /** The road everybody gets today, asking the same of everybody. */
+  today() {
+    const { road, direction } = todaysRoad();
+    this.start(direction, { road, level: CONFIG.score.TODAY_LEVEL });
+  }
+  /** A road by its number, from the list or from a friend. */
+  drive(number, direction) {
+    const road = roadNumber(number);
+    this.start(direction, { road, level: this.save.roads[roadKey(road, direction)]?.l });
+  }
+  /** The very same drive once more: same road, same crowd to deliver. */
+  again() {
+    const { road, direction, level } = this.drive;
+    this.start(direction, { road, level });
+  }
+
   start(direction, opts = {}) {
     if (this.state === 'loading') return;
     this.state = 'loading';
@@ -232,11 +282,19 @@ export class GameLoop {
     // two frames so the loading screen paints before the generator blocks
     requestAnimationFrame(() =>
       requestAnimationFrame(async () => {
-        const seed = opts.seed ?? this.fixedSeed ?? Math.floor(Math.random() * 1e9);
-        this._build({ seed, direction, level: this.save.level?.[direction] || 0, evening: this.evening, ...opts });
+        const { road = this.fixedSeed ?? this._newRoad(), level = this.save.level?.[direction] || 0, ...rest } = opts;
+        this.drive = { road, direction, level };
+        this._build({ seed: road, direction, level, evening: this.evening, ...rest });
+        const known = this.save.roads[roadKey(road, direction)];
+        const next = RIVALS[known?.b || 0];
+        this.round.pace = next ? { id: next.id, en: next.en, secs: this.round.par * next.at } : { id: 'you', en: 'your best drive', secs: known.t };
+        this.ui.road(road, direction, known, this.round.pace);
+        this.album = [];
+        this.evening.roads.add(road);
+        this.evening.specials = specialsOn(road);
         // the opening shout is worth a short wait on a slow connection
         await Promise.race([this.audio.clips?.ready, new Promise((f) => setTimeout(f, 3500))]);
-        const boarding = !opts.startS;
+        const boarding = !rest.startS;
         if (boarding) this.round.board();
         this.save.runs++;
         this.persist();
@@ -271,6 +329,12 @@ export class GameLoop {
     this.ui.show('pause');
     document.getElementById('resume').focus({ focusVisible: this.input.padActive });
   }
+  /** From the pause sign: this drive never happened. */
+  restart() {
+    if (this.state !== 'paused') return;
+    this.audio.pause(false);
+    this.again();
+  }
   resume() {
     if (this.state !== 'paused') return;
     this.state = 'driving';
@@ -298,10 +362,29 @@ export class GameLoop {
     const d = this.round.direction;
     this.newBest = res.win && res.delivered > (this.save[d] || 0);
     const stars = res.stars.filter(Boolean).length;
+    if (this.drive && !this.ui.demo) res.record = this._record(res, stars);
     if (this.newBest) this.save[d] = res.delivered;
     this.save.stars[d] = Math.max(this.save.stars[d], stars);
     this.persist(true);
     if (!res.arrived) this.slow = 0.35;
+  }
+
+  /** What this road remembers: most people, best time with enough of them, most stars. New stars count for the licence. */
+  _record(res, stars) {
+    const { road, direction, level } = this.drive;
+    const key = roadKey(road, direction);
+    const old = this.save.roads[key] || { n: 0, of: 0, t: 0, s: 0, b: 0, a: 0 };
+    const time = res.win ? +res.time.toFixed(1) : 0;
+    const now = { n: Math.max(old.n, res.delivered), of: res.total, t: old.t && time ? Math.min(old.t, time) : old.t || time, s: Math.max(old.s, stars), b: Math.max(old.b, res.beat), a: Math.max(old.a, res.applause), l: level, at: Date.now() };
+    const before = licence(this.save.points);
+    // stars, and one more for each rival after the bus
+    const worth = (r) => r.s + Math.max(0, r.b - 1);
+    this.save.points += Math.max(0, worth(now) - worth(old));
+    delete this.save.roads[key];
+    this.save.roads[key] = now; // the newest last
+    for (const k of Object.keys(this.save.roads).slice(0, -CONFIG.score.ROADS_KEPT)) delete this.save.roads[k];
+    const after = licence(this.save.points);
+    return { old, now, time, faster: !!time && !!old.t && time < old.t, first: !old.at, loudest: res.applause > old.a && !!old.at, points: this.save.points, licence: after, promoted: after.i > before.i };
   }
 
   /* ---------- the clock ---------- */
@@ -357,7 +440,7 @@ export class GameLoop {
         this.pip.hidden = true;
         this.ui.hushAll();
         this.ui.hud(false);
-        this.ui.end(this.round.result, this.round, this.newBest, this.input.padActive);
+        this.ui.end(this.round.result, this.round, this.newBest, this.input.padActive, this.drive, this.album || []);
       }
     } else this.endShown = false;
   }
@@ -438,7 +521,7 @@ export class GameLoop {
     const title = this.state === 'title';
     // while people climb on, look at them; then swing round to the road
     this.board = damp(this.board || 0, round.boarding?.active && !title ? 1 : 0, 2.6, dt);
-    this.rig.update(dt, this.alpha, this.board > 0.01 ? { close: 0.62 * this.board, orbit: 0.6 * this.board } : title ? { orbit: 2.2 + Math.sin(this.time * 0.13) * 0.4, close: 0.3, low: 1, tall: this.w < this.h } : { close: this.state === 'ended' ? 0.45 : 0, orbit: this.state === 'ended' ? Math.min(0.6, this.endT * 0.12) : 0 });
+    this.rig.update(dt, this.alpha, this.board > 0.01 ? { close: 0.62 * this.board, orbit: 0.6 * this.board } : title ? { orbit: 2.2 + Math.sin(this.time * 0.13) * 0.4, close: 0.3, low: 1, tall: this.w < this.h } : this.state === 'ended' ? { close: 0.25, low: Math.min(0.62, this.endT * 0.2), orbit: round.dir * -0.4 * Math.min(1, this.endT / 3) } : {});
     // the title camera sits low in the trees: skip whatever is right against the lens
     const near = title ? 5 : 0.5;
     if (camera.near !== near) {
@@ -465,10 +548,18 @@ export class GameLoop {
     const k = clamp(round.weather.rain, 0, 1);
     scene.fog.color.copy(FOG[0]).lerp(FOG[1], k);
     scene.fog.density = lerp(CONFIG.weather.FOG_CLEAR, CONFIG.weather.FOG_STORM, k);
-    this.sky.set(k);
-    setLight(k);
+    const hour = title ? 'noon' : round.hour;
+    this.sky.set(k, hour);
+    setLight(k, hour);
+    look.uCloud.value = 1 - k;
+    look.uLow.value = this.rig.focus.y;
+    const T = t.mesh.root.position;
+    look.uBeam.value.set(T.x + t.fwd.x * 2.4, T.z + t.fwd.z * 2.4, t.fwd.x, t.fwd.z);
+    look.uBeamK.value = clamp(k * 1.6 - 0.3, 0, 1);
     this.flash = Math.max(0, (this.flash || 0) - dt * 1.1);
-    this.flashEl.style.opacity = this.rig.reduced ? 0 : this.flash.toFixed(3);
+    this.blink = Math.max(0, (this.blink || 0) - dt);
+    this.flashEl.classList.toggle('blink', this.blink > 0);
+    this.flashEl.style.opacity = this.blink > 0 ? Math.min(1, (this.blink / CONFIG.camera.BLINK) * 1.6).toFixed(3) : this.rig.reduced ? 0 : this.flash.toFixed(3);
 
     // shadows follow the truck, moved in whole texels so edges do not crawl
     const f = this.rig.focus;
@@ -481,6 +572,7 @@ export class GameLoop {
     this.fx.update(dt, camera, f, round.weather.rain, this.quality);
 
     const r = this.renderer;
+    this._snap();
     r.info.reset();
     this.print.begin();
     r.clear();
@@ -492,6 +584,36 @@ export class GameLoop {
   }
 
   /** Picture-in-picture replaying the latest person to leave, live. */
+  /** One good print of the fall for the results, taken before the screen is drawn over it. */
+  _snap() {
+    const T = this.tumble;
+    if (!T.p || T.p.snapped || T.t < CONFIG.controls.SNAP_AT || !this.album || this.pip.hidden || this.album.length >= CONFIG.controls.PHOTOS) return;
+    T.p.snapped = true;
+    const pr = this.renderer.getPixelRatio();
+    const w = Math.min(640, Math.floor(this.w * pr));
+    const h = Math.min(Math.round(w * 0.75), Math.floor(this.h * pr));
+    const r = this.renderer;
+    const c = this.tumbleCam;
+    const aspect = c.aspect;
+    c.aspect = w / h;
+    c.updateProjectionMatrix();
+    this.print.begin();
+    const P = this.print.target;
+    P.viewport.set(0, 0, w, h);
+    r.setRenderTarget(P);
+    r.clear();
+    seeThrough.uTruck.value.copy(T.p.rig.parts.torso.position).applyMatrix4(c.matrixWorldInverse);
+    this.sky.group.position.copy(c.position);
+    r.render(this.scene, c);
+    this.print.end();
+    const pic = document.createElement('canvas');
+    pic.width = w;
+    pic.height = h;
+    pic.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - h, w, h, 0, 0, w, h);
+    this.album.push({ pic, name: T.p.name, why: T.p.exit || '', cause: T.p.cause || '' });
+    c.aspect = aspect;
+    c.updateProjectionMatrix();
+  }
   _drawTumble(dt) {
     const T = this.tumble;
     if (this.ui.urgent) T.p = T.next = null; // the advice took its place, and by the time that is read this is old news
@@ -506,15 +628,18 @@ export class GameLoop {
       T.prev = p;
       document.getElementById('tumbleName').textContent = p.name;
       document.getElementById('tumbleWhy').textContent = p.exit || '';
-      const v = this.round.truck.body.velocity;
-      const l = Math.hypot(v.x, v.z) || 1;
-      T.side = new THREE.Vector3(-v.z / l, 0, v.x / l).multiplyScalar(4.6);
-      // from the side they left by, not through the truck
-      const at = this.round.truck.body.position;
-      if ((g.x - at.x) * T.side.x + (g.z - at.z) * T.side.z < 0) T.side.negate();
+      document.getElementById('tumbleCause').textContent = p.cause || '';
+      T.hidden = 0;
       T.look.copy(g);
-      T.pos.copy(g).add(T.side);
-      T.pos.y += 2;
+      if (!this._viewpoint(g)) return this._noPicture();
+    } else {
+      // something came in between: look from another side, or put the picture away
+      T.hidden = this._open(T.pos, g) ? 0 : T.hidden + dt;
+      if (T.hidden > 0.3) {
+        T.hidden = 0;
+        T.look.copy(g);
+        if (!this._viewpoint(g)) return this._noPicture();
+      }
     }
     T.look.lerp(g, 1 - Math.exp(-9 * dt));
     const tx = g.x + T.side.x;
@@ -523,7 +648,7 @@ export class GameLoop {
     T.pos.x += (tx - T.pos.x) * k;
     T.pos.z += (tz - T.pos.z) * k;
     const floor = this.round.road.heightAt(T.pos.x, T.pos.z) + 1.1;
-    T.pos.y += (Math.max(floor, g.y + 1.7) - T.pos.y) * k;
+    T.pos.y += (Math.max(floor, g.y + T.side.y) - T.pos.y) * k;
     T.pos.y = Math.max(T.pos.y, floor);
     const c = this.tumbleCam;
     c.position.copy(T.pos);
@@ -549,6 +674,46 @@ export class GameLoop {
     r.render(this.scene, c);
     this.fx.rain.visible = rain;
     r.shadowMap.autoUpdate = auto;
+  }
+
+  _noPicture() {
+    this.tumble.p = null;
+    this.pip.hidden = true;
+  }
+  /** Where to photograph somebody from: first from the side they left by, then all the way round, then from above. */
+  _viewpoint(g) {
+    const T = this.tumble;
+    const { position: at, velocity: v } = this.round.truck.body;
+    const l = Math.hypot(v.x, v.z) || 1;
+    const side = (T.side ||= new THREE.Vector3());
+    const flip = (g.x - at.x) * -v.z + (g.z - at.z) * v.x < 0 ? Math.PI : 0;
+    for (const [far, up] of [[4.6, 1.7], [3.8, 3], [3, 4.6]]) {
+      for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 2.2, -2.2, Math.PI]) {
+        const a = Math.atan2(v.x / l, -v.z / l) + flip + turn;
+        T.pos.set(g.x + Math.cos(a) * far, g.y + up, g.z + Math.sin(a) * far);
+        T.pos.y = Math.max(T.pos.y, this.round.road.heightAt(T.pos.x, T.pos.z) + 1.1);
+        if (!this._open(T.pos, g)) continue;
+        side.set(T.pos.x - g.x, up, T.pos.z - g.z);
+        return true;
+      }
+    }
+    return false;
+  }
+  /** Can `from` see `to`, past the ground, the trees, the houses, the truck and everybody on it? */
+  _open(from, to) {
+    const { road, scatter, passengers } = this.round;
+    const V = (this.probe ||= new THREE.Vector3());
+    const len = from.distanceTo(to);
+    const near = [];
+    for (const [kind, r, low, high] of LEAVES) for (const o of scatter[kind]) if (Math.abs(o.x - to.x) < 9 && Math.abs(o.z - to.z) < 9) near.push([o, r * o.s, o.y + low * o.s, o.y + high * o.s]);
+    for (const o of scatter.solids) if (o.r > 1 && Math.abs(o.x - to.x) < 12 && Math.abs(o.z - to.z) < 12) near.push([o, o.r * 1.42, o.y, o.y + (o.h || o.r) + 1.5]);
+    for (let d = 0.9; d <= len; d += 0.35) {
+      V.lerpVectors(to, from, d / len);
+      if (V.y < road.heightAt(V.x, V.z) + 0.12 || passengers.nearTruck(V, 0.35)) return false;
+      if (near.some(([o, r, low, high]) => V.y > low && V.y < high && (o.x - V.x) ** 2 + (o.z - V.z) ** 2 < r * r)) return false;
+      if (d > 1.4 && passengers.list.some((p) => { const q = p.rig.parts.head.position; return q.distanceToSquared(V) < 0.5; })) return false;
+    }
+    return true;
   }
 
   /** Drop resolution one notch at a time if the machine is struggling. */

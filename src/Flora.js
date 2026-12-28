@@ -6,8 +6,8 @@ import { toon } from './toon.js';
  * Plants cut from flat shards. The normals are not the shards' own: they point the way the whole
  * plant bulges, so a hundred loose leaves still light up as one rounded shape.
  */
-export const leaf = toon({ vertexColors: true, side: THREE.DoubleSide, round: true, see: true, bands: [-0.05, 0.5], sway: 0.008 });
-export const grass = toon({ vertexColors: true, side: THREE.DoubleSide, round: true, bands: [-0.5, -0.4], sway: 0.09 });
+export const leaf = toon({ clouds: true, vertexColors: true, side: THREE.DoubleSide, round: true, see: true, bands: [-0.05, 0.5], sway: 0.008 });
+export const grass = toon({ clouds: true, vertexColors: true, side: THREE.DoubleSide, round: true, bands: [-0.5, -0.4], sway: 0.09 });
 
 const c = new THREE.Color();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

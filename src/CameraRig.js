@@ -52,7 +52,8 @@ export class CameraRig {
       const d = angDiff(want, this.yaw);
       this.yaw += d * (1 - Math.exp(-K.YAW_LAG * (0.75 + Math.min(1, Math.abs(d))) * dt));
     }
-    const yaw = this.yaw + K.ANGLE * (1 - close) + orbit;
+    // an upright screen is narrow: look along the road instead of across it
+    const yaw = this.yaw + (this.camera.aspect < 1 ? K.ANGLE_TALL : K.ANGLE) * (1 - close) + orbit;
     const fx = -Math.sin(yaw);
     const fz = -Math.cos(yaw);
     const sp = t.absSpeed;
@@ -60,7 +61,7 @@ export class CameraRig {
     // somebody is running after a slow truck: look back, that is where the comedy is
     const run = !close && sp < 5 && !r.finished ? r.passengers.running.filter((p) => p.run.d > 1.5 && p.run.d < 25).length : 0;
     this.back = this.snap ? 0 : damp(this.back || 0, run ? 1 : 0, run ? 2.6 : 3.2, dt);
-    const lead = lerp(K.LOOK_AHEAD, -3.4, this.back) * (1 - close) + clamp(sp * 0.12, 0, 1.6) * (1 - close);
+    const lead = lerp(K.LOOK_AHEAD, -3.4, this.back) * (1 - close) + clamp(sp * K.SPEED_LEAD, 0, K.SPEED_LEAD_MAX) * (1 - close);
     const k = this.snap ? 1 : 1 - Math.exp(-11 * dt);
     this.focus.x += (px + fx * lead - this.focus.x) * k;
     this.focus.z += (pz + fz * lead - this.focus.z) * k;

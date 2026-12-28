@@ -10,6 +10,8 @@ import { Obstacles } from './Obstacles.js';
 import { Weather } from './Weather.js';
 import { scatter } from './Scatter.js';
 import { Talk } from './Talk.js';
+import { Style } from './Style.js';
+import { beaten } from './Roads.js';
 import { Boarding } from './Boarding.js';
 
 const IDLE = { steer: 0, throttle: 0, handbrake: true };
@@ -27,6 +29,7 @@ export class Round {
     this.bus = new Bus();
     this.group = new THREE.Group();
     this.rng = new Rng(this.seed + 11);
+    this.hour = new Rng(this.seed + 53).pick(CONFIG.world.HOURS); // the light this road always has
     const W = CONFIG.world;
 
     const world = (this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -W.GRAVITY, 0) }));
@@ -72,7 +75,7 @@ export class Round {
 
     const P = CONFIG.passengers;
     this.passengers = new Passengers({ world, road: this.road, truck: this.truck, materials: mat, group: this.group, bus: this.bus, rng: this.rng, total, nun });
-    this.obstacles = new Obstacles({ world, road: this.road, dir: this.dir, truck: this.truck, materials: mat, group: this.group, bus: this.bus, seed: this.seed, only: obstacles, evening, nunAboard: this.passengers.list.some((p) => p.type === 'nun') });
+    this.obstacles = new Obstacles({ world, road: this.road, dir: this.dir, truck: this.truck, materials: mat, group: this.group, bus: this.bus, seed: this.seed, only: obstacles, nunAboard: this.passengers.list.some((p) => p.type === 'nun') });
     this.total = this.passengers.total;
     // still a throw of the dice, but within reach: the better you know this road, the more people it asks for
     const dice = this.rng.int(P.TARGET_MIN, P.TARGET_MAX);
@@ -95,6 +98,7 @@ export class Round {
     this.emptyT = 0;
     this.saved = 0;
     this.bus.on('back', () => this.saved++);
+    this.style = new Style(this);
     this.talk = new Talk(this);
     this.bus.on('land', ({ air }) => (this.maxAir = Math.max(this.maxAir, air)));
   }
@@ -144,6 +148,41 @@ export class Round {
     }
   }
 
+  /** Fences are for goats. A truck goes through, and pays with a little speed. */
+  _fences() {
+    const { truck } = this;
+    const b = truck.body;
+    if (truck.absSpeed < 0.6) return;
+    const f = truck.fwd;
+    const r = truck.right;
+    for (const p of this.scatter.fence) {
+      if (p.down && (!p.prev || p.open)) continue;
+      const q = p.prev || p;
+      const mx = (p.x + q.x) / 2 - b.position.x;
+      const mz = (p.z + q.z) / 2 - b.position.z;
+      if (mx * mx + mz * mz > 30) continue;
+      const inside = (x, z) => Math.abs((x - b.position.x) * r.x + (z - b.position.z) * r.z) < 1.02 && Math.abs((x - b.position.x) * f.x + (z - b.position.z) * f.z) < 2.55;
+      const parts = [];
+      if (!p.down && inside(p.x, p.z)) {
+        p.down = true;
+        parts.push(p.parts || []);
+        const next = this.scatter.fence.find((n) => n.prev === p);
+        if (next && !next.open) {
+          next.open = true;
+          parts.push(next.rails || []);
+        }
+      }
+      if (p.prev && !p.open && (p.down || [0.2, 0.4, 0.6, 0.8].some((k) => inside(lerp(p.x, q.x, k), lerp(p.z, q.z, k))))) {
+        p.open = true;
+        parts.push(p.rails || []);
+      }
+      if (!parts.length) continue;
+      b.velocity.x *= CONFIG.truck.FENCE;
+      b.velocity.z *= CONFIG.truck.FENCE;
+      this.bus.emit('fence', { parts, pos: { x: p.x, y: p.y + 0.7, z: p.z }, v: truck.absSpeed });
+    }
+  }
+
   _placeTruck(s) {
     const p = this.road.pointAt(s, 0);
     const yaw = p.heading + (this.dir > 0 ? Math.PI : 0);
@@ -168,6 +207,8 @@ export class Round {
       const q = clamp(s - this.dir * k * 2, 12, road.n - 13);
       const p = road.pointAt(q, 0);
       if (road.bridgeAt(q, 4.5)) continue;
+      // and room to get going: not nose to nose with the thing that just stopped you
+      if (solid.some((o) => { const c = at(o); const d = road.project(c.x, c.z); return (d.s - q) * this.dir > 0 && (d.s - q) * this.dir < CONFIG.controls.RESCUE_CLEAR && Math.abs(d.lat) < 2.6; })) continue;
       if (road.mudholes.some((m) => Math.hypot(m.x - p.x, m.z - p.z) < m.r + 3)) continue;
       if (solid.some((o) => { const c = at(o); return Math.hypot(c.x - p.x, c.z - p.z) < 5 || (o.kind === 'log' && Math.abs(o.s - q) < 5); })) continue;
       return q;
@@ -188,12 +229,13 @@ export class Round {
     this.stuckT = 0;
     this.struggle.t = 0;
     this.recoveries++;
+    if (this.started) this.time += CONFIG.score.RESCUE_COST;
     this.bus.emit('recover', {});
   }
 
-  /** The scheduled bus left at the same moment, and it has seats. */
+  /** The scheduled bus left at the same moment, and it has seats. (Or whoever is next to beat here: see GameLoop.) */
   get busProgress() {
-    return clamp(this.time / this.par, 0, 1);
+    return clamp(this.time / (this.pace?.secs ?? this.par), 0, 1);
   }
 
   get progress() {
@@ -220,6 +262,7 @@ export class Round {
       this.propT = 0.1;
       this._updateProps();
     }
+    if (!this.onRoad) this._fences();
     // upright, the body slides along a bank instead of hanging on it; on its side it digs in
     this.scrape.friction = truck.up.y > 0.6 ? 0.03 : 0.32;
     this.obstacles.truckLat = this.lat;
@@ -231,6 +274,7 @@ export class Round {
     this.obstacles.preStep(dt, this.s);
     this.world.step(dt);
     this.passengers.postStep(dt);
+    this.style.step(dt);
     this.talk.step(dt);
 
     const b = truck.body;
@@ -265,7 +309,7 @@ export class Round {
       this.needHelp = need;
       this.bus.emit('help', { need });
     }
-    if (this.flipT > 2.6 || this.offT > 2.8) this.recover();
+    if (this.flipT > 2.6) this.recover(); // beside the road is a fine place to wait for people: there, only the player decides
 
     if ((this.s - this.finishS) * this.dir >= 0 && onRoad) this._finish(true);
     else {
@@ -296,11 +340,14 @@ export class Round {
       win: arrived && aboard >= this.target,
       time: this.time,
       par: this.par,
+      beat: arrived && aboard >= this.target ? beaten(this.time, this.par) : 0,
       stars: arrived && aboard >= this.target ? [true, aboard === this.total, this.time <= this.par] : [false, false, false],
       saved: this.saved,
       recoveries: this.recoveries,
       topSpeed: this.topSpeed,
       maxAir: this.maxAir,
+      applause: this.style.points,
+      chain: this.style.best,
       fallen: this.passengers.list.filter((p) => !isIn(p)),
     };
     this.bus.emit('finish', this.result);

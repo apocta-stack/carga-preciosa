@@ -121,7 +121,7 @@ export const TALKS = {
   leave: [
     [['driver', '¡No se caigan!', "Don't fall off!", 'shouting, cheerful'], ['dona', '¡Pues no nos bote!', "Then don't throw us off!", 'shouting']],
     [['driver', '¡Agárrense bien!', 'Hold on tight!', 'shouting'], ['man', '¿De qué?', 'To what?', 'worried']],
-    [['driver', '¡Asegúrense!', 'Secure yourselves!', 'shouting'], ['girl', '¿Con qué?', 'With what?', 'sarcastic']],
+    [['driver', '¡Asegúrense!', 'Hold on to something!', 'shouting'], ['girl', '¿Con qué?', 'With what?', 'sarcastic']],
   ],
   hairpin: [
     [['driver', '¡Curva! ¡Agárrense bien!', 'Bend! Hold on tight!', 'shouting']],
@@ -134,7 +134,7 @@ export const TALKS = {
     [['nun', '¡Más despacio, animal! … Hijo mío.', 'Slow down, you animal! … My son.', 'shouting, furious, then sweet']],
     [['nun', '¡Quiero ir al cielo, pero no hoy!', 'I want to go to heaven, but not today!', 'shouting, frightened'], ['driver', '¡Ya casi llegamos!', "We're almost there!", 'shouting, cheerful']],
     [['dona', '¡Baje la velocidad!', 'Slow down!', 'shouting, furious'], ['driver', '¡No me deja el freno!', "The brake won't let me!", 'shouting, panicked']],
-    [['driver', '¡Asegúrense, que vamos volando!', "Secure yourselves, we're flying!", 'shouting, thrilled']],
+    [['driver', '¡Asegúrense, que vamos volando!', "Hold on, we're flying!", 'shouting, thrilled']],
     [['driver', '¡No se caigan, que no paro!', "Don't fall off, I'm not stopping!", 'shouting']],
   ],
   downhill: [
@@ -249,6 +249,13 @@ export const TALKS = {
   bananas: [
     [['driver', '¡Ya lo oímos!', 'We heard you!', 'shouting, exasperated'], ['kid', '¡Bananas!', 'Bananas!', 'delighted, shouting']],
     [['girl', '¿Qué vende?', "What's he selling?", 'sarcastic']],
+  ],
+  // the driver has been leaning on it
+  horn: [
+    [['dona', '¡Ya lo oyeron todos!', 'Everybody heard you!', 'shouting, fed up'], ['driver', '¡Los frenos no suenan tan bonito!', "The brakes don't sound this nice!", 'shouting, proud']],
+    [['nun', 'Ese pito despierta a los muertos.', 'That horn wakes the dead.', 'dry, sarcastic']],
+    [['girl|boy', 'Eso no es música.', 'That is not music.', 'annoyed'], ['driver', '¡Es lo único que funciona!', "It's the only thing that works!", 'shouting, cheerful']],
+    [['mother', '¡Se acababa de dormir!', 'He had just fallen asleep!', 'loud whisper, furious']],
   ],
   rockfall: [[['driver', '¡Piedras! ¡Agáchense!', 'Rocks! Duck!', 'shouting, panicked']]],
   arrive: [
