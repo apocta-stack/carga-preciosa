@@ -26,3 +26,4 @@
 - Brake too hard and the passengers have a word for it.
 
 **Ideas, not built:** a rider's phone call that keeps cutting out; a chicken crate that bursts open; somebody boarding halfway up.
+- The bus is called El Puntual, The Punctual One. If it beat you, it stands in the square with half a market on its roof. If you beat it, you hear it a few seconds later.

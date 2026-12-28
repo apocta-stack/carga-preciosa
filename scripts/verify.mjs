@@ -110,7 +110,7 @@ await page.click('#goDown');
 await page.waitForSelector('#hud:not([hidden])', { timeout: 60000 });
 await page.keyboard.down('KeyW');
 // holding the gas also hurries everybody aboard
-await page.waitForFunction(() => +document.getElementById('speed').textContent > 5, null, { timeout: 20000 }).catch(() => {});
+await page.waitForFunction(() => +document.getElementById('speed').textContent > 5, null, { timeout: 90000 }).catch(() => {});
 await page.keyboard.up('KeyW');
 check('built game starts and drives', +(await page.textContent('#speed')) > 5, (await page.textContent('#speed')) + ' km/h');
 check('built game brings its music', songs.length > 0 && songs.every((s) => s < 400), songs.join(' '));

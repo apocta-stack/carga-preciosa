@@ -178,7 +178,9 @@ export class GameLoop {
     let pw = Math.round(clamp(w * R.WIDTH, h < CONFIG.controls.CRAMPED ? R.SMALL : R.MIN, h < CONFIG.controls.CRAMPED ? Math.max(R.SMALL, h * 0.34) : h < 700 ? h * 0.265 : tv ? R.TV : R.MAX));
     if (aside) pw = Math.round(pw * R.ASIDE);
     const font = clamp(pw * 0.07, aside ? 13 : 15, tv ? 31 : 22);
-    this.pipCap = Math.round(font * 3.45 + 5); // the white strip under the picture: what happened, and why
+    const tiny = pw < R.WORDY; // room for a name and a reason; the joke is in the album
+    this.pip.classList.toggle('tiny', tiny);
+    this.pipCap = Math.round(font * (tiny ? 2.5 : 3.45) + 5); // the white strip under the picture: what happened, and why
     this.pip.style.setProperty('--cap', this.pipCap + 'px');
     this.pip.style.fontSize = font + 'px';
     this.pipSize = { w: pw, h: Math.round(pw / 1.35) };
@@ -450,7 +452,7 @@ export class GameLoop {
     this.audio.update(this.round, this.camera, this.state === 'driving' || this.state === 'ended');
     this.ui.update(this.state === 'paused' ? 0 : dt, this.camera, this.w, this.h);
     if (this.state === 'driving') {
-      const waiting = this.round.truck.up.y > 0.35 && this.round.passengers.running.length > 0; // the message is: wait
+      const waiting = this.round.truck.up.y > 0.35 && this.round.passengers.coming; // the message is: wait
       this.ui.help(this.round.needHelp && !waiting, this.round.truck.up.y < 0.35, this.input.padActive);
       // some browsers only start sound from a key, a click or a tap, never from a controller
       this.muteT = this.input.padActive && this.audio.ctx && this.audio.ctx.state !== 'running' ? (this.muteT || 0) + dt : 0;
@@ -675,6 +677,7 @@ export class GameLoop {
     r.setRenderTarget(P);
     r.clear();
     seeThrough.uTruck.value.copy(g).applyMatrix4(c.matrixWorldInverse);
+    look.uLow.value = Math.min(look.uLow.value, g.y); // the haze of the valley starts below them
     this.sky.group.position.copy(c.position);
     r.render(this.scene, c);
     this.print.end();

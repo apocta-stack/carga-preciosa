@@ -110,7 +110,7 @@ export function scatter(road) {
   for (let s = CONFIG.road.TOWN_RUN + 4; s < n - CONFIG.road.TOWN_RUN - 4; s += 25) {
     let q = null;
     for (const sd of [side, -side]) {
-      const p = road.pointAt(s, sd * (road.hw[s] + 2.4));
+      const p = road.pointAt(s, sd * (road.hw[s] + CONFIG.road.POLES));
       if (!ravine(p.x, p.z) && info(p.x, p.z).d > 2 && p.x > x0 + 2 && p.x < x1 - 2) {
         q = { x: p.x, y: road.heightAt(p.x, p.z), z: p.z, yaw: p.heading, tx: rng.range(-0.05, 0.05), tz: rng.range(-0.06, 0.06) };
         side = sd;
@@ -149,6 +149,12 @@ export function scatter(road) {
   for (const t of out.houses) {
     for (const h of t.list) out.solids.push({ x: h.x, y: h.y, z: h.z, r: 2.7, h: 3 });
     out.solids.push({ x: t.church.x, y: t.church.y, z: t.church.z, r: 3.6, h: 7 });
+    // the arch stands on two solid posts
+    const at = Math.round(t.name === 'Marcala' ? road.marcalaGate : road.cabanasGate);
+    for (const side of [-1, 1]) {
+      const p = road.pointAt(at, side * (road.hw[at] + 0.9));
+      out.solids.push({ x: p.x, y: road.heightAt(p.x, p.z), z: p.z, r: 0.38, h: 4.4, what: 'gate' });
+    }
     // what each town lives on, stacked where people pass: coffee at the bottom, pine at the top
     const low = t.name === 'Marcala';
     const free = (q, r) => out.solids.every((o) => Math.hypot(o.x - q.x, o.z - q.z) > o.r + r);

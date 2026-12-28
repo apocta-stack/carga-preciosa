@@ -129,7 +129,8 @@ export class UI {
       cell('no', road);
       cell('nm', roadName(road).es);
       cell('to', dir === 'up' ? 'up to Cabañas' : 'down to Marcala');
-      cell('st', '★'.repeat(r.s) + '☆'.repeat(3 - r.s));
+      cell('st', '★'.repeat(r.s));
+      b.lastChild.append(Object.assign(document.createElement('i'), { textContent: '★'.repeat(3 - r.s) }));
       if (r.p) Object.assign(b.lastChild, { title: '¡Perfecto!', className: 'st perfect' });
       cell('tm', r.t ? `${r.n} of ${r.of}, ${clock(r.t)}` : r.n ? `${r.n} of ${r.of}` : 'not yet');
       const rival = RIVALS[r.b - 1]; // the fastest one left behind on this road
@@ -303,7 +304,7 @@ export class UI {
     bus.on('empty', () => round.passengers.hopeful && this.tip('Everybody is out. Wait for them!', 3, true, () => !round.passengers.aboard));
     bus.on('caught', ({ p }) => this.say('¡Uf!', () => (p.state === STATE.RIDING ? p.body.position : null), 0.9));
     bus.on('animal', ({ pos, text }) => text && this.say(text, () => pos, 1.9, false, '', 'beast'));
-    bus.on('downpour', () => this.poured++ || this.tip('¡Aguacero! The road just got slippery', 2.4));
+    bus.on('downpour', () => this.poured++ || this.tip('¡Aguacero! Slippery now', 1.6));
     bus.on('rockfall', () => this.tip('¡Derrumbe! Rocks on the road', 1.8));
     bus.on('shortcut', ({ metres }) => this.tip(`¡Atajo! Skipped ${metres} m of road`, 2.4));
     bus.on('recover', ({ lost }) => {
@@ -623,6 +624,8 @@ export class UI {
       const tag = w > h && $('surface').getBoundingClientRect();
       const x = (V.x * 0.5 + 0.5) * w;
       this.moveAt = [tag?.width && tag.top > h / 2 ? Math.min(x, tag.left - $('move').scrollWidth / 2 - 90) : x, Math.min(h - 70, (-V.y * 0.5 + 0.5) * h + h * 0.15)];
+      // on a phone the pause button and the lever stand down there: between them
+      if (this.floor < h - 20 && w > h && this.moveAt[1] > this.floor - 66) this.moveAt[0] = w * 0.485;
       $('move').style.translate = `${this.moveAt[0].toFixed(0)}px ${this.moveAt[1].toFixed(0)}px`; // not transform: the pop would scale that as well
       if (this.moveT <= 0) $('move').className = '';
     }
@@ -813,6 +816,7 @@ export class UI {
     const m = Math.floor(res.time / 60);
     const s = Math.floor(res.time % 60);
     $('endStats').textContent = `${Math.round(round.road.climb)} m ${round.dir > 0 ? 'up' : 'down'} in ${m}:${String(s).padStart(2, '0')}, top speed ${Math.round(res.topSpeed * 3.6)} km/h${res.maxAir > 0.3 ? `, ${res.maxAir.toFixed(1)} s in the air` : ''}${res.saved ? `, ${res.saved} climbed back in` : ''}${res.recoveries ? `, pushed out ${res.recoveries}×` : ''}.${res.applause ? ` Applause ${res.applause.toLocaleString('en')}${rec?.loudest ? ', your most here' : ''}.` : ''}`;
+    $('endClap').textContent = res.applause ? `Applause ${res.applause.toLocaleString('en')}${rec?.loudest ? ', your most here' : ''}.` : '';
     $('swap').textContent = res.win ? 'Drive back' : 'New road';
     $('fresh').hidden = !res.win;
     // delivered: on to the next. Not delivered: the same road owes you one.

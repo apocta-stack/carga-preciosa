@@ -142,7 +142,7 @@ export class Round {
         p.body = new CANNON.Body({ mass: 0, material: this.materials.boulder });
         if (p.h) p.body.addShape(new CANNON.Box(new CANNON.Vec3(p.r, p.h / 2, p.r)), new CANNON.Vec3(0, p.h / 2, 0));
         else p.body.addShape(new CANNON.Sphere(p.r));
-        p.body.matter = p.r > 1 ? 'house' : p.pole ? 'pole' : p.goods ? 'goods' : p.h ? 'tree' : 'stone';
+        p.body.matter = p.what || (p.r > 1 ? 'house' : p.pole ? 'pole' : p.goods ? 'goods' : p.h ? 'tree' : 'stone');
         p.body.position.set(p.x, p.y, p.z);
         setFilter(p.body, GROUP.PROP, GROUP.TRUCK | GROUP.RAGDOLL);
       }

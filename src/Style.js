@@ -20,6 +20,7 @@ const WHAT = {
   moto: 'Hit a motorbike',
   bananas: 'Hit the banana truck',
   bus: 'Hit the bus',
+  gate: 'Hit the town gate',
 };
 const HALF = { x: 0.98, z: 2.6 };
 const SIZE = { donkey: 0.55, cow: 0.6, moto: 0.45, cart: 1, bananas: 1.25, boulder: 0.6, log: 0.3, nun: 0.3, pedestrian: 0.3, cowman: 0.3 };
@@ -87,11 +88,13 @@ export class Style {
     const deck = road.bridgeAt(s, 1);
     if (truck.up.y < 0.5) return this.t - (this.deckT ?? -9) < 3 ? 'Off the bridge' : 'Rolled over';
     if (deck && (Math.abs(this.r.lat) > CONFIG.bridge.HALF_WIDTH - 0.3 || truck.body.position.y < road.pointAt(deck.s, 0).y - 0.3)) return 'Off the bridge'; // a wheel over the edge will do
+    const near = this.t - (this.deckT ?? -9) < 4 && road.bridgeAt(s, 6);
+    if (near && truck.body.position.y < road.pointAt(near.s, 0).y - 0.6) return 'Off the bridge';
     if (this.t - this.hit.t < 2) return WHAT[this.hit.what] || 'Hit something';
     if (this.t - this.landed.t < 1.2) return `Jumped at ${Math.max(kmh, Math.round((this.fast || 0) * 3.6))} km/h`;
     const { side = 0, along = 0, jolt = 0 } = this.felt || {};
     if (jolt > 1 && jolt > side * 2.2) return `Bumps at ${kmh} km/h`;
-    if (along > side && along > 0.4) return truck.braking ? 'Braked too hard' : 'Jerked the truck';
+    if (along > side && along > 0.4) return this.t - (this.brakeT ?? -9) < 1.3 ? 'Braked too hard' : Math.max(kmh, Math.round((this.lately || 0) * 3.6)) < 14 ? 'Jerked the truck' : `Bumps at ${Math.max(kmh, Math.round((this.lately || 0) * 3.6))} km/h`;
     const v = Math.max(kmh, Math.round((this.lately || 0) * 3.6)); // whoever brakes late still came in at that speed
     if (!this.r.onRoad && v > 8) return `Off the road at ${v} km/h`;
     if (v < 14) return truck.up.y < 0.9 ? 'The truck leaned too far' : 'Turned too sharply';
@@ -145,6 +148,7 @@ export class Style {
       if (Math.max(this.fell, this.slipped) < q.from && r.onRoad && this.hit.t < q.from && truck.up.y > 0.7) this.award(q.kind);
     }
 
+    if (truck.absSpeed > 2 && ((truck.asked.throttle < -0.1 && truck.speed > 0) || truck.asked.handbrake)) this.brakeT = this.t;
     // a whole bridge without losing anybody
     const b = road.bridgeAt(r.s, 1);
     if (b && truck.body.position.y > road.pointAt(r.s, 0).y - 0.2 && Math.abs(r.lat) < CONFIG.bridge.HALF_WIDTH + 1) this.deckT = this.t;

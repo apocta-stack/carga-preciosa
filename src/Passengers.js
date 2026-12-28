@@ -324,6 +324,10 @@ export class Passengers {
     return n;
   }
 
+  /** Is anybody on the way back, or about to get up and come? */
+  get coming() {
+    return this.list.some((p) => !p.gaveUp && !this.fedUp(p) && [STATE.RUNNING, STATE.CLIMBING, STATE.RAGDOLL, STATE.GETUP].includes(p.state));
+  }
   /** Is anybody still trying to get back in? */
   get hopeful() {
     return this.list.some((p) => !p.gaveUp && !this.fedUp(p) && p.state !== STATE.RIDING && p.state !== STATE.SLIPPING);

@@ -28,6 +28,7 @@ export const CONFIG = {
     BERM_HEIGHT: 0.42, // ridge of loose earth along the edge: catches a slow slide, not a fast one
     BRIDGES_MIN: 2,
     BRIDGES_MAX: 3,
+    POLES: 3.3, // m from the edge of the road to the telephone poles: room for a mistake
     TOWN_RUN: 48, // metres of town street before each arch
   },
 
@@ -273,7 +274,7 @@ export const CONFIG = {
     WALK: 2.4, // m/s
     BUS_AT: 32, // m past the arch: where the bus stands if it was faster
     BUS_LAT: 3.1, // m beside the middle of the street, on the side the results card leaves free
-    BUS_SEEN: 95, // m: it only takes its place while nobody can see it do so
+    BUS_SEEN: 45, // m: it only takes its place while nobody can see it do so
     BUS_LATE: 6, // seconds before the bus honks if you were faster
   },
   boarding: {
@@ -311,7 +312,7 @@ export const CONFIG = {
     REPLAY_SHOW_SMALL: 3.2, // on a phone, where it covers road; the album keeps it anyway
     REPLAY_HOLD: 1.5, // seconds each picture of a fall stays before the next one may take its place
     BUBBLES: [1, 2, 3], // most speech bubbles at once: low screens, other touch screens, computers
-    REPLAY: { SMALL: 128, WIDTH: 0.23, MIN: 150, MAX: 340, TV: 460, ASIDE: 0.62 }, // the picture of whoever fell: share of the screen width, then limits in pixels; ASIDE = its share when it makes way for a bend
+    REPLAY: { SMALL: 128, WORDY: 175, WIDTH: 0.23, MIN: 150, MAX: 340, TV: 460, ASIDE: 0.62 }, // the picture of whoever fell: share of the screen width, then limits in pixels; ASIDE = its share when it makes way for a bend
     TAIL: 110, // pixels: a speech bubble further than this from its speaker says who is talking
     RESCUE_AGAIN: 2, // seconds before the next push out: nervous thumbs tap twice
     PLOUGH: { STEER: 0.75, FOR: 0.8 }, // share of full lock and seconds before the game says why it does not turn

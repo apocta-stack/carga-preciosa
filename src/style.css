@@ -440,6 +440,10 @@ body:not(.touching) .tumble.left {
   text-wrap: balance;
   overflow: hidden;
 }
+
+.tumble.tiny #tumbleWhy {
+  display: none;
+}
 .tumble b {
   font-weight: 800;
 }
@@ -939,6 +943,10 @@ kbd {
   text-align: right;
   white-space: nowrap;
 }
+#roadList .st i {
+  font-style: normal;
+  color: #d9cfb4;
+}
 #roadList .st.perfect {
   color: var(--teja);
   outline: 2px solid;
@@ -1370,6 +1378,9 @@ kbd {
   font-size: 18px;
   color: var(--tierra);
 }
+#endClap {
+  display: none; /* only where the line of numbers has no room */
+}
 
 @media (max-height: 820px) {
   .score b {
@@ -1773,6 +1784,11 @@ body:has(#pause:not([hidden])) #toast {
   .card .stats {
     display: none;
   }
+  .card #endClap {
+    display: block;
+    font-size: 17px;
+    color: var(--tierra);
+  }
   /* results: everything in one glance, the buttons always in reach */
   .side .card {
     width: min(470px, 54vw);
@@ -2078,10 +2094,15 @@ body:has(#pause:not([hidden])) #toast {
   .touching .chase {
     top: calc(var(--top) + 108px);
     font-size: 16px;
+    line-height: 1.1;
+    max-width: 180px; /* as wide as the ticket: the picture of a fall comes beside it */
   }
   .touching .tumble {
     top: 8px;
     left: calc(var(--pad) + 184px);
+  }
+  .touching:has(#rescue:not([hidden])) #toast.low {
+    margin-bottom: 58px; /* above the Rescue board */
   }
   .touching #toast {
     top: var(--top);
@@ -2289,5 +2310,18 @@ body:has(#pause:not([hidden])) #toast {
 @media (min-height: 641px) {
   #end.perfect .stamp {
     top: 92px;
+  }
+}
+
+/* the lowest phones: no room between dial and pedals */
+@media (orientation: landscape) and (max-height: 385px) {
+  .touching .surface {
+    right: 114px;
+    bottom: 72px;
+  }
+  .touching .chase {
+    top: calc(var(--top) + 104px);
+    padding: 1px 10px 2px;
+    font-size: 14px;
   }
 }
